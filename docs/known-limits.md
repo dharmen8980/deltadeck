@@ -56,7 +56,9 @@
   (macOS especially) holds on to freed memory. It does not grow with the
   folder.
 - CSV previews show the first 5000 rows, and xlsx the first 1000 rows per
-  sheet, with values stringified.
+  sheet, with values stringified. Wide or long-celled tables show fewer: at
+  most 60,000 cells, 200 columns and 4 MB of text, and a cell is cut after
+  1000 characters. In a CSV file over 64 MB, the row count is an estimate.
 - Word `.docx` files are shown as plain content, not as Word lays them out:
   page layout, fonts, colours, alignment, headers and footers, comments,
   tracked changes, text boxes, shapes, charts and equations are not shown. A

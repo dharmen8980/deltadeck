@@ -49,6 +49,7 @@ export function XlsxViewer({ file, reloadKey }: ViewerProps) {
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>{s.total_rows.toLocaleString()} rows</span>
             {s.truncated ? <Badge variant="secondary">showing first {s.rows.length.toLocaleString()} rows</Badge> : null}
+            {s.cols_truncated ? <Badge variant="secondary">first {s.rows[0]?.length ?? 0} columns</Badge> : null}
           </div>
           {s.rows.length ? (
             <DataTable header={s.rows[0]} rows={s.rows.slice(1)} />

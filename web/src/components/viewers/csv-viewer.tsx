@@ -15,11 +15,13 @@ export function CsvViewer({ file, reloadKey }: ViewerProps) {
     <div className="space-y-3 p-4 md:p-6">
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <span>
-          {data.total_rows.toLocaleString()} rows, {data.header.length} columns
+          {data.total_estimated ? "about " : ""}
+          {data.total_rows.toLocaleString()} rows, {Math.max(data.total_cols, data.header.length).toLocaleString()} columns
         </span>
         {data.truncated ? (
           <Badge variant="secondary">showing first {data.rows.length.toLocaleString()} rows</Badge>
         ) : null}
+        {data.cols_truncated ? <Badge variant="secondary">first {data.header.length} columns</Badge> : null}
         <span className="text-xs">Click a column header to sort.</span>
       </div>
       <DataTable header={data.header} rows={data.rows} />

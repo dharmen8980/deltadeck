@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import os
 import sys
 
 KB = 1024
@@ -15,6 +16,13 @@ CHUNK_MAX = 1 * MB  # hard server-side cap on any requested length
 LINE_WINDOW = 256 * KB
 CSV_MAX_ROWS = 5000
 XLSX_MAX_ROWS = 1000
+# A table preview is rendered whole (every cell in the DOM, for find), so it is capped by its
+# cells too: a wide or long-celled file would otherwise freeze the page.
+TABLE_MAX_CELLS = 60_000
+TABLE_MAX_COLS = 200
+TABLE_CELL_MAX = 1000  # chars; longer cells are cut and end with "…"
+TABLE_MAX_CHARS = 4 * MB  # all cells' text
+CSV_COUNT_MAX = 64 * MB  # rows past this much of a file are estimated, not counted
 _BLOCK = 1 * MB
 
 csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
@@ -152,7 +160,35 @@ def text_chunks(real: str, size: int, start: int | None = None, length: int | No
 
 
 # --- CSV -----------------------------------------------------------------------
-def read_csv(real: str, ext: str) -> dict:
+def _clip(row: list[str]) -> list[str]:
+    return [c if len(c) <= TABLE_CELL_MAX else c[:TABLE_CELL_MAX - 1] + "…" for c in row[:TABLE_MAX_COLS]]
+
+
+class _TableBudget:
+    """Rows taken into a preview until its row, cell or text cap is reached."""
+
+    def __init__(self, max_rows: int):
+        self.max_rows, self.rows, self.cells, self.chars = max_rows, 0, 0, 0
+        self.full = False
+        self.width = 0  # widest row seen, uncut
+        self.cols_truncated = False
+
+    def take(self, row: list[str]) -> list[str] | None:
+        self.width = max(self.width, len(row))
+        if self.full:
+            return None
+        out = _clip(row)
+        cells, chars = len(out), sum(len(c) for c in out)
+        if self.rows and (self.rows >= self.max_rows or self.cells + cells > TABLE_MAX_CELLS
+                          or self.chars + chars > TABLE_MAX_CHARS):
+            self.full = True
+            return None
+        self.rows, self.cells, self.chars = self.rows + 1, self.cells + cells, self.chars + chars
+        self.cols_truncated = self.cols_truncated or len(row) > TABLE_MAX_COLS
+        return out
+
+
+def read_csv(real: str, ext: str, size: int | None = None) -> dict:
     with open(real, "r", encoding="utf-8", errors="replace", newline="") as f:
         sample = f.read(64 * KB)
         f.seek(0)
@@ -163,14 +199,30 @@ def read_csv(real: str, ext: str) -> dict:
                 dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
             except csv.Error:
                 dialect = csv.excel
-        reader = csv.reader(f, dialect)
-        header = next(reader, [])
-        rows, total = [], 0
+        read = [0]  # bytes of the file parsed so far
+
+        def lines():
+            for line in f:
+                read[0] += len(line.encode("utf-8", "surrogatepass"))
+                yield line
+
+        reader = csv.reader(lines(), dialect)
+        budget = _TableBudget(CSV_MAX_ROWS + 1)  # the header too
+        header = budget.take(next(reader, [])) or []
+        rows, total, estimated = [], 0, False
         for row in reader:
             total += 1
-            if total <= CSV_MAX_ROWS:
-                rows.append(row)
-    return {"header": header, "rows": rows, "total_rows": total, "truncated": total > CSV_MAX_ROWS}
+            if (out := budget.take(row)) is not None:
+                rows.append(out)
+            elif read[0] > CSV_COUNT_MAX:
+                # a huge file: estimate the rest from the bytes per row so far
+                size = os.path.getsize(real) if size is None else size
+                if size > read[0]:
+                    total, estimated = round(total * size / read[0]), True
+                break
+    return {"header": header, "rows": rows, "total_rows": total, "truncated": total > len(rows),
+            "total_estimated": estimated, "total_cols": budget.width,
+            "cols_truncated": budget.cols_truncated}
 
 
 # --- XLSX ----------------------------------------------------------------------
@@ -192,12 +244,14 @@ def read_xlsx(real: str) -> dict:
         sheets = []
         for ws in wb.worksheets:
             rows, total = [], 0
+            budget = _TableBudget(XLSX_MAX_ROWS)
             for row in ws.iter_rows(values_only=True):
                 total += 1
-                if total <= XLSX_MAX_ROWS:
-                    rows.append([_cell(v) for v in row])
+                if (out := budget.take([_cell(v) for v in row])) is not None:
+                    rows.append(out)
             sheets.append({"name": ws.title, "rows": rows, "total_rows": total,
-                           "truncated": total > XLSX_MAX_ROWS})
+                           "truncated": total > len(rows), "total_cols": budget.width,
+                           "cols_truncated": budget.cols_truncated})
         return {"sheets": sheets}
     finally:
         wb.close()

@@ -107,7 +107,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
         ext = ext_of(r.rel)
         if ext not in ("csv", "tsv"):
             return JSONResponse({"detail": "not a csv/tsv file"}, status_code=400)
-        return {"path": r.rel, **read_csv(r.real, ext)}
+        return {"path": r.rel, **read_csv(r.real, ext, st.st_size)}
 
     @get("/api/xlsx")
     def api_xlsx(path: str | None = None):

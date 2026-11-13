@@ -209,11 +209,18 @@ export interface TextResponse {
   gaps: TextGap[];
 }
 
+/** A table preview is capped by rows, cells and text (long cells are cut, ending with "…"). */
 export interface CsvResponse {
   header: string[];
   rows: string[][];
   total_rows: number;
   truncated: boolean;
+  /** total_rows is estimated from the bytes per row (a huge file is not read to its end) */
+  total_estimated: boolean;
+  /** the widest row's length */
+  total_cols: number;
+  /** rows wider than the shown columns */
+  cols_truncated: boolean;
 }
 
 export interface XlsxSheet {
@@ -221,6 +228,8 @@ export interface XlsxSheet {
   rows: string[][];
   total_rows: number;
   truncated: boolean;
+  total_cols: number;
+  cols_truncated: boolean;
 }
 
 export interface XlsxResponse {

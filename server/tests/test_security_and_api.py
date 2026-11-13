@@ -122,6 +122,35 @@ def test_csv_truncation(root):
     with running(root) as c:
         r = c.get("/api/csv?path=many.csv").json()
         assert len(r["rows"]) == 5000 and r["total_rows"] == 6000 and r["truncated"]
+        assert not r["total_estimated"] and r["total_cols"] == 2 and not r["cols_truncated"]
+
+
+def test_csv_wide_and_long_cells_capped(root):
+    from deltadeck import readers
+
+    write(root / "wide.csv", "".join(",".join(f"c{j}" for j in range(500)) + "\n" for _ in range(1000)))
+    write(root / "long.csv", "a,b\n" + "".join(f"{i},{'y' * 5000}\n" for i in range(2000)))
+    with running(root) as c:
+        r = c.get("/api/csv?path=wide.csv").json()
+        assert len(r["header"]) == readers.TABLE_MAX_COLS and r["cols_truncated"] and r["total_cols"] == 500
+        assert (len(r["rows"]) + 1) * readers.TABLE_MAX_COLS <= readers.TABLE_MAX_CELLS
+        assert r["truncated"] and r["total_rows"] == 999
+        r = c.get("/api/csv?path=long.csv").json()
+        cell = r["rows"][0][1]
+        assert len(cell) == readers.TABLE_CELL_MAX and cell.endswith("…")
+        assert len(r["rows"]) == 2000 and not r["truncated"]
+
+
+def test_csv_huge_file_row_count_estimated(root, monkeypatch):
+    from deltadeck import readers
+
+    monkeypatch.setattr(readers, "CSV_COUNT_MAX", 64 * 1024)
+    monkeypatch.setattr(readers, "CSV_MAX_ROWS", 10)
+    write(root / "huge.csv", "h1,h2\n" + "".join(f"{i:06d},x\n" for i in range(100_000)))
+    with running(root) as c:
+        r = c.get("/api/csv?path=huge.csv").json()
+        assert len(r["rows"]) == 10 and r["truncated"] and r["total_estimated"]
+        assert abs(r["total_rows"] - 100_000) < 100
 
 
 def test_search_features(tree):
