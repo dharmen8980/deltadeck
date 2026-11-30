@@ -406,6 +406,8 @@ export type ChangeSummary =
   | { type: "same" }
   /** both texts known but the diff gave up */
   | { type: "too-many" }
+  /** never viewed, modified after the folder's history started (change-rules isNewSince) */
+  | { type: "new" }
   /**
    * no text to compare. For text-like kinds: `tooLarge` when the current file is over the
    * fetch limit, else `noCopy` when no earlier copy was saved.

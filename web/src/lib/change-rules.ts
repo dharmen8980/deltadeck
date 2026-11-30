@@ -44,6 +44,14 @@ export function isChangedSince(
   return Math.abs(cur.mtime - seen.mtime) > 0.001 || cur.size !== seen.size;
 }
 
+/**
+ * true when a file never viewed was modified after the folder's history started (`since`, ms
+ * since the epoch; null: unknown). Files there before that get no dot until they change.
+ */
+export function isNewSince(cur: { mtime: number }, since: number | null): boolean {
+  return since !== null && cur.mtime * 1000 > since + 1;
+}
+
 /** p itself or below `from` -> moved path, else null. */
 export function remapPath(p: string, from: string, to: string): string | null {
   if (p === from) return to;

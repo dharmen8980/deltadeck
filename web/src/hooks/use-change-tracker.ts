@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TreeResponse } from "@/lib/api";
-import { isChangedSince, remapPath } from "@/lib/change-rules";
+import { isChangedSince, isNewSince, remapPath } from "@/lib/change-rules";
 import { sha256HexOrNull } from "@/lib/digest";
 import { refreshRootToken, rootToken } from "@/lib/roots-api";
 import {
@@ -21,7 +21,10 @@ export interface ChangeTracker {
   /** the seen map is loaded (no badges before that, so nothing flashes) */
   ready: boolean;
   seen: ReadonlyMap<string, SeenRecord>;
-  /** tree files with a seen record whose mtime/size differ */
+  /**
+   * tree files with a seen record whose mtime/size differ, and new files: never viewed and
+   * modified after the folder's history started (ChangeStore.since)
+   */
   changed: ReadonlySet<string>;
   /** bumped when the whole history was cleared (here or in another tab): open files start over */
   clearCount: number;
@@ -36,12 +39,12 @@ export interface ChangeTracker {
   /** seen := current tree mtime/size for every changed file (snapshots kept) */
   markAllSeen(): void;
   /**
-   * The same for some of the changed files (others are ignored). Returns their previous
-   * records, for an undo with restoreSeen.
+   * The same for some of the changed files (others are ignored). Returns what they had before
+   * (`record` null for a new file), for an undo with restoreSeen.
    */
-  markSeen(paths: Iterable<string>): SeenRecord[];
-  /** put back records returned by markSeen (Undo) */
-  restoreSeen(records: SeenRecord[]): void;
+  markSeen(paths: Iterable<string>): PreviousSeen[];
+  /** put back what markSeen returned (Undo): new files count as never viewed again */
+  restoreSeen(prev: PreviousSeen[]): void;
   /** bumped by markSeen / markAllSeen with the paths marked (the open file drops its banner) */
   marked: { seq: number; paths: ReadonlySet<string> };
   /** forget the folder's whole history (every record and snapshot); false if it failed */
@@ -63,6 +66,12 @@ export interface ChangeTracker {
   resync(): void;
 }
 
+/** A file's seen record before a Mark as seen; null: it had none (a new file). */
+export interface PreviousSeen {
+  path: string;
+  record: SeenRecord | null;
+}
+
 const EMPTY_SET: ReadonlySet<string> = new Set();
 /** An expected own save that never shows up (Done without saving) stops counting after this. */
 const OWN_WRITE_TTL_MS = 30_000;
@@ -81,6 +90,8 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
   const [seen, setSeen] = useState<ReadonlyMap<string, SeenRecord>>(() => new Map());
+  /** ChangeStore.since, as state (new files) */
+  const [since, setSince] = useState<number | null>(null);
   const [clearCount, setClearCount] = useState(0);
   const [marked, setMarked] = useState<{ seq: number; paths: ReadonlySet<string> }>(() => ({ seq: 0, paths: EMPTY_SET }));
   const seenRef = useRef(seen);
@@ -99,6 +110,7 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
     setEnabled(false);
     setReady(false);
     setSeen(new Map());
+    setSince(null);
     if (!root) return; // no folder, or the server does not keep the history: feature off
     void openChangeStore(root, { token: rootToken, refreshToken: refreshRootToken }).then(async (store) => {
       if (cancelled || !store) return;
@@ -106,6 +118,7 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
       if (cancelled) return;
       storeRef.current = store;
       setSeen(m);
+      setSince(store.since);
       setEnabled(true);
       setReady(true);
     });
@@ -123,9 +136,20 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
     });
   }, []);
 
-  const dropAll = useCallback(() => {
+  const dropAll = useCallback((newSince: number | null) => {
     setSeen(new Map());
+    // the history starts again: files there now are not new (unknown: everything changed so far counts)
+    setSince(newSince);
     setClearCount((n) => n + 1);
+  }, []);
+
+  const dropPaths = useCallback((paths: string[]) => {
+    setSeen((prev) => {
+      if (!paths.some((p) => prev.has(p))) return prev;
+      const next = new Map(prev);
+      for (const p of paths) next.delete(p);
+      return next;
+    });
   }, []);
 
   // Other tabs and browsers on this server: refresh the records they wrote.
@@ -133,13 +157,14 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
     (ev: SeenEvent) => {
       const store = storeRef.current;
       if (!store || ev.client === store.clientId) return;
-      if (ev.cleared) return dropAll();
+      if (ev.cleared) return dropAll(typeof ev.since === "number" ? ev.since : Date.now());
       if (!Array.isArray(ev.paths) || !ev.paths.length) return;
+      if (ev.forgotten) return dropPaths(ev.paths);
       void store.getSeen(ev.paths).then((recs) => {
         if (storeRef.current === store) applySeen(recs);
       });
     },
-    [applySeen, dropAll],
+    [applySeen, dropAll, dropPaths],
   );
 
   const resync = useCallback(() => {
@@ -150,7 +175,8 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
       if (storeRef.current !== store) return;
       // An empty history that had older records here: another tab cleared it while our
       // stream was down. Same as the `cleared` event, so the open file gets a new baseline too.
-      if (!m.size && [...seenRef.current.values()].some((r) => r.viewedAt < started - IN_FLIGHT_MS)) return dropAll();
+      if (!m.size && [...seenRef.current.values()].some((r) => r.viewedAt < started - IN_FLIGHT_MS)) return dropAll(store.since);
+      setSince(store.since);
       setSeen((prev) => {
         const next = new Map(m);
         for (const [path, rec] of prev) {
@@ -238,11 +264,14 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
   }, [enabled]);
 
   const changed = useMemo<ReadonlySet<string>>(() => {
-    if (!ready || !tree || !seen.size) return EMPTY_SET;
+    if (!ready || !tree || (!seen.size && since === null)) return EMPTY_SET;
     const out = new Set<string>();
-    for (const f of tree.files) if (isChangedSince(f, seen.get(f.path))) out.add(f.path);
+    for (const f of tree.files) {
+      const rec = seen.get(f.path);
+      if (rec ? isChangedSince(f, rec) : isNewSince(f, since)) out.add(f.path);
+    }
     return out;
-  }, [ready, tree, seen]);
+  }, [ready, tree, seen, since]);
 
   const latest = useRef({ tree, changed });
   useEffect(() => {
@@ -259,7 +288,7 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
         .filter((f) => c.has(f.path) && want.has(f.path))
         .map((f) => ({ path: f.path, mtime: f.mtime, size: f.size }));
       if (!entries.length) return [];
-      const prev = entries.flatMap((e) => seenRef.current.get(e.path) ?? []);
+      const prev = entries.map((e) => ({ path: e.path, record: seenRef.current.get(e.path) ?? null }));
       const now = Date.now();
       applySeen(entries.map((e) => ({ root: store.root, ...e, viewedAt: now })));
       setMarked((m) => ({ seq: m.seq + 1, paths: new Set(entries.map((e) => e.path)) }));
@@ -272,21 +301,24 @@ export function useChangeTracker(rootPath: string | null | undefined, tree: Tree
   const markAllSeen = useCallback(() => void markSeen(latest.current.changed), [markSeen]);
 
   const restoreSeen = useCallback(
-    (records: SeenRecord[]) => {
+    (prev: PreviousSeen[]) => {
       const store = storeRef.current;
-      if (!store || !records.length) return;
-      const entries = records.map((r) => ({ path: r.path, mtime: r.mtime, size: r.size }));
+      if (!store || !prev.length) return;
+      const entries = prev.flatMap(({ record: r }) => (r ? [{ path: r.path, mtime: r.mtime, size: r.size }] : []));
+      const fresh = prev.flatMap((p) => (p.record ? [] : [p.path]));
       applySeen(entries.map((e) => ({ root: store.root, ...e, viewedAt: Date.now() })));
+      dropPaths(fresh);
       void store.markSeen(entries);
+      void store.forget(fresh);
     },
-    [applySeen],
+    [applySeen, dropPaths],
   );
 
   const clearHistory = useCallback(async () => {
     const store = storeRef.current;
     if (!store || !(await store.clear())) return false;
     // Only once the server has answered, so the open file's fresh record lands after the clear.
-    if (storeRef.current === store) dropAll();
+    if (storeRef.current === store) dropAll(store.since);
     return true;
   }, [dropAll]);
 

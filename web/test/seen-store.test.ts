@@ -65,6 +65,7 @@ test("open loads once, then every request names the root", async () => {
   await store.rename("docs", "notes");
   assert.deepEqual(calls.at(-1)!.body, { root: ROOT, client: store.clientId, from: "docs", to: "notes" });
   const n = calls.length;
+  await store.forget([]);
   assert.deepEqual(await store.getSeen([]), []);
   assert.deepEqual(await store.markSeen([]), []);
   await store.rename("x", "x");
@@ -192,4 +193,25 @@ test("a 403 re-reads the token once and retries", async () => {
   assert.equal(calls.length, 3);
   await store.markSeen([{ path: "a.md", mtime: 1, size: 2 }]);
   assert.equal(refreshes, 1, "the fresh token is kept");
+});
+
+test("since comes from load and clear; forget posts the paths", async () => {
+  const { f, calls } = fake((c) => {
+    if (c.url.startsWith("/api/seen?")) return { json: { records: [], since: 1000 } };
+    if (c.url === "/api/seen/clear") return { json: { cleared: 0, since: 2000 } };
+    return { json: { forgotten: 1 } };
+  });
+  const store = (await openChangeStore(ROOT, { token: () => "t", fetch: f }))!;
+  assert.equal(store.since, 1000);
+  await store.forget(["a.md"]);
+  assert.equal(calls.at(-1)!.url, "/api/seen/forget");
+  assert.deepEqual(calls.at(-1)!.body, { root: ROOT, client: store.clientId, paths: ["a.md"] });
+  assert.equal(await store.clear(), true);
+  assert.equal(store.since, 2000);
+});
+
+test("since is null when an older server does not send it", async () => {
+  const { f } = fake(() => ({ json: { records: [] } }));
+  const store = (await openChangeStore(ROOT, { token: () => "t", fetch: f }))!;
+  assert.equal(store.since, null);
 });

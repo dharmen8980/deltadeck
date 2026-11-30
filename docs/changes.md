@@ -39,8 +39,13 @@ viewer server in its data dir, never inside the folder you browse.
     too).
   - **Clear history…** forgets the folder's whole history, after a
     confirmation (see [below](#other-browsers-private-windows-clearing)).
-- Files you have never opened get no dot. The feature is about changes to what
-  you have already read, not about new files.
+- New files get a dot too: a file you have never opened gets one when it was
+  created or modified after the viewer started keeping this folder's history
+  (the first time you opened the folder with it, or your last **Clear
+  history**). Files that were already there and have not changed since get no
+  dot until they do. What's new lists a new file as `new file`; opening it
+  shows no banner (there is no earlier version to compare with), and leaving
+  it, or **Mark as seen**, clears its dot like any other.
 - Renames and moves seen by the live updates carry the history over, so a
   renamed file does not show up as changed.
 - Git-ignored files (agent memory, plans, local notes) get dots like any

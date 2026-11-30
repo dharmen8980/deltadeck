@@ -95,6 +95,7 @@ export function useChangesSource(tree: TreeResponse | null, tracker: ChangeTrack
     const t = latest.current;
     if (!t) throw new Error("changes: not ready"); // not cached: retried
     const base = t.seen.get(item.path);
+    if (!base) return { type: "new" }; // never viewed: nothing to compare with
     const markdown = isMarkdownText(item.kind);
     const textKind = isTracked(item.kind);
     const tooLarge = textKind && item.size > trackedMax(item.kind);

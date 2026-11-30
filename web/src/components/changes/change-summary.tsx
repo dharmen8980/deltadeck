@@ -46,6 +46,8 @@ export function summaryDetail(s: ChangeSummary): SummaryDetail {
       return { text: "same text, only rewritten" };
     case "too-many":
       return { text: "too many changes to compare quickly" };
+    case "new":
+      return { text: "new file" };
     case "size": {
       const size = s.delta === 0 ? "size unchanged" : `${s.delta > 0 ? "grew by" : "shrank by"} ${formatBytes(Math.abs(s.delta))}`;
       if (s.tooLarge) return { text: `${size} · too large to compare` };

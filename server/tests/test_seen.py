@@ -186,16 +186,42 @@ def test_clear(tmp_path, two):
             seen_post(c, "commit", {"path": p, "mtime": 1, "size": 2, "text": p})
         c.sw.seen.commit(canon(b), "b.md", 1, 1, "beta")  # another root's history is untouched
         q = c.sw.app.state.store.subscribe()
+        since0 = c.get("/api/seen", params={"root": c.root}).json()["since"]
         r = seen_post(c, "clear", {"client": "tab-1"})
-        assert r.status_code == 200 and r.json() == {"cleared": 2}
+        since = r.json()["since"]
+        assert r.status_code == 200 and r.json() == {"cleared": 2, "since": since} and since >= since0
         assert load(c) == {} and snap(c, "a.md") is None
-        assert q.get_nowait() == ("seen", {"paths": [], "client": "tab-1", "cleared": True})
-        assert seen_post(c, "clear", {}).json() == {"cleared": 0}
+        assert c.get("/api/seen", params={"root": c.root}).json()["since"] == since  # history starts again
+        assert q.get_nowait() == ("seen", {"paths": [], "client": "tab-1", "cleared": True, "since": since})
+        assert seen_post(c, "clear", {}).json()["cleared"] == 0
         assert q.get_nowait()[1]["cleared"] is True
         assert c.sw.seen.snapshot(canon(b), "b.md")["text"] == "beta"
         # a stale root is refused
         assert post(c, "/api/seen/clear", {"root": canon(b)}).status_code == 409
         assert c.sw.seen.load(canon(b))
+
+
+# -- new files: since, forget ---------------------------------------------------------------------
+
+def test_since_is_set_once_per_root(c, two):
+    _, b = two
+    first = c.get("/api/seen", params={"root": c.root}).json()["since"]
+    assert first > 0
+    assert c.get("/api/seen", params={"root": c.root}).json()["since"] == first  # kept
+    assert c.sw.seen.since(canon(b)) >= first  # per root
+
+
+def test_forget(c):
+    for p in ("a.md", "docs/x.md"):
+        seen_post(c, "commit", {"path": p, "mtime": 1, "size": 2, "text": p})
+    q = c.sw.app.state.store.subscribe()
+    r = seen_post(c, "forget", {"client": "tab-1", "paths": ["a.md", ".env", "nope.md"]})
+    assert r.status_code == 200
+    assert set(load(c)) == {"docs/x.md"}
+    assert snap(c, "a.md")["text"] == "a.md"  # snapshots are kept
+    ev = q.get_nowait()
+    assert ev[0] == "seen" and ev[1]["forgotten"] is True and ".env" not in ev[1]["paths"]
+    assert seen_post(c, "forget", {"paths": []}).status_code == 200
 
 
 # -- rename --------------------------------------------------------------------------------------
@@ -315,7 +341,7 @@ def test_lock_root_keeps_history(tmp_path, two):
         assert seen_post(c, "rename", {"from": "docs/x.md", "to": "docs/z.md"}).status_code == 200
         assert seen_post(c, "get", {"paths": ["a.md"]}).json()["records"][0]["path"] == "a.md"
         assert set(load(c)) == {"a.md", "docs/z.md"}
-        assert seen_post(c, "clear", {}).json() == {"cleared": 2}
+        assert seen_post(c, "clear", {}).json()["cleared"] == 2
         # while every /api/roots POST is refused
         for op, body in (("switch", {"path": canon(b)}), ("pick", {}), ("forget", {"path": canon(b)})):
             r = post(c, f"/api/roots/{op}", body)

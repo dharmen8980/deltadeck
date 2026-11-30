@@ -45,12 +45,22 @@ export interface SeenEvent {
   client?: string | null;
   /** the whole history of the folder was cleared (`paths` is empty) */
   cleared?: boolean;
+  /** with `cleared`: when the history starts again */
+  since?: number;
+  /** the records of `paths` were dropped (an undone Mark as seen of new files) */
+  forgotten?: boolean;
 }
 
 export interface ChangeStore {
   readonly root: string;
   /** sent with every write and echoed in the SSE `seen` event */
   readonly clientId: string;
+  /**
+   * When the folder's history started (server clock, ms since the epoch), as of the last
+   * loadSeen() or clear(); null if the server does not say. Files never viewed and modified
+   * after it count as new.
+   */
+  readonly since: number | null;
   loadSeen(): Promise<Map<string, SeenRecord>>;
   /** fresh copies of some records (after a `seen` event) */
   getSeen(paths: string[]): Promise<SeenRecord[]>;
@@ -63,6 +73,8 @@ export interface ChangeStore {
   commit(v: ViewedVersion, opts?: { keepalive?: boolean }): Promise<SeenRecord>;
   /** seen records only; snapshots are kept */
   markSeen(entries: { path: string; mtime: number; size: number }[]): Promise<SeenRecord[]>;
+  /** drop the records of `paths` (snapshots are kept): they count as never viewed again */
+  forget(paths: string[]): Promise<void>;
   /** exact path and everything below `${from}/` */
   rename(from: string, to: string): Promise<void>;
   /** forget every record and snapshot of the folder; false if the server did not do it */
@@ -153,8 +165,10 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
 
   const q = (params: Record<string, string>) => new URLSearchParams({ root, ...params }).toString();
 
+  let since: number | null = null;
   const loadAll = async () => {
-    const r = await call<{ records: SeenRecord[] }>("GET", `${BASE}?${q({})}`);
+    const r = await call<{ records: SeenRecord[]; since?: number }>("GET", `${BASE}?${q({})}`);
+    if (typeof r.since === "number") since = r.since;
     return new Map(r.records.map((x) => [x.path, x]));
   };
 
@@ -177,6 +191,9 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
   return {
     root,
     clientId,
+    get since() {
+      return since;
+    },
     async loadSeen() {
       if (first) {
         const m = first;
@@ -231,6 +248,14 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
         return entries.map(fallback);
       }
     },
+    async forget(paths) {
+      if (!paths.length) return;
+      try {
+        await call("POST", `${BASE}/forget`, { paths });
+      } catch (e) {
+        console.debug("changes: forget failed", e);
+      }
+    },
     async rename(from, to) {
       if (!from || from === to) return;
       try {
@@ -241,7 +266,8 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
     },
     async clear() {
       try {
-        await call("POST", `${BASE}/clear`, {});
+        const r = await call<{ since?: number }>("POST", `${BASE}/clear`, {});
+        if (typeof r.since === "number") since = r.since;
         return true;
       } catch (e) {
         console.debug("changes: clear failed", e);

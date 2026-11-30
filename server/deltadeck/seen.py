@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS snaps (
     root TEXT NOT NULL, path TEXT NOT NULL, mtime REAL NOT NULL, size INTEGER NOT NULL,
     viewed_at REAL NOT NULL, chars INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (root, path));
 CREATE INDEX IF NOT EXISTS snaps_viewed ON snaps (viewed_at);
+CREATE TABLE IF NOT EXISTS roots (root TEXT PRIMARY KEY, since REAL NOT NULL);
 """
 
 _UNSET = object()  # commit(text=_UNSET): leave the snapshot alone
@@ -148,6 +149,15 @@ class SeenDB:
                 "SELECT path, mtime, size, viewed_at FROM seen WHERE root = ?", (root,)).fetchall()
         return [_rec(root, *r) for r in rows]
 
+    def since(self, root: str) -> float:
+        """When the history of `root` started (ms since the epoch; set on the first call, reset by
+        clear). A file never viewed counts as new when it was modified after this."""
+        with self._lock:
+            db = self._conn()
+            db.execute("INSERT OR IGNORE INTO roots VALUES (?, ?)", (root, time.time() * 1000))
+            (since,) = db.execute("SELECT since FROM roots WHERE root = ?", (root,)).fetchone()
+        return since
+
     def get(self, root: str, paths: list[str]) -> list[dict]:
         out = []
         with self._lock:
@@ -226,15 +236,25 @@ class SeenDB:
                         moved = cur.rowcount
         return moved
 
-    def clear(self, root: str) -> list[str]:
-        """Forget every seen record and snapshot of `root`. Returns the paths that had a record."""
+    def forget(self, root: str, paths: list[str]) -> None:
+        """Drop the seen records of `paths` (snapshots are kept): an undone Mark as seen of new files."""
+        with self._lock:
+            db = self._conn()
+            with _tx(db):
+                db.executemany("DELETE FROM seen WHERE root = ? AND path = ?", [(root, p) for p in dict.fromkeys(paths)])
+
+    def clear(self, root: str) -> tuple[list[str], float]:
+        """Forget every seen record and snapshot of `root`, and start its history again now (so
+        nothing counts as new). Returns the paths that had a record and the new `since`."""
+        now = time.time() * 1000
         with self._lock:
             db = self._conn()
             with _tx(db):
                 paths = [p for (p,) in db.execute("SELECT path FROM seen WHERE root = ?", (root,))]
                 db.execute("DELETE FROM seen WHERE root = ?", (root,))
                 db.execute("DELETE FROM snaps WHERE root = ?", (root,))
-        return paths
+                db.execute("INSERT OR REPLACE INTO roots VALUES (?, ?)", (root, now))
+        return paths, now
 
     def _prune(self, db, root: str, factor: float) -> None:
         """LRU: oldest snapshots (all roots) and oldest seen records (this root) go first."""
@@ -317,6 +337,10 @@ class CommitBody(_Body):
     text_sha256: str | None = Field(None, alias="textSha256", pattern=SHA256_HEX)
 
 
+class ForgetBody(_Body):
+    paths: list[str] = Field(max_length=SEEN_MAX_PER_ROOT)
+
+
 class MarkEntry(BaseModel):
     model_config = ConfigDict(extra="ignore")
     path: str
@@ -380,8 +404,11 @@ def register_seen_routes(app: FastAPI, db: SeenDB, current: Callable[[], object 
         recs = await run(db.load, inner.settings.root)
         if isinstance(recs, JSONResponse):
             return recs
+        since = await run(db.since, inner.settings.root)
+        if isinstance(since, JSONResponse):
+            return since
         hidden = hidden_of(inner)  # never hand out records of names denied since
-        return j({"records": [r for r in recs if check_rel(r["path"], hidden)]})
+        return j({"records": [r for r in recs if check_rel(r["path"], hidden)], "since": since})
 
     @app.api_route(SEEN_PREFIX + "/snapshot", methods=["GET", "HEAD"])
     async def seen_snapshot(root: str | None = None, path: str | None = None):
@@ -452,6 +479,20 @@ def register_seen_routes(app: FastAPI, db: SeenDB, current: Callable[[], object 
         notify(inner, [r["path"] for r in recs], b.client)
         return j({"records": recs})
 
+    @app.post(SEEN_PREFIX + "/forget")
+    async def seen_forget(b: ForgetBody):
+        inner = ctx(b.root)
+        if isinstance(inner, JSONResponse):
+            return inner
+        hidden = hidden_of(inner)
+        paths = [p for p in b.paths if check_rel(p, hidden)]
+        done = await run(db.forget, inner.settings.root, paths) if paths else None
+        if isinstance(done, JSONResponse):
+            return done
+        if paths:  # other tabs drop these records (a `get` would not tell "none" from a failure)
+            inner.app.state.store.publish_event("seen", {"paths": paths, "client": b.client, "forgotten": True})
+        return j({"forgotten": len(paths)})
+
     @app.post(SEEN_PREFIX + "/rename")
     async def seen_rename(b: RenameBody):
         inner = ctx(b.root)
@@ -468,12 +509,13 @@ def register_seen_routes(app: FastAPI, db: SeenDB, current: Callable[[], object 
         inner = ctx(b.root)
         if isinstance(inner, JSONResponse):
             return inner
-        paths = await run(db.clear, inner.settings.root)
-        if isinstance(paths, JSONResponse):
-            return paths
+        out = await run(db.clear, inner.settings.root)
+        if isinstance(out, JSONResponse):
+            return out
+        paths, since = out
         # always announced (another tab may hold records not yet written here); no path list
-        inner.app.state.store.publish_event("seen", {"paths": [], "client": b.client, "cleared": True})
-        return j({"cleared": len(paths)})
+        inner.app.state.store.publish_event("seen", {"paths": [], "client": b.client, "cleared": True, "since": since})
+        return j({"cleared": len(paths), "since": since})
 
     @app.api_route(SEEN_PREFIX + "/{rest:path}", methods=["GET", "HEAD", "POST"])
     async def seen_not_found(rest: str):

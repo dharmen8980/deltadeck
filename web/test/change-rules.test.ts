@@ -6,11 +6,19 @@ import {
   DOCX_MAX,
   hasLineMarks,
   isChangedSince,
+  isNewSince,
   isMarkdownText,
   isTracked,
   remapPath,
   trackedMax,
 } from "../src/lib/change-rules.ts";
+
+test("isNewSince", () => {
+  assert.equal(isNewSince({ mtime: 5 }, null), false, "unknown start: nothing is new");
+  assert.equal(isNewSince({ mtime: 5 }, 6000), false, "there before the history started");
+  assert.equal(isNewSince({ mtime: 5 }, 5000), false);
+  assert.equal(isNewSince({ mtime: 7 }, 6000), true);
+});
 
 test("isChangedSince", () => {
   const cur = { mtime: 1000, size: 10 };
