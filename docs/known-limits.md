@@ -92,7 +92,7 @@
     seconds, until a key or a click.
 - Code outline (see [Code outline](outline.md)):
   - Only Python, JavaScript / TypeScript, CSS / SCSS / LESS, HTML, Java, C#
-    and shell. Go, Rust, C, C++, Ruby, PHP, Kotlin, Swift, SQL, YAML, TOML,
+    and shell. Go, Rust, C, C++, Ruby, PHP, Kotlin, Swift, SQL, YAML, TOML, Jinja,
     JSON, Vue / Svelte single-file components and others get none, and files
     without an extension are not recognised by their shebang.
   - C# and shell are heuristic (rules over tokens and lines, no grammar):

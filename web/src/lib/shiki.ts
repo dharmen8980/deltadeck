@@ -1,7 +1,7 @@
 // Fine-grained shiki bundle: core + JavaScript regex engine (no WASM, so no
 // 'wasm-unsafe-eval' in the CSP) + only the grammars we need.
 import type { HighlighterCore, ShikiTransformer } from "shiki/core";
-import { isDockerfile, languageFor, LANGUAGES, type ShikiLang } from "@/lib/languages";
+import { isDockerfile, isHtmlJinja, languageFor, LANGUAGES, type ShikiLang } from "@/lib/languages";
 
 export type { ShikiLang };
 
@@ -26,9 +26,12 @@ const FENCE_ALIASES: Record<string, ShikiLang> = {
   htm: "html",
   xml: "html",
   toml: "toml",
+  "jinja-html": "jinja-html",
+  "html+jinja": "jinja-html",
 };
 
 export function langForFile(name: string, ext: string): ShikiLang | null {
+  if (isHtmlJinja(name)) return "jinja-html";
   // A known extension wins (Dockerfile.py is python), as in the server's kind_of.
   return languageFor(ext)?.shiki ?? (isDockerfile(name) ? "dockerfile" : null);
 }
@@ -62,6 +65,7 @@ function getHighlighter(): Promise<HighlighterCore> {
           import("shiki/langs/html.mjs"),
           import("shiki/langs/css.mjs"),
           import("shiki/langs/dockerfile.mjs"),
+          import("shiki/langs/jinja.mjs"), // also brings jinja-html
           import("shiki/langs/markdown.mjs"),
         ],
         engine: createJavaScriptRegexEngine({ forgiving: true }),

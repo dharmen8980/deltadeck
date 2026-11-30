@@ -21,6 +21,8 @@ export type ShikiLang =
   | "html"
   | "css"
   | "dockerfile"
+  | "jinja"
+  | "jinja-html"
   | "markdown";
 
 export type EditorLang =
@@ -43,6 +45,7 @@ export type EditorLang =
   | "rust"
   | "diff"
   | "ini"
+  | "jinja"
   | "plain";
 
 export interface LanguageRow {
@@ -100,6 +103,9 @@ export const LANGUAGES: Readonly<Record<string, LanguageRow>> = {
   cfg: row("ini", "ini"),
   conf: row("ini"),
   properties: row("ini"),
+  j2: row("jinja", "jinja"),
+  jinja: row("jinja", "jinja"),
+  jinja2: row("jinja", "jinja"),
   java: row("plain", undefined, { lang: "java", variant: "" }),
   cs: row("plain", undefined, { lang: "csharp", variant: "" }),
 };
@@ -113,4 +119,9 @@ export function languageFor(ext: string): LanguageRow | undefined {
 export function isDockerfile(name: string): boolean {
   const lower = name.toLowerCase();
   return lower === "dockerfile" || lower.startsWith("dockerfile.") || lower.endsWith(".dockerfile");
+}
+
+/** "index.html.j2", "page.htm.jinja" (any case): a Jinja template of HTML. */
+export function isHtmlJinja(name: string): boolean {
+  return /\.html?\.(j2|jinja2?)$/i.test(name);
 }

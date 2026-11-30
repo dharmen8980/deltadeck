@@ -32,6 +32,7 @@ import {
 import { diff as diffMode } from "@codemirror/legacy-modes/mode/diff";
 import { dockerFile } from "@codemirror/legacy-modes/mode/dockerfile";
 import { go } from "@codemirror/legacy-modes/mode/go";
+import { jinja2 } from "@codemirror/legacy-modes/mode/jinja2";
 import { properties } from "@codemirror/legacy-modes/mode/properties";
 import { rust } from "@codemirror/legacy-modes/mode/rust";
 import { shell } from "@codemirror/legacy-modes/mode/shell";
@@ -109,6 +110,8 @@ function langExtension(lang: EditorLang): Extension {
       return StreamLanguage.define(diffMode);
     case "ini":
       return StreamLanguage.define(properties);
+    case "jinja":
+      return StreamLanguage.define(jinja2);
     default:
       return [];
   }

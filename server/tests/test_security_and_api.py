@@ -67,7 +67,8 @@ def test_kinds_and_raw(tree):
         assert kinds["Dockerfile"] == "code" and kinds["parity_logs/run_offset"] == "text"
         assert kinds["blob.bin"] == "binary" and kinds["img.svg"] == "image" and kinds["doc.pdf"] == "pdf"
         # languages with a code outline open in the code viewer
-        for name in ("A.java", "a.cs", "a.pyi", "a.jsx", "a.cjs", "a.mts", "a.htm", "a.scss", "a.less"):
+        for name in ("A.java", "a.cs", "a.pyi", "a.jsx", "a.cjs", "a.mts", "a.htm", "a.scss", "a.less",
+                     "a.j2", "config.yaml.j2", "page.html.jinja", "b.jinja2"):
             assert kind_of(name) == "code", name
         # Dockerfile variants are code (like the UI's isDockerfile); a known extension still wins
         for name in ("Dockerfile.dev", "dockerfile", "Dockerfile.prod.arm64", "app.dockerfile"):

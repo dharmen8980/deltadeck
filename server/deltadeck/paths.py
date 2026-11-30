@@ -29,7 +29,7 @@ for _kind, _exts in {
     "xlsx": "xlsx",
     "docx": "docx",
     "code": "py pyi sh bash zsh js mjs cjs jsx ts mts cts tsx yaml yml toml sql ini cfg html htm css scss less "
-            "java cs",
+            "java cs j2 jinja jinja2",
     "text": "log out txt jsonl ndjson",
 }.items():
     for _e in _exts.split():
