@@ -55,10 +55,13 @@
   keep 70-170 MB more resident memory than after a restart: the allocator
   (macOS especially) holds on to freed memory. It does not grow with the
   folder.
-- CSV previews show the first 5000 rows, and xlsx the first 1000 rows per
-  sheet, with values stringified. Wide or long-celled tables show fewer: at
-  most 60,000 cells, 200 columns and 4 MB of text, and a cell is cut after
-  1000 characters. In a CSV file over 64 MB, the row count is an estimate.
+- CSV previews show 5000 rows a page, and xlsx 1000 rows a page per sheet,
+  with values stringified; the pager under the table loads the others (one
+  page at a time) or jumps to a row. Wide or long-celled tables get fewer rows
+  a page: at most 60,000 cells, 200 columns and 4 MB of text, and a cell is cut
+  after 1000 characters. Sorting covers the current page only. In a CSV file
+  over 64 MB, the row count is an estimate (and the pager has no Last button)
+  until a page near its end is loaded. An xlsx sheet's first row is its header.
 - Word `.docx` files are shown as plain content, not as Word lays them out:
   page layout, fonts, colours, alignment, headers and footers, comments,
   tracked changes, text boxes, shapes, charts and equations are not shown. A
@@ -82,7 +85,7 @@
     such a file reads it again.
   - Accents are not folded and a match never spans lines (or table cells).
   - The JSON tree searches only expanded nodes; use the Source tab for all of it.
-    CSV and xlsx search the loaded rows only (see above); a match in the hidden
+    CSV and xlsx search the current page only (see above); a match in the hidden
     part of a truncated cell is counted but only shown when it is the current one.
   - In a zoomed-in diagram, matches outside the zoomed area are not scrolled
     into view. Browsers other than Chrome may not highlight matches in plain SVG

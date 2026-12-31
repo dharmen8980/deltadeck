@@ -47,7 +47,7 @@ Previous** with the same shortcuts.
 | JSON tree | The visible tree (keys and values); collapsed nodes are not searched, and the bar says so |
 | Markdown, Word `.docx` | The rendered text, with tables, code blocks and diagrams; a match inside a collapsed `<details>` opens it. Buttons, anchors and other controls are skipped |
 | Mermaid | The diagram's labels; on the Source tab the source text |
-| CSV, xlsx | Every cell of the loaded rows (header included), in the order shown, so a sort changes the order. The current cell is outlined (a truncated cell shows its full text on hover) |
+| CSV, xlsx | Every cell of the current page (header included; use the pager under the table for other rows), in the order shown, so a sort changes the order. The current cell is outlined (a truncated cell shows its full text on hover) |
 | PDF, images, other files | Nothing: the bar says why. In a PDF click into it and use its own find |
 | Folder listings, diffs, blame | The text on the page |
 | Editor (not with `--read-only`) | CodeMirror's own search panel (with replace); the shortcuts and the desktop menu open it |

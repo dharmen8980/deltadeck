@@ -17,7 +17,14 @@ from .docx import DOCX_MAX, convert_cached
 from .http_common import same_site_request
 from .paths import INLINE_MIME, PathGuard, ext_of, kind_of, mime_of
 from .pdf import ORIENTATIONS, PAPERS, PdfJob
-from .readers import CONTENT_MAX, read_content, read_csv, read_xlsx, text_chunks
+from .readers import (
+    CONTENT_MAX,
+    PAGE_OFFSET_MAX,
+    read_content,
+    read_csv,
+    read_xlsx,
+    text_chunks,
+)
 
 log = logging.getLogger("deltadeck")
 
@@ -105,20 +112,23 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
                             content_disposition_type="attachment", headers=headers, stat_result=st)
 
     @get("/api/csv")
-    def api_csv(path: str | None = None):
-        r, st = guard.resolve_file(path, allow="ignored")
+    def api_csv(path: str | None = None, offset: int = Query(0, ge=0, le=PAGE_OFFSET_MAX)):
+        """The header and one page of data rows from data row `offset` (0-based)."""
+        r, _st = guard.resolve_file(path, allow="ignored")
         ext = ext_of(r.rel)
         if ext not in ("csv", "tsv"):
             return JSONResponse({"detail": "not a csv/tsv file"}, status_code=400)
-        return {"path": r.rel, **read_csv(r.real, ext, st.st_size)}
+        return {"path": r.rel, **read_csv(r.real, ext, offset)}
 
     @get("/api/xlsx")
-    def api_xlsx(path: str | None = None):
-        r, st = guard.resolve_file(path, allow="ignored")
+    def api_xlsx(path: str | None = None, sheet: int = Query(0, ge=0, le=100_000),
+                 offset: int = Query(0, ge=0, le=PAGE_OFFSET_MAX)):
+        """Every sheet's name and row count, and one page of sheet `sheet` (index, clamped)."""
+        r, _st = guard.resolve_file(path, allow="ignored")
         if ext_of(r.rel) != "xlsx":
             return JSONResponse({"detail": "not an xlsx file"}, status_code=400)
         try:
-            return {"path": r.rel, **read_xlsx(r.real)}
+            return {"path": r.rel, **read_xlsx(r.real, sheet, offset)}
         except Exception as e:  # corrupt workbook
             return JSONResponse({"detail": f"could not read workbook: {type(e).__name__}"}, status_code=422)
 

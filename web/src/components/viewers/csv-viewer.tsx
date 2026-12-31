@@ -4,13 +4,23 @@ import { Badge } from "@/components/ui/badge";
 import { api, errorMessage } from "@/lib/api";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { DataTable } from "./data-table";
+import { TablePager, tablePage, usePageFollowUp, usePageOffset } from "./table-pager";
 
 export function CsvViewer({ file, reloadKey }: ViewerProps) {
-  const { data, error, loading } = useAsync(file.path, reloadKey, (signal) => api.csv(file.path, signal));
-  if (!data) {
+  const { offset, target, nonce, go } = usePageOffset(file.path);
+  const { data, error, loading } = useAsync(
+    file.path,
+    reloadKey,
+    (signal) => api.csv(file.path, offset, signal),
+    `${offset}:${nonce}`,
+  );
+  const page = data ? tablePage(data) : null;
+  usePageFollowUp(page, loading, offset, target, go);
+  if (!data || !page) {
     if (error) return <ViewerError message={errorMessage(error)} file={file} />;
     return loading ? <ViewerLoading /> : null;
   }
+  const paged = page.offset > 0 || page.hasMore;
   return (
     <div className="space-y-3 p-4 md:p-6">
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -18,13 +28,16 @@ export function CsvViewer({ file, reloadKey }: ViewerProps) {
           {data.total_estimated ? "about " : ""}
           {data.total_rows.toLocaleString()} rows, {Math.max(data.total_cols, data.header.length).toLocaleString()} columns
         </span>
-        {data.truncated ? (
-          <Badge variant="secondary">showing first {data.rows.length.toLocaleString()} rows</Badge>
+        {paged ? (
+          <Badge variant="secondary">
+            {page.count ? `rows ${(page.offset + 1).toLocaleString()}–${(page.offset + page.count).toLocaleString()}` : "no rows"}
+          </Badge>
         ) : null}
         {data.cols_truncated ? <Badge variant="secondary">first {data.header.length} columns</Badge> : null}
-        <span className="text-xs">Click a column header to sort.</span>
+        <span className="text-xs">Click a column header to sort{paged ? "; sorting and find cover this page" : ""}.</span>
       </div>
-      <DataTable header={data.header} rows={data.rows} />
+      <DataTable header={data.header} rows={data.rows} rowOffset={data.offset} highlightRow={target} scrollKey={nonce} />
+      <TablePager page={page} loading={loading} error={error} go={go} />
     </div>
   );
 }

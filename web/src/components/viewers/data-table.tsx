@@ -24,8 +24,24 @@ const features = tableFeatures({
 });
 const helper = createColumnHelper<typeof features, Row>();
 
-/** Sortable table of string cells (CSV / xlsx preview). */
-export function DataTable({ header, rows }: { header: string[]; rows: Row[] }) {
+/**
+ * Sortable table of string cells (CSV / xlsx preview): one page of rows, the first being data row
+ * `rowOffset` + 1 (the row numbers shown are absolute). `highlightRow` (1-based) is scrolled to,
+ * again whenever `scrollKey` changes.
+ */
+export function DataTable({
+  header,
+  rows,
+  rowOffset = 0,
+  highlightRow = null,
+  scrollKey = 0,
+}: {
+  header: string[];
+  rows: Row[];
+  rowOffset?: number;
+  highlightRow?: number | null;
+  scrollKey?: number;
+}) {
   const width = Math.max(header.length, ...rows.slice(0, 200).map((r) => r.length));
   const columns = useMemo(
     () =>
@@ -92,8 +108,22 @@ export function DataTable({ header, rows }: { header: string[]; rows: Row[] }) {
     findChanged();
   }, [display, labels, findChanged]);
 
+  // a new page: its target row in view, else the table's top (when scrolled past it)
+  const shown = useRef(rowOffset);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const hit = highlightRow === null ? null : root.querySelector(`tbody tr[data-abs-row="${highlightRow}"]`);
+    if (hit) hit.scrollIntoView({ block: "center" });
+    else if (shown.current !== rowOffset && root.getBoundingClientRect().top < topInset(false)) {
+      root.scrollIntoView({ block: "start" });
+    }
+    shown.current = rowOffset;
+    // scrollKey: a repeated "Go to row" scrolls again
+  }, [rowOffset, highlightRow, scrollKey]);
+
   return (
-    <div ref={ref} className="overflow-auto rounded-lg border">
+    <div ref={ref} className="scroll-mt-20 overflow-auto rounded-lg border">
       <Table className="text-[13px]">
         <TableHeader className="sticky top-0 z-[1] bg-muted/80 backdrop-blur">
           {table.getHeaderGroups().map((group) => (
@@ -127,8 +157,13 @@ export function DataTable({ header, rows }: { header: string[]; rows: Row[] }) {
         </TableHeader>
         <TableBody>
           {display.map((row, i) => (
-            <TableRow key={row.id} data-row={i + 1}>
-              <TableCell className="text-right text-muted-foreground tabular-nums">{row.index + 1}</TableCell>
+            <TableRow
+              key={row.id}
+              data-row={i + 1}
+              data-abs-row={rowOffset + row.index + 1}
+              className={cn(highlightRow === rowOffset + row.index + 1 && "bg-primary/10 hover:bg-primary/15")}
+            >
+              <TableCell className="text-right text-muted-foreground tabular-nums">{(rowOffset + row.index + 1).toLocaleString()}</TableCell>
               {row.getAllCells().map((cell, col) => (
                 <TableCell key={cell.id} data-col={col} className={cn("max-w-[32rem] truncate align-top")} title={String(cell.getValue() ?? "")}>
                   <table.FlexRender cell={cell} />

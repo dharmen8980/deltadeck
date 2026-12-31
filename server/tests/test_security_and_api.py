@@ -111,11 +111,11 @@ def test_csv_xlsx(tree):
         assert r["header"] == ["a", "b", "c"] and r["total_rows"] == 2
         assert c.get("/api/csv?path=doc.md").status_code == 400
         r = c.get("/api/xlsx?path=book.xlsx").json()
-        first, second = r["sheets"]
-        assert first["name"] == "First" and first["rows"][0] == ["name", "n", ""]
-        assert first["rows"][2] == ["r1", "1", "1.5"]
-        assert len(first["rows"]) == 1000 and first["total_rows"] == 1201 and first["truncated"]
-        assert second["rows"] == [["only"]]
+        assert r["sheets"] == [{"name": "First", "total_rows": 1200}, {"name": "Second", "total_rows": 0}]
+        assert r["sheet"] == 0 and r["header"] == ["name", "n", ""] and r["rows"][1] == ["r1", "1", "1.5"]
+        assert len(r["rows"]) == 1000 and r["total_rows"] == 1200 and r["truncated"] and r["has_more"]
+        r = c.get("/api/xlsx?path=book.xlsx&sheet=1").json()
+        assert r["sheet"] == 1 and r["header"] == ["only"] and r["rows"] == [] and not r["has_more"]
 
 
 def test_csv_truncation(root):

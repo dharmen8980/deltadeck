@@ -70,12 +70,14 @@ export interface AsyncState<T> {
 /**
  * Fetch helper that keeps the previous data while a reload is in flight (so a
  * live re-render does not flash a skeleton or lose the scroll position).
- * `key` identifies the resource; data is cleared only when the key changes.
+ * `key` identifies the resource; data is cleared only when the key changes. A new `variant`
+ * (e.g. another page of the same table) refetches and keeps the data meanwhile, like a reload.
  */
 export function useAsync<T>(
   key: string,
   reloadKey: number,
   fn: (signal: AbortSignal) => Promise<T>,
+  variant = "",
 ): AsyncState<T> {
   const [state, setState] = useState<AsyncState<T> & { key: string }>({
     data: null,
@@ -104,7 +106,7 @@ export function useAsync<T>(
         setState((s) => ({ data: s.key === key ? s.data : null, error, loading: false, key }));
       });
     return () => ctrl.abort();
-  }, [key, reloadKey]);
+  }, [key, reloadKey, variant]);
 
   if (state.key !== key) return { data: null, error: null, loading: true };
   return state;

@@ -216,30 +216,41 @@ export interface TextResponse {
 }
 
 /** A table preview is capped by rows, cells and text (long cells are cut, ending with "…"). */
-export interface CsvResponse {
+/** One page of a CSV / xlsx preview: the header and data rows from `offset` (header excluded). */
+export interface TablePageResponse {
   header: string[];
   rows: string[][];
+  /** data row (0-based) of rows[0] */
+  offset: number;
+  /** data rows in all (header excluded) */
   total_rows: number;
+  /** not every row is shown */
   truncated: boolean;
-  /** total_rows is estimated from the bytes per row (a huge file is not read to its end) */
-  total_estimated: boolean;
+  /** rows follow this page */
+  has_more: boolean;
+  /** rows a page holds (estimated on the last page) */
+  page_size: number;
   /** the widest row's length */
   total_cols: number;
   /** rows wider than the shown columns */
   cols_truncated: boolean;
 }
 
-export interface XlsxSheet {
-  name: string;
-  rows: string[][];
-  total_rows: number;
-  truncated: boolean;
-  total_cols: number;
-  cols_truncated: boolean;
+export interface CsvResponse extends TablePageResponse {
+  /** total_rows is estimated from the bytes per row (a huge file is not read to its end) */
+  total_estimated: boolean;
 }
 
-export interface XlsxResponse {
+export interface XlsxSheet {
+  name: string;
+  /** data rows (the first row is the header) */
+  total_rows: number;
+}
+
+/** Every sheet, and one page of sheet `sheet` (the index asked for, clamped to the last). */
+export interface XlsxResponse extends TablePageResponse {
   sheets: XlsxSheet[];
+  sheet: number;
 }
 
 /** /api/docx: a Word document converted on the server (view-only, sanitized). */
@@ -515,8 +526,10 @@ export const api = {
   /** a protected .env file's full text and the sha256 of its bytes, for the editor (never /api/raw) */
   revealedContent: (path: string, signal?: AbortSignal) =>
     getJson<ContentResponse & { sha256: string }>(`/api/content${qs({ path, reveal: 1 })}`, signal),
-  csv: (path: string, signal?: AbortSignal) => getJson<CsvResponse>(`/api/csv${qs({ path })}`, signal),
-  xlsx: (path: string, signal?: AbortSignal) => getJson<XlsxResponse>(`/api/xlsx${qs({ path })}`, signal),
+  csv: (path: string, offset = 0, signal?: AbortSignal) =>
+    getJson<CsvResponse>(`/api/csv${qs({ path, offset: offset || undefined })}`, signal),
+  xlsx: (path: string, sheet = 0, offset = 0, signal?: AbortSignal) =>
+    getJson<XlsxResponse>(`/api/xlsx${qs({ path, sheet: sheet || undefined, offset: offset || undefined })}`, signal),
   docx: (path: string, signal?: AbortSignal) => getJson<DocxResponse>(`/api/docx${qs({ path })}`, signal),
   docxMarkdown: (path: string, signal?: AbortSignal) =>
     getJson<DocxResponse>(`/api/docx${qs({ path, format: "markdown" })}`, signal),
