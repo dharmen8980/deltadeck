@@ -213,7 +213,7 @@
     hidden; show them in Hidden files.
   - Large git-ignored folders (data sets, logs, build output such as `dist`
     or `build`, which are not on the built-in list) are now scanned, watched and indexed; hide them in Hidden
-    files, or uncheck the Git-ignored group, if the tree or search gets slow
+    files, or hide the Git-ignored group, if the tree or search gets slow
     or reaches the search caps.
   - A Hidden files count stops at 10,000 files per folder ("10,000+"), and
     the list shows at most 5000 items.

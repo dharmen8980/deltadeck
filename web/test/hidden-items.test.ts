@@ -24,7 +24,7 @@ const row = (path: string, group: HiddenRow["group"], extra: Partial<HiddenRow> 
   ...extra,
 });
 
-test("headerState: all, none, mixed, no checkboxes", () => {
+test("headerState: all, none, mixed, no toggles", () => {
   assert.equal(headerState([row("a", "builtin", { visible: true }), row("b", "builtin", { visible: true })]), "checked");
   assert.equal(headerState([row("a", "builtin"), row("b", "builtin")]), "unchecked");
   assert.equal(headerState([row("a", "builtin", { visible: true }), row("b", "builtin")]), "mixed");
@@ -52,6 +52,17 @@ test("mergeSticky: the server's row wins when it is still returned", () => {
 test("mergeSticky: order by group, then folded path", () => {
   const out = mergeSticky(new Map(), [row("b", "user"), row("B2", "builtin"), row("a", "builtin"), row(".env", "deny")]);
   assert.deepEqual(out.map((r) => r.path), ["a", "B2", "b", ".env"]);
+});
+
+test("mergeSticky: dotfiles sort after built-ins, before git-ignored items (the server's order)", () => {
+  const out = mergeSticky(new Map(), [row("plans", "git"), row(".github", "dot"), row(".venv", "builtin"), row(".claude", "dot")]);
+  assert.deepEqual(out.map((r) => r.path), [".venv", ".claude", ".github", "plans"]);
+});
+
+test("headerState and isUserHidden: dotfile rows", () => {
+  assert.equal(headerState([row(".github", "dot", { visible: true }), row(".claude", "dot")]), "mixed");
+  assert.equal(isUserHidden(row(".claude", "dot", { choice: "hide" })), true);
+  assert.equal(isUserHidden(row(".claude", "dot")), false); // hidden as a dotfile: its items can be shown
 });
 
 test("groupRules: more than 3 rows with the same rule collapse into one sub-group", () => {
@@ -160,6 +171,7 @@ test("patternRows: each pattern with the rows it hides", () => {
 
 test("hiddenLabel", () => {
   assert.equal(hiddenLabel("git"), "Ignored by git");
+  assert.equal(hiddenLabel("dot"), 'A dotfile (name starts with ".")');
   assert.equal(hiddenLabel("ignore"), "On the viewer's ignore list");
   assert.equal(hiddenLabel("deny"), "Protected: may contain secrets");
   assert.equal(hiddenLabel("user"), "Hidden by you");

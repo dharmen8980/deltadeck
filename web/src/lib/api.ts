@@ -58,8 +58,8 @@ export interface AppConfig {
   hiding_enabled?: boolean;
 }
 
-/** Why a file or folder is hidden: git ignores it, the viewer's ignore list, the user hid it, or the deny list. */
-export type HiddenReason = "git" | "ignore" | "deny" | "user";
+/** Why a file or folder is hidden: git ignores it, the viewer's ignore list, the user hid it, its name starts with "." (a dotfile), or the deny list. */
+export type HiddenReason = "git" | "ignore" | "deny" | "user" | "dot";
 
 export interface FileEntry {
   path: string;
@@ -117,10 +117,12 @@ export interface HidingState {
   disabled_reason: string | null;
   version: number;
   hide_git: boolean;
+  /** names starting with "." are hidden (on by default) */
+  hide_dot: boolean;
   git_available: boolean;
   /** the user's patterns, as stored ("*.log", "/docs/old") */
   rules: string[];
-  /** exact paths the user chose to show (on the ignore list or git-ignored) */
+  /** exact paths the user chose to show (on the ignore list, dotfiles or git-ignored) */
   show: string[];
   /** exact paths the user chose to hide */
   hide: string[];
@@ -137,6 +139,7 @@ export interface HidingState {
 /** POST /api/hiding/update body; every field but `root` is optional. */
 export interface HidingUpdate {
   hide_git?: boolean;
+  hide_dot?: boolean;
   add_rules?: string[];
   remove_rules?: string[];
   /** folder-relative paths to show or hide (at most `limits.max_paths` together) */
@@ -149,15 +152,15 @@ export interface HidingUpdateResult extends HidingState {
   applied: { hidden: string[]; shown: string[]; truncated?: boolean; pending?: boolean };
 }
 
-export type HiddenGroup = "builtin" | "git" | "user" | "deny";
+export type HiddenGroup = "builtin" | "dot" | "git" | "user" | "deny";
 
-/** One row of the Hidden files dialog (GET /api/hiding/items): a topmost hidden item, a shown one, or a visible git-ignored one. */
+/** One row of the Hidden files dialog (GET /api/hiding/items): a topmost hidden item, a shown one, or a visible dotfile or git-ignored one. */
 export interface HiddenRow {
   path: string;
   name: string;
   dir: boolean;
   group: HiddenGroup;
-  /** checked: it shows in the sidebar */
+  /** eye open: it shows in the sidebar */
   visible: boolean;
   rule?: string;
   /** rule is an --ignore pattern */
@@ -171,6 +174,7 @@ export interface HiddenItems {
   root: string;
   version: number;
   hide_git: boolean;
+  hide_dot: boolean;
   git_available: boolean;
   rows: HiddenRow[];
   truncated: boolean;
@@ -181,6 +185,8 @@ export type HiddenCount = { files: number; more: boolean } | null;
 
 export interface FileInfo extends FileEntry {
   mime: string;
+  /** with reveal and editing on: a protected .env file the editor can save (no history is kept) */
+  editable?: boolean;
 }
 
 export interface ContentResponse {
@@ -506,6 +512,9 @@ export const api = {
     getJson<TextResponse>(`/api/text${qs({ path, reveal: 1 })}`, signal),
   revealedTextRange: (path: string, start: number, length: number, signal?: AbortSignal) =>
     getJson<TextResponse>(`/api/text${qs({ path, start, length, reveal: 1 })}`, signal),
+  /** a protected .env file's full text and the sha256 of its bytes, for the editor (never /api/raw) */
+  revealedContent: (path: string, signal?: AbortSignal) =>
+    getJson<ContentResponse & { sha256: string }>(`/api/content${qs({ path, reveal: 1 })}`, signal),
   csv: (path: string, signal?: AbortSignal) => getJson<CsvResponse>(`/api/csv${qs({ path })}`, signal),
   xlsx: (path: string, signal?: AbortSignal) => getJson<XlsxResponse>(`/api/xlsx${qs({ path })}`, signal),
   docx: (path: string, signal?: AbortSignal) => getJson<DocxResponse>(`/api/docx${qs({ path })}`, signal),

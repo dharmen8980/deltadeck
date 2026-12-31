@@ -1,15 +1,16 @@
 // The Hidden files dialog's pure helpers (no DOM, no React, no "@/" value imports): unit tested
-// with node --test. Rows come from GET /api/hiding/items; a row's checkbox means "visible".
+// with node --test. Rows come from GET /api/hiding/items; a row's eye toggle is open when it is "visible".
 import type { HiddenCount, HiddenGroup, HiddenReason, HiddenRow } from "@/lib/api";
 
 export const GROUPS: { id: HiddenGroup; title: string }[] = [
   { id: "builtin", title: "Built-in" },
+  { id: "dot", title: "Dotfiles" },
   { id: "git", title: "Git-ignored" },
   { id: "user", title: "Hidden by you" },
   { id: "deny", title: "Protected" },
 ];
 
-const GROUP_ORDER: Record<HiddenGroup, number> = { builtin: 0, git: 1, user: 2, deny: 3 };
+const GROUP_ORDER: Record<HiddenGroup, number> = { builtin: 0, dot: 1, git: 2, user: 3, deny: 4 };
 
 /** NFKC plus lower case: close to the server's path folding (NFKC + casefold). */
 export const foldPath = (p: string) => p.normalize("NFKC").toLowerCase();
@@ -23,7 +24,7 @@ export function compareRows(a: HiddenRow, b: HiddenRow): number {
   return fa < fb ? -1 : fa > fb ? 1 : 0;
 }
 
-/** Protected rows have no checkbox. */
+/** Protected rows have no eye toggle. */
 export const hasCheckbox = (row: Pick<HiddenRow, "group">) => row.group !== "deny";
 
 /** Rows hidden by the user (an exact hide choice or one of their patterns): nothing below such a
@@ -40,9 +41,9 @@ function hiddenAncestor(path: string, byPath: ReadonlyMap<string, HiddenRow>): H
 }
 
 /** The listing: the server's rows plus `sticky` ones (rows the user changed this session, with
- * `visible` as the user last set it) that the server no longer returns, so a just-checked row
+ * `visible` as the user last set it) that the server no longer returns, so a just-shown row
  * stays listed until the dialog closes. Sorted by group, then folded path. A sticky row inside a
- * folder the server lists as hidden is hidden too (nothing in it shows): it is listed unchecked,
+ * folder the server lists as hidden is hidden too (nothing in it shows): it is listed as hidden,
  * or left out when the user hid that folder (it can only be shown with the folder). */
 export function mergeSticky(sticky: ReadonlyMap<string, HiddenRow>, next: HiddenRow[]): HiddenRow[] {
   const seen = new Set(next.map((r) => r.path));
@@ -59,7 +60,7 @@ export function mergeSticky(sticky: ReadonlyMap<string, HiddenRow>, next: Hidden
 
 export type HeaderState = "checked" | "unchecked" | "mixed";
 
-/** A group or sub-group checkbox: all visible, none, or some. Rows without a checkbox do not count. */
+/** A group or sub-group eye toggle: all visible, none, or some (mixed). Rows without a toggle do not count. */
 export function headerState(rows: Pick<HiddenRow, "group" | "visible">[]): HeaderState {
   let on = 0;
   let n = 0;
@@ -142,6 +143,7 @@ export function patternRows(rules: string[], rows: HiddenRow[]): { rule: string;
 /** Why a file is hidden, for notices and tooltips. */
 export function hiddenLabel(reason: HiddenReason, rule?: string): string {
   if (reason === "git") return "Ignored by git";
+  if (reason === "dot") return "A dotfile (name starts with \".\")";
   if (reason === "user") return rule ? `Hidden by you (${rule})` : "Hidden by you";
   if (reason === "ignore") return rule ? `On the viewer's ignore list (${rule})` : "On the viewer's ignore list";
   return "Protected: may contain secrets";

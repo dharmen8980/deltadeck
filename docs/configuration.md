@@ -16,7 +16,7 @@ it still exists) and otherwise starts with no folder selected. The former
 | Lock the root | `--lock-root` | `DELTADECK_LOCK_ROOT=1` | off (the browser may switch folders); needs a root |
 | Port | `--port N` | `DELTADECK_PORT` | `8765` |
 | Host | none | none | always `127.0.0.1` (hardcoded, not configurable) |
-| Deny patterns (add) | `--deny PATTERN` (repeatable) | `DELTADECK_DENY` (comma-separated) | `.env` and `.env.*` (such as `.env.local`, `.env.production`), `*.pem`, `*.key`; templates (`.env.example`, `.env.sample`, `.env.template`) stay visible |
+| Deny patterns (add) | `--deny PATTERN` (repeatable) | `DELTADECK_DENY` (comma-separated) | `.env` and `.env.*` (such as `.env.local`, `.env.production`), `*.pem`, `*.key`; templates (`.env.example`, `.env.sample`, `.env.template`) are not denied (hidden only as dotfiles) |
 | Drop default deny list | `--no-default-deny` | none | off |
 | Never show denied files | `--no-reveal` | `DELTADECK_NO_REVEAL=1` | off: a denied file can be shown read-only on request; see [Hidden files](#hidden-files) |
 | Ignore patterns (add) | `--ignore PATTERN` (repeatable) | `DELTADECK_IGNORE` (comma-separated) | the built-in list: `.git`, `.DS_Store`, `node_modules`, `__pycache__`, `.venv`, `venv` and DeltaDeck's temp files (`.deltadeck-tmp-*`, `.ldv-tmp-*`). Patterns given here apply even to files git tracks; you can still show a single item in Hidden files. |
@@ -56,7 +56,7 @@ shows in the tree or search.
 
 ## Hidden files
 
-Four kinds of items are hidden from the tree, search, What's new and change
+Five kinds of items are hidden from the tree, search, What's new and change
 events:
 
 - **Ignored.** Names on the built-in ignore list, plus `--ignore` patterns. The
@@ -76,12 +76,19 @@ events:
   when the folder opens, about a second after git's index changes (a commit
   or `git add`), at each backstop pass and when Hidden files opens.
 - **Hidden by you.** Patterns added with **Hide a pattern...**, and single
-  items hidden with right-click **Hide** or by unchecking them in **Hidden
+  items hidden with right-click **Hide** or with their eye toggle in **Hidden
   files**.
+- **Dotfiles.** Following the unix convention, any file or folder whose name
+  starts with `.` (`.github`, `.claude`, `.gitignore`, `.vscode`,
+  `.pytest_cache`) is hidden by default, also when git tracks it. Click an
+  item's eye in Hidden files to show just that one. Click the Dotfiles group's
+  eye to show all of them, also ones created later. `.env` and the other deny-list
+  names stay protected, and ignore-list entries such as `.venv` and
+  `.DS_Store` keep that reason.
 - **Git-ignored.** Shown by default, so git-ignored files (agent memory,
-  plans, local notes) are tracked like any other file. Uncheck an item in
-  Hidden files to hide it. Uncheck the Git-ignored group to hide all of them,
-  also ones created later. While the group is unchecked and the folder is
+  plans, local notes) are tracked like any other file. Click an item's eye
+  in Hidden files to hide it. Click the Git-ignored group's eye to hide all of
+  them, also ones created later. While the group is hidden and the folder is
   inside a git repository, files and folders git ignores
   (`.gitignore`, `.git/info/exclude`, the global excludes file) are hidden.
   Files git tracks stay visible, even when an ignore pattern matches them.
@@ -107,24 +114,27 @@ Which one wins:
 
 1. Protected (denied) names are always hidden.
 2. A choice you made for one item, shown or hidden, comes next.
-3. Then your patterns, the ignore list and git, in that order. A pattern of
-   yours also hides tracked files.
+3. Then your patterns, the ignore list, a leading `.` (dotfiles) and git, in
+   that order. A pattern of yours and the dotfile rule also hide tracked
+   files.
 4. A choice for an item inside a hidden folder wins over the folder: the
    folder shows with only that item, and the rest stays hidden.
 5. A folder you hid hides everything in it.
 
-Your patterns, the items you showed or hid and the git-ignored choice are
+Your patterns, the items you showed or hid and the dotfile and git-ignored
+choices are
 stored per folder in `<data dir>/roots/<key>/hiding.json`, never in the
 folder, and they also work with `--read-only`. They are off when the data dir
-overlaps the folder. At most 500 patterns and 5000 single items per folder.
+overlaps the folder; dotfiles then show. At most 500 patterns and 5000 single items per folder.
 Changes apply at once; scanning and indexing a big folder you show goes on in
 the background, and the tree and search fill in as it finishes.
 
 Hidden folders are never scanned, and changes inside them are ignored; Hidden
 files lists their contents when you expand them. Hidden files still open,
-with a note that they are hidden. Git-ignored files and files you hid open
-normally and can be edited; hidden ignore-list files open read-only. A denied
-file asks first and then shows read-only. `--no-reveal` turns that off, and
+with a note that they are hidden. Dotfiles, git-ignored files and files you
+hid open normally and can be edited; hidden ignore-list files open read-only. A denied
+file asks first and then shows read-only (an existing `.env` file can then be edited, with no
+history kept). `--no-reveal` turns that off, and
 denied names are then not listed either.
 
 `.git`, `.deltadeck-tmp-*` and the data dir are never shown.

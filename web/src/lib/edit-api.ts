@@ -3,7 +3,7 @@
 // multipart for uploads), so the server's CSRF checks always pass for us and
 // never for another page.
 
-import { ApiError, rawUrl, type AppConfig } from "@/lib/api";
+import { api, ApiError, rawUrl, type AppConfig } from "@/lib/api";
 import { sha256Hex } from "@/lib/digest";
 import { formatBytes } from "@/lib/format";
 
@@ -199,8 +199,16 @@ export interface EditableText {
   crlf: boolean;
 }
 
-/** Fetch the exact bytes of a file, hash them and decode as UTF-8 (fails on invalid UTF-8). */
-export async function loadEditable(path: string, signal?: AbortSignal, maxBytes = EDIT_MAX_BYTES): Promise<EditableText> {
+/** Fetch the exact bytes of a file, hash them and decode as UTF-8 (fails on invalid UTF-8).
+ * reveal: a protected .env file, which /api/raw never serves: its text comes from /api/content with
+ * reveal, checked against the sha256 of the bytes on disk (so invalid UTF-8 is refused there too). */
+export async function loadEditable(
+  path: string,
+  signal?: AbortSignal,
+  maxBytes = EDIT_MAX_BYTES,
+  reveal = false,
+): Promise<EditableText> {
+  if (reveal) return loadRevealed(path, signal, maxBytes);
   let res: Response;
   try {
     res = await fetch(rawUrl(path), { cache: "no-store", credentials: "same-origin", signal });
@@ -221,9 +229,23 @@ export async function loadEditable(path: string, signal?: AbortSignal, maxBytes 
   } catch {
     throw new Error("This file is not valid UTF-8 text, so it cannot be edited here.");
   }
+  return { text, sha256, size: buf.byteLength, crlf: allCrlf(text) };
+}
+
+function allCrlf(text: string): boolean {
   const lf = (text.match(/\n/g) ?? []).length;
-  const crlf = lf > 0 && (text.match(/\r\n/g) ?? []).length === lf;
-  return { text, sha256, size: buf.byteLength, crlf };
+  return lf > 0 && (text.match(/\r\n/g) ?? []).length === lf;
+}
+
+async function loadRevealed(path: string, signal: AbortSignal | undefined, maxBytes: number): Promise<EditableText> {
+  const r = await api.revealedContent(path, signal);
+  if (r.size > maxBytes) throw new Error(`This file is larger than ${sizeLimitLabel(maxBytes)} and cannot be edited here.`);
+  const bytes = new TextEncoder().encode(r.text);
+  // the server replaces invalid UTF-8: then the text no longer hashes to the file's bytes
+  if (bytes.byteLength !== r.size || (await sha256Hex(bytes)) !== r.sha256) {
+    throw new Error("This file is not valid UTF-8 text, so it cannot be edited here.");
+  }
+  return { text: r.text, sha256: r.sha256, size: r.size, crlf: allCrlf(r.text) };
 }
 
 export function uploadProblem(file: File, config: AppConfig | null): string | null {

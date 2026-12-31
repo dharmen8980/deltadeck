@@ -1,8 +1,8 @@
 "use client";
 
 // Hidden files (the eye button in the sidebar): what is hidden in the open folder, from
-// GET /api/hiding/items, grouped as Built-in, Git-ignored, Hidden by you and Protected. A checkbox
-// means "visible": checking shows that exact path, unchecking hides it (POST /api/hiding/update).
+// GET /api/hiding/items, grouped as Built-in, Dotfiles, Git-ignored, Hidden by you and Protected. An eye
+// toggle means "visible": open shows that exact path, crossed out hides it (POST /api/hiding/update).
 // Only the topmost hidden items are listed; a hidden folder lists its children when expanded
 // (/api/hidden), and file counts come lazily and bounded (/api/hiding/count). Works in read-only
 // and desktop mode: the server writes only to its data dir.
@@ -17,7 +17,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { ChevronRightIcon, FolderIcon, LockIcon, PlusIcon } from "lucide-react";
+import { ChevronRightIcon, EyeIcon, EyeOffIcon, FolderIcon, LockIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { FileKindIcon } from "@/components/file-icon";
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,7 @@ import {
   mergeApplied,
   onHiddenChanged,
   ownUpdateRecent,
+  setHideDot,
   setHideGit,
   setHidingState,
   showPaths,
@@ -105,7 +106,7 @@ export function HiddenFilesDialog({
         <DialogHeader>
           <DialogTitle>Hidden files</DialogTitle>
           <DialogDescription>
-            Checked items show in the sidebar, search and change tracking. Unchecked items are hidden.
+            Items with an open eye show in the sidebar, search and change tracking. A crossed-out eye means hidden.
           </DialogDescription>
           <p className="text-xs text-muted-foreground">
             Saved for this folder in DeltaDeck&apos;s data dir, never in the folder.{" "}
@@ -128,6 +129,7 @@ interface CheckSpec {
   mixed?: boolean;
   disabled: boolean;
   busy: boolean;
+  /** what it shows or hides (".github", "every node_modules"): "Show …" / "Hide …" */
   label: string;
   onChange: (visible: boolean) => void;
 }
@@ -152,6 +154,7 @@ interface TNode {
   noteError?: boolean;
 }
 
+// an eye toggle: open = visible, crossed out = hidden, dashed = mixed (a group partly shown; a click shows all)
 function Check({
   spec,
   describedBy,
@@ -162,23 +165,29 @@ function Check({
   /** -1 in a row tree (the treeitem takes Space); 0 for a group header */
   tabIndex?: number;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = Boolean(spec.mixed);
-  }, [spec.mixed]);
+  const on = spec.checked && !spec.mixed;
+  const Icon = spec.checked || spec.mixed ? EyeIcon : EyeOffIcon;
   return (
-    <input
-      ref={ref}
-      type="checkbox"
+    <button
+      type="button"
       tabIndex={tabIndex}
-      className="size-4 shrink-0 accent-primary disabled:opacity-50"
-      checked={spec.checked}
-      disabled={spec.disabled}
-      aria-busy={spec.busy || undefined}
-      aria-label={spec.label}
+      // the label stays "Show …" (pressed = shown); the title says what a click does
+      aria-pressed={spec.mixed ? "mixed" : spec.checked}
+      aria-label={`Show ${spec.label}`}
       aria-describedby={describedBy}
-      onChange={(e) => spec.onChange(e.target.checked)}
-    />
+      aria-busy={spec.busy || undefined}
+      title={`${on ? "Hide" : "Show"} ${spec.label}${spec.mixed ? " (some are hidden)" : ""}`}
+      disabled={spec.disabled}
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
+        on ? "text-foreground" : "text-muted-foreground",
+        !spec.checked && !spec.mixed && "opacity-60",
+        spec.busy && "animate-pulse",
+      )}
+      onClick={() => spec.onChange(!spec.checked || Boolean(spec.mixed))}
+    >
+      <Icon className="size-4" strokeDasharray={spec.mixed ? "3 2" : undefined} aria-hidden />
+    </button>
   );
 }
 
@@ -373,13 +382,13 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
   const [sticky, setSticky] = useState<Map<string, HiddenRow>>(() => new Map());
   /** patterns the user removed (or re-added) this session, with the rows they matched */
   const [stickyPatterns, setStickyPatterns] = useState<Map<string, HiddenRow[]>>(() => new Map());
-  /** checkbox values of changes in flight (`done`: applied, until the rows are refetched); dropped on error */
+  /** toggle values of changes in flight (`done`: applied, until the rows are refetched); dropped on error */
   const [pending, setPending] = useState<Map<string, { v: boolean; done: boolean }>>(() => new Map());
   /** changes in flight per key (a row's path, "group:git"...); rows stay clickable, updates queue in order */
   const [busy, setBusy] = useState<Map<string, number>>(() => new Map());
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [children, setChildren] = useState<Map<string, ChildList>>(() => new Map());
-  const [limit, setLimit] = useState<Record<HiddenGroup, number>>({ builtin: PAGE, git: PAGE, user: PAGE, deny: PAGE });
+  const [limit, setLimit] = useState<Record<HiddenGroup, number>>({ builtin: PAGE, dot: PAGE, git: PAGE, user: PAGE, deny: PAGE });
   const [counts, setCounts] = useState<Map<string, HiddenCount>>(() => new Map());
   const countCache = useRef(new Map<string, HiddenCount | "none">());
   const [countEpoch, setCountEpoch] = useState(0);
@@ -448,7 +457,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
   const enabled = Boolean(state?.enabled);
   const rows = useMemo(() => (items ? mergeSticky(sticky, items.rows) : []), [items, sticky]);
   const byPath = useMemo(() => new Map(rows.map((r) => [r.path, r])), [rows]);
-  // sub-groups from every built-in row, then paged: a sub-group's checkbox covers all its rows
+  // sub-groups from every built-in row, then paged: a sub-group's toggle covers all its rows
   const builtinRows = useMemo(() => rows.filter((r) => r.group === "builtin"), [rows]);
   const builtinItems = useMemo(() => groupRules(builtinRows), [builtinRows]);
   const pend = (key: string) => pending.get(key)?.v;
@@ -526,6 +535,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
   };
 
   // ---------- groups ----------
+  const dotRows = rows.filter((r) => r.group === "dot");
   const gitRows = rows.filter((r) => r.group === "git");
   const userRows = rows.filter((r) => r.group === "user");
   const denyRows = rows.filter((r) => r.group === "deny");
@@ -622,7 +632,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
     const out: string[] = [];
     const listed = [
       ...listedRows(pageItems(builtinItems, limit.builtin), (rule) => expanded.has(`rule:${rule}`)),
-      ...(["git", "user", "deny"] as const).flatMap((g) => rows.filter((x) => x.group === g).slice(0, limit[g])),
+      ...(["dot", "git", "user", "deny"] as const).flatMap((g) => rows.filter((x) => x.group === g).slice(0, limit[g])),
     ];
     for (const r of listed) if (r.dir && !r.visible) out.push(r.path);
     return out;
@@ -695,7 +705,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
                 checked: visible,
                 disabled: !enabled || groupBusy(group),
                 busy: busy.has(e.path),
-                label: `Show ${e.path}`,
+                label: e.path,
                 // the folder becomes partly shown and leaves the listing (its other items get their own rows)
                 onChange: (v) => setRows(e.path, [asRow], v, [], [folder]),
               }
@@ -740,7 +750,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
               checked: visible,
               disabled: !enabled || groupBusy(r.group),
               busy: busy.has(r.path),
-              label: `Show ${r.path}`,
+              label: r.path,
               onChange: (v) => setRows(r.path, [r], v),
             }
           : undefined,
@@ -754,7 +764,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
                   r.path,
                   r.group,
                   // nothing below a folder you hid can be shown (the server answers 400)
-                  checkable && (r.group === "builtin" || r.group === "git") && r.choice !== "hide",
+                  checkable && (r.group === "builtin" || r.group === "dot" || r.group === "git") && r.choice !== "hide",
                   key,
                 )
               : undefined,
@@ -780,7 +790,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
         ...triState(s),
         disabled: !enabled || groupBusy("builtin"),
         busy: busy.has(key),
-        label: `Show every ${item.rule}`,
+        label: `every ${item.rule}`,
         onChange: (v) => setRows(key, item.rows, v),
       },
       onActivate: () => setOpen(key, !expanded.has(key)),
@@ -808,7 +818,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
         checked: visible,
         disabled: !enabled || groupBusy("user"),
         busy: busy.has(key),
-        label: `Show everything ${item.rule} hides`,
+        label: `everything ${item.rule} hides`,
         onChange: (v) => setPatterns(key, [item], v),
       },
       onActivate: item.rows.length ? () => setOpen(key, !expanded.has(key)) : undefined,
@@ -822,6 +832,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
     };
   });
 
+  const dotNodes = dotRows.slice(0, limit.dot).map((r) => rowNode(r, true));
   const gitNodes = gitRows.slice(0, limit.git).map((r) => rowNode(r, true));
   const denyNodes = denyRows.slice(0, limit.deny).map((r) => rowNode(r, false));
 
@@ -845,6 +856,24 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
         stick(gitRows.map((r) => ({ ...r, visible: true, choice: undefined }))),
       );
     } else setRows(key, gitRows, true);
+  };
+
+  // dotfiles: the same header semantics as git-ignored items (hide_dot, on by default)
+  const hideDot = state?.hide_dot ?? items?.hide_dot ?? true;
+  const dotAllVisible = !hideDot && dotRows.every((r) => vis(r));
+  const dotState: HeaderState = dotAllVisible ? "checked" : dotRows.some((r) => vis(r)) ? "mixed" : "unchecked";
+  const onDotHeader = (visible: boolean) => {
+    const key = "group:dot";
+    if (!visible) {
+      const visibleNow = dotRows.filter((r) => vis(r) && r.choice !== "show").map((r) => r.path);
+      void run(key, dotRows.map((r) => [r.path, false]), () => setHideDot(root, true, visibleNow), () =>
+        stick(dotRows.map((r) => ({ ...r, visible: false, choice: undefined }))),
+      );
+    } else if (hideDot) {
+      void run(key, dotRows.map((r) => [r.path, true]), () => setHideDot(root, false, dotRows.map((r) => r.path)), () =>
+        stick(dotRows.map((r) => ({ ...r, visible: true, choice: undefined }))),
+      );
+    } else setRows(key, dotRows, true);
   };
 
   const userState = headerState([
@@ -872,6 +901,17 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
         total: builtinItems.length,
         nodes: builtinNodes,
         header: { state: headerState(withVis(builtinRows)), onChange: (v) => setRows("group:builtin", builtinRows, v) },
+      });
+    } else if (g.id === "dot") {
+      sections.push({
+        id: g.id,
+        title: g.title,
+        count: dotRows.length,
+        total: dotRows.length,
+        nodes: dotNodes,
+        header: { state: dotState, onChange: onDotHeader },
+        help: hideDot ? "Names starting with \".\" are hidden" : "Names starting with \".\" are shown",
+        empty: "No dotfiles",
       });
     } else if (g.id === "git" && (gitRows.length || gitAvailable)) {
       sections.push({

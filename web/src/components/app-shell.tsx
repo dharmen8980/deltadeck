@@ -33,7 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FileHeader } from "@/components/file-header";
 import { FileTree } from "@/components/file-tree";
 import { HiddenFilesButton } from "@/components/hidden-files-button";
-import { HiddenNotice, ProtectedFileView } from "@/components/protected-file";
+import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed } from "@/components/protected-file";
 import { FolderView, HomeView } from "@/components/folder-view";
 import { MenuFolderPick, NoRootView, reloadHome, RootSwitcher } from "@/components/root-switcher";
 import { SearchDialog, type SearchTarget } from "@/components/search-dialog";
@@ -127,7 +127,7 @@ function FileView({
   state: AsyncState<FileInfo | null>;
 }) {
   const { data: file, error, loading } = state;
-  // Hidden files (git-ignored, ignore list, protected) get no change tracking, git views or basket.
+  // Hidden files (dotfiles, git-ignored, ignore list, protected) get no change tracking, git views or basket.
   const hidden = file?.hidden;
   const tracked = file && !deleted && !hidden ? file : null;
   // Hooks first: the early returns below would skip them.
@@ -649,10 +649,14 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   );
 
   const showEditor = edit !== null && (route.path === edit.path || route.path === edit.from);
+  // A protected .env offers Edit only after "Show contents", so Edit never skips that confirmation.
+  const revealConfirmed = useRevealConfirmed(fileState.data?.path);
+  const protectedGate = fileState.data?.hidden !== "deny" || revealConfirmed;
 
   const startEdit = useCallback(() => {
     const f = fileState.data;
     if (!editEnabled || !f || !isEditable(f, editMax) || f.path !== pathRef.current) return;
+    if (f.hidden === "deny" && !isRevealConfirmed(f.path)) return;
     sessionSeq.current += 1;
     setDirty(false);
     setEdit({ path: f.path, session: sessionSeq.current, file: f });
@@ -737,7 +741,8 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
         handleRef={editorRef}
         onDirtyChange={setDirty}
         onExit={requestExit}
-        onSaved={onSaved}
+        // a protected .env file is never tracked: no seen record of what was saved
+        onSaved={edit.file.hidden === "deny" ? undefined : onSaved}
       />
     );
   } else if (!route.path) {
@@ -835,7 +840,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
               readOnly={config != null && !config.no_root && !editEnabled ? (config.edit_off_reason ?? "") : undefined}
               editing={showEditor}
               dirty={dirty}
-              onEdit={editEnabled && !showEditor && !deleted && isEditable(fileState.data, editMax) && fileState.data?.path === route.path ? startEdit : undefined}
+              onEdit={editEnabled && !showEditor && !deleted && protectedGate && isEditable(fileState.data, editMax) && fileState.data?.path === route.path ? startEdit : undefined}
               onDone={requestExit}
               git={gitHeader}
             />

@@ -14,7 +14,7 @@ from collections.abc import Callable, Container, Mapping
 from dataclasses import dataclass
 
 # fold: re-exported for store/edit
-from .config import DEFAULT_DENY_EXCEPT, Settings, canonical_path, fold, path_within
+from .config import DEFAULT_DENY_EXCEPT, ENV_DENY, Settings, canonical_path, fold, path_within
 from .errors import HttpError
 from .hiding import EMPTY_RULES, UserRules
 
@@ -125,7 +125,7 @@ class Verdict:
     """What one path is, after hiding.Hiding's rules (PathGuard.classify): "never" (.git, temp
     files, the data dir: never listed nor shown), "visible", "partial" (a folder or file a default
     hides, kept visible because git tracks something in it or a shown path lies below it; its
-    children inherit (reason, rule)) or "hidden". reason: "deny" | "ignore" | "user" | "git";
+    children inherit (reason, rule)) or "hidden". reason: "deny" | "ignore" | "user" | "dot" | "git";
     rule: the ignore entry or user pattern; choice: the per-path "show" or "hide" choice applied."""
     kind: str
     reason: str | None = None
@@ -161,9 +161,10 @@ class _Rules:
     user: UserRules
     show: Mapping[str, str]  # "show" choices: folded path -> spelling
     hide: Mapping[str, str]  # "hide" choices
-    show_keep: Container[str]  # ancestors of every show choice: lifts ignore-list and git defaults
+    show_keep: Container[str]  # ancestors of every show choice: lifts ignore-list, dot and git defaults
     tracked: frozenset[str]  # hiding.tracked_keep: lifts built-in ignore entries only
     choice_dirs: Container[str]  # the parent of every choice ("" = the root): the walker's fast path
+    dot: bool = True  # hide_dot: names starting with "." are hidden
 
 
 class PathGuard:
@@ -202,7 +203,7 @@ class PathGuard:
             parts.append(f"(?!{alt(self.deny_except)})(?:{alt(lifted)})")
         rx = "|".join(p for p in parts if p)
         self._hidden_rx = re.compile(rx) if rx else None
-        self._rules = _Rules(EMPTY_RULES, {}, {}, frozenset(), frozenset(), frozenset())
+        self._rules = _Rules(EMPTY_RULES, {}, {}, frozenset(), frozenset(), frozenset(), True)
 
     @property
     def rules(self) -> _Rules:
@@ -219,28 +220,28 @@ class PathGuard:
     @staticmethod
     def make_rules(user: UserRules, show: Mapping[str, str], hide: Mapping[str, str],
                    show_keep: Container[str] | None = None, tracked: frozenset[str] = frozenset(),
-                   choice_dirs: Container[str] | None = None) -> _Rules:
+                   choice_dirs: Container[str] | None = None, dot: bool = True) -> _Rules:
         """A rule set (show and hide keyed by fold_rel). show_keep and choice_dirs are derived
         unless given (hiding.update passes live containers while it computes a change)."""
         if show_keep is None:
             show_keep = frozenset(a for k in show for a in ancestors(k))
         if choice_dirs is None:
             choice_dirs = frozenset(k.rpartition("/")[0] for k in (*show, *hide))
-        return _Rules(user, show, hide, show_keep, tracked, choice_dirs)
+        return _Rules(user, show, hide, show_keep, tracked, choice_dirs, dot)
 
-    def set_rules(self, user: UserRules | None = None, show=(), hide=()) -> None:
-        """A folder's hiding settings (hiding.Hiding): the user's patterns and the per-path show and
-        hide choices (spellings; a path in both counts as hidden)."""
+    def set_rules(self, user: UserRules | None = None, show=(), hide=(), dot: bool = True) -> None:
+        """A folder's hiding settings (hiding.Hiding): the user's patterns, the per-path show and
+        hide choices (spellings; a path in both counts as hidden) and hide_dot."""
         hide_d = {fold_rel(p): p for p in hide}
         show_d = {k: p for p in show if (k := fold_rel(p)) not in hide_d}
         self._rules = self.make_rules(user if user is not None else EMPTY_RULES, show_d, hide_d,
-                                      tracked=self._rules.tracked)
+                                      tracked=self._rules.tracked, dot=dot)
 
     def set_keep(self, tracked) -> None:
         """hiding.tracked_keep: the folded paths built-in entries never hide (git tracks them or
         something below them)."""
         r = self._rules
-        self._rules = _Rules(r.user, r.show, r.hide, r.show_keep, frozenset(tracked), r.choice_dirs)
+        self._rules = _Rules(r.user, r.show, r.hide, r.show_keep, frozenset(tracked), r.choice_dirs, r.dot)
 
     @contextlib.contextmanager
     def cached_listings(self):
@@ -310,6 +311,18 @@ class PathGuard:
         return (any(fnmatch.fnmatchcase(low, p) for p in self._deny_lifted)
                 and not any(fnmatch.fnmatchcase(low, p) for p in self.deny_except))
 
+    def is_editable_secret(self, name: str) -> bool:
+        """A denied name that may still be edited after reveal: one of the built-in .env patterns
+        (ENV_DENY) and no other deny pattern (*.pem, *.key, any --deny one, also .env itself)."""
+        low = fold(name)
+        lifted = self._deny_lifted
+        env = tuple(p for p in ENV_DENY if p in lifted)
+        if not any(fnmatch.fnmatchcase(low, p) for p in env):
+            return False
+        if any(fnmatch.fnmatchcase(low, p) for p in self.deny_except):
+            return False  # a template: not denied at all
+        return not any(fnmatch.fnmatchcase(low, p) for p in self.deny if p not in env)
+
     def is_ignored(self, name: str) -> bool:
         """The name is on the ignore list (it may still be shown: a tracked file, a show choice)."""
         return self._match(name, self.ignore)
@@ -359,9 +372,10 @@ class PathGuard:
                  fparent: str | None = None, keep: bool = False, skip_choice: bool = False) -> Verdict:
         """One path whose parent is visible or partial (inherited: the partial parent's (reason,
         rule)). Precedence: never > deny > the path's own show/hide choice > a user pattern >
-        its ignore entry > inherited > git (git(rel), passed only while git-ignored files are
-        hidden). A hiding default is lifted to "partial" when the path is kept: tracked (built-in
-        entries only) or an ancestor of a show choice (ignore and git; never "user").
+        its ignore entry > a name starting with "." (while hide_dot) > inherited > git (git(rel),
+        passed only while git-ignored files are hidden). A hiding default is lifted to "partial"
+        when the path is kept: tracked (built-in entries only) or an ancestor of a show choice
+        (ignore, dot and git; never "user").
         fparent: the folded parent path if known; keep: treat rel as an ancestor of a show choice;
         skip_choice: the default verdict (rel's own choice left out)."""
         r = self._rules if rules is None else rules
@@ -385,6 +399,8 @@ class PathGuard:
                 return Verdict("hidden", "user", rule)
         if nr == "ignore":
             reason, rule = "ignore", self.ignore_rule(name)
+        elif r.dot and name[:1] == ".":
+            reason, rule = "dot", None
         else:
             rule = None
             if inherited is not None:
@@ -453,7 +469,7 @@ class PathGuard:
         return self.verdict_at(rel, git, rules=rules)[0]
 
     def hidden_reason(self, rel: str) -> str | None:
-        """"always" for a never-shown path, the reason of a hidden one ("deny", "ignore", "user";
+        """"always" for a never-shown path, the reason of a hidden one ("deny", "ignore", "user", "dot";
         "git" only from Store.hidden_reason), None if visible."""
         v = self.verdict(rel)
         return "always" if v.kind == "never" else v.reason if v.kind == "hidden" else None
@@ -522,7 +538,7 @@ class PathGuard:
     def resolve(self, rel: str | None, allow: str = "none") -> Resolved:
         """allow: "none" refuses denied names and paths the ignore list hides (not a tracked file in
         node_modules/, nor a shown one), "ignored" lets those through, "denied" denied ones too (the
-        read-only reveal); always-hidden names are refused in every mode."""
+        reveal); always-hidden names are refused in every mode."""
         refused = self._refused(allow)
         strict = allow == "none"
 

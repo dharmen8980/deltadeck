@@ -39,7 +39,15 @@ def make(root):
 
 def test_denied_refused_everywhere(root):
     make(root)
-    with running(root) as c:
+    with running(root) as c:  # by default the .env templates are dotfiles: hidden, not protected
+        paths = {f["path"] for f in c.get("/api/tree").json()["files"]}
+        assert paths == {"ok.md", *(p for p in NOT_DENIED if not p.startswith("."))}, paths
+        for rel, word in NOT_DENIED.items():
+            if rel.startswith("."):
+                assert c.get("/api/file", params={"path": rel}).json()["hidden"] == "dot", rel
+                assert c.get("/api/raw", params={"path": rel}).status_code == 200, rel
+                assert c.get("/api/search", params={"q": word}).json()["content"] == [], rel
+    with running(root, hide_dot=False) as c:
         tree = c.get("/api/tree").json()
         paths = {f["path"] for f in tree["files"]}
         assert paths == {"ok.md", *NOT_DENIED}, paths
@@ -71,16 +79,16 @@ def test_custom_deny_and_no_default(root):
     write(root / ".env", "zqenvword\n")
     write(root / ".env.example", "zqexampleword\n")
     write(root / "plain.md", "zqplainword\n")
-    with running(root, deny=["internal*"]) as c:
+    with running(root, deny=["internal*"], hide_dot=False) as c:
         paths = {f["path"] for f in c.get("/api/tree").json()["files"]}
         assert paths == {"plain.md", ".env.example"}
         assert c.get("/api/file?path=internal_notes.md").status_code == 403
         assert c.get("/api/search?q=zqcustomword").json()["content"] == []
-    with running(root, no_default_deny=True) as c:
+    with running(root, no_default_deny=True, hide_dot=False) as c:
         paths = {f["path"] for f in c.get("/api/tree").json()["files"]}
         assert paths == {"plain.md", ".env", ".env.example", "internal_notes.md"}
         assert c.get("/api/search?q=zqenvword").json()["content"][0]["path"] == ".env"
-    with running(root, no_default_deny=True, deny=["*notes*"]) as c:
+    with running(root, no_default_deny=True, deny=["*notes*"], hide_dot=False) as c:
         paths = {f["path"] for f in c.get("/api/tree").json()["files"]}
         assert paths == {"plain.md", ".env", ".env.example"}
     # a --deny pattern also covers the templates the built-in ones leave out

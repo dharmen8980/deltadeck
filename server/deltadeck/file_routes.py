@@ -27,9 +27,9 @@ PDF_CSP = "default-src 'none'; object-src 'self'; style-src 'unsafe-inline'; bas
 
 def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf, repo_prefix: str,
                          store=None) -> None:
-    """Ignored and git-ignored files are readable by every route here. Denied files only by
+    """Ignored, user-, dot- and git-hidden files are readable by every route here. Denied files only by
     /api/file, /api/content and /api/text, with reveal=1 on a same-site request while reveal is
-    enabled (read-only, no-store); every other route refuses them."""
+    enabled (no-store; read-only but for .env files while editing is on); every other route refuses them."""
     def get(path: str):
         return app.api_route(path, methods=["GET", "HEAD"])
 
@@ -55,6 +55,9 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
                "kind": kind, "ext": ext_of(name), "mime": mime_of(name, kind)}
         if (h := "deny" if revealed else hidden_reason(rel)) is not None:
             out["hidden"] = h
+        if revealed and settings.allow_edit and real == os.path.join(guard.root, *rel.split("/")) \
+                and guard.is_editable_secret(name):
+            out["editable"] = True  # a .env file: the editor saves it (Editor.save, no history kept)
         return out
 
     @get("/api/file")

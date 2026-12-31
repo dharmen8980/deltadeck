@@ -15,9 +15,12 @@ from pathlib import Path
 
 HOST = "127.0.0.1"  # hardcoded on purpose: never configurable
 DEFAULT_PORT = 8765
-# Protected (deny-list) names: .env files and private keys, which hold credentials. Never searched, tracked or
-# edited; opened read-only on request.
+# Protected (deny-list) names: .env files and private keys, which hold credentials. Never searched or tracked;
+# opened read-only on request (an existing .env file can then be edited: ENV_DENY).
 DEFAULT_DENY = (".env", ".env.*", "*.pem", "*.key")
+# The built-in .env patterns: an existing file they match can be edited after reveal (no history kept). Keys
+# and --deny patterns stay read-only.
+ENV_DENY = (".env", ".env.*")
 # Templates meant to be read and committed (.env.example, .env.local.sample, ...): the built-in deny
 # patterns above do not cover them (a --deny pattern does). Gone with --no-default-deny.
 DEFAULT_DENY_EXCEPT = (".env*.example", ".env*.sample", ".env*.template")
@@ -26,7 +29,8 @@ DEFAULT_DENY_EXCEPT = (".env*.example", ".env*.sample", ".env*.template")
 # Hide anything else yourself: right-click Hide, a pattern in the Hidden files dialog, or --ignore.
 # An entry never hides a file git tracks: the folders on the path to a tracked file stay visible and
 # only the untracked files around it are hidden (hiding.tracked_keep). Any item can be shown per path
-# in the Hidden files dialog.
+# in the Hidden files dialog. Other names starting with "." are hidden as dotfiles (hide_dot, hiding.py),
+# also when tracked; the dotted entries here keep the ignore list's reason (read-only when opened).
 DEFAULT_IGNORE = (".git", ".DS_Store", "node_modules", "__pycache__", ".venv", "venv", ".deltadeck-tmp-*",
                   ".ldv-tmp-*")
 DEFAULT_SEARCH_MAX_MB = 2.0
@@ -272,10 +276,10 @@ def build_parser() -> argparse.ArgumentParser:
                                   "in the browser, else none - choose one in the browser)")
     p.add_argument("--port", type=int, help=f"port (env DELTADECK_PORT, default {DEFAULT_PORT})")
     p.add_argument("--deny", action="append", default=[], metavar="PATTERN",
-                   help="extra deny (protected) pattern, besides the built-in .env and .env.* (repeatable; "
-                        "env DELTADECK_DENY comma-separated)")
+                   help="extra deny (protected, read-only) pattern, besides the built-in .env, .env.*, *.pem and *.key "
+                        "(repeatable; env DELTADECK_DENY comma-separated)")
     p.add_argument("--no-default-deny", action="store_true",
-                   help="drop the built-in deny patterns (.env, .env.*)")
+                   help="drop the built-in deny patterns (.env, .env.*, *.pem, *.key)")
     p.add_argument("--ignore", action="append", default=[], metavar="PATTERN",
                    help="extra ignore pattern, always applied, besides the built-in .git, .DS_Store, node_modules, "
                         "__pycache__, .venv and venv (repeatable; env DELTADECK_IGNORE comma-separated)")
@@ -314,8 +318,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="git executable for the read-only git views, or 'off' (env DELTADECK_GIT; "
                         "default: found on PATH and the usual install locations)")
     p.add_argument("--no-reveal", action="store_true", default=None,
-                   help="never show deny-listed files, not even on request, and leave them out of the "
-                        "hidden-files listing (env DELTADECK_NO_REVEAL=1)")
+                   help="never show deny-listed files, not even on request (so .env files cannot be edited), and leave "
+                        "them out of the hidden-files listing (env DELTADECK_NO_REVEAL=1)")
     return p
 
 

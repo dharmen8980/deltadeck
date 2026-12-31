@@ -78,7 +78,8 @@ class WriteGuard:
         self.guard = guard
         self.root = guard.root
 
-    def check_name(self, name: str) -> None:
+    def check_name(self, name: str, *, secret: bool = False) -> None:
+        """secret: a protected name being located for an edit after reveal (locate_secret)."""
         if not isinstance(name, str) or name == "":
             raise EditError(400, "empty name")
         if name in (".", ".."):
@@ -94,7 +95,7 @@ class WriteGuard:
             raise EditError(400, "name is longer than 255 bytes")
         if name != name.rstrip(" .") or name != name.lstrip(" "):
             raise EditError(400, "name must not start with a space or end with a space or dot")
-        if self.guard.is_denied(name):
+        if self.guard.is_denied(name) and not secret:
             raise EditError(403, f"name is not allowed (deny list): {name}")
         if self.guard.is_always_hidden(name):
             raise EditError(403, f"name is not allowed: {name}")
@@ -170,7 +171,7 @@ class WriteGuard:
         if self.guard.excluded and self.guard.is_excluded(abs_path):
             raise EditError(403, "path is not allowed")
         rel_out = "/".join(names)
-        v = self.guard.verdict(rel_out)  # what git ignores stays editable, like files you hid
+        v = self.guard.verdict(rel_out)  # dotfiles and what git ignores stay editable, like files you hid
         if v.kind == "never" or v.reason == "deny" and v.kind == "hidden":
             raise EditError(403, "path is not allowed: protected")
         if v.kind == "hidden" and v.reason == "ignore":
@@ -182,6 +183,50 @@ class WriteGuard:
                 raise EditError(e.status, e.detail)
         return Loc(rel_out, abs_path, st if first_missing == len(comps) else None, comps,
                    first_missing, comps[-1])
+
+    def locate_secret(self, rel) -> Loc | None:
+        """An existing protected file that may be edited after reveal (a .env file:
+        PathGuard.is_editable_secret), or None when rel's last name is not one. Its folders pass
+        locate's rules; the file itself must exist and be a regular file, never a symlink, so
+        creating one stays refused (403)."""
+        if not isinstance(rel, str) or "\0" in rel or "\\" in rel or rel.startswith("/"):
+            return None  # locate refuses these
+        parent, _, req = rel.rpartition("/")
+        if not self.guard.is_editable_secret(req):
+            return None
+        self.check_name(req, secret=True)
+        ploc = self.locate(parent, allow_root=True)
+        if not ploc.is_dir:
+            raise EditError(403, "protected files cannot be created")
+        try:
+            entries = os.listdir(ploc.abs)
+        except OSError:
+            entries = []
+        cands = [req] if req in entries else [e for e in entries if fold(e) == fold(req)]
+        if len(cands) > 1:
+            raise EditError(409, f"ambiguous name: {req}")
+        if not cands or not self.guard.is_editable_secret(cands[0]):
+            raise EditError(403, "protected files cannot be created")
+        name = cands[0]
+        abs_path = os.path.join(ploc.abs, name)
+        rel_out = f"{ploc.rel}/{name}" if ploc.rel else name
+        try:
+            st = os.lstat(abs_path)
+        except OSError:
+            raise EditError(409, "path changed while checking it")
+        if stat_mod.S_ISLNK(st.st_mode):
+            raise EditError(403, "symlinks cannot be edited or written through")
+        if not stat_mod.S_ISREG(st.st_mode):
+            raise EditError(403, "path is not allowed: protected")
+        if (self.guard.excluded and self.guard.is_excluded(abs_path)) or self.guard.verdict(rel_out).kind == "never":
+            raise EditError(403, "path is not allowed")
+        try:  # the reveal gate must agree
+            r = self.guard.resolve(rel_out, allow="denied")
+        except PathError as e:
+            raise EditError(e.status, e.detail)
+        if r.real != abs_path:
+            raise EditError(403, "path is not allowed")
+        return Loc(rel_out, abs_path, st, rel_out.split("/"), len(rel_out.split("/")), req)
 
     def check_tree(self, abs_dir: str) -> None:
         """Refuse moving/deleting a folder that contains deny-listed entries (they are invisible
@@ -372,7 +417,10 @@ class Editor:
         new_sha = hashlib.sha256(data).hexdigest()
 
         def fn():
-            loc = self.wg.locate(path)
+            # an existing .env file, after reveal: saved in place with no history copy (it holds secrets)
+            loc = self.wg.locate_secret(path) if self.s.allow_reveal else None
+            secret = loc is not None
+            loc = loc or self.wg.locate(path)
             hid = None
             if loc.exists:
                 if not loc.is_file:
@@ -383,7 +431,7 @@ class Editor:
                 if cur["sha256"] != base_sha256:
                     raise EditError(409, "file changed on disk since it was loaded", current=cur)
                 if cur["sha256"] != new_sha:
-                    hid = self._history_save(loc.rel, "save")
+                    hid = None if secret else self._history_save(loc.rel, "save")
                     self._atomic_write(loc.rel, data, stat_mod.S_IMODE(loc.st.st_mode))
                 op = "save"
             else:
@@ -394,7 +442,8 @@ class Editor:
                 self._atomic_write(loc.rel, data, self.new_file_mode, exclusive=True)
                 op = "create"
             res = self._result(loc, new_sha, len(data), hid)
-            self.audit.log(op, loc.rel, size=len(data), sha256=new_sha, history_id=hid)
+            # no digest of a secret in the audit log
+            self.audit.log(op, loc.rel, size=len(data), sha256=None if secret else new_sha, history_id=hid)
             return res, [loc.rel], None
 
         return self._run(fn)

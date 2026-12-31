@@ -212,7 +212,7 @@ class Store:
         return self.verdict(rel).kind in ("never", "hidden")
 
     def hidden_reason(self, rel: str) -> str | None:
-        """"always", "deny", "ignore", "user", "git" or None (visible, also a partial folder)."""
+        """"always", "deny", "ignore", "user", "dot", "git" or None (visible, also a partial folder)."""
         v = self.verdict(rel)
         return "always" if v.kind == "never" else v.reason if v.kind == "hidden" else None
 
@@ -378,6 +378,7 @@ class Store:
         rules = guard.rules
         user_rules = bool(rules.user.rules)
         choice_dirs = rules.choice_dirs
+        dot = rules.dot
         folded = user_rules or bool(rules.show or rules.hide or rules.tracked)  # classify wants fold(drel)
         if hidden_out is None:
             hidden_out = {}
@@ -397,7 +398,8 @@ class Store:
                 for de in it:
                     name = de.name
                     rel = prefix + name
-                    if plain and name_reason(name) is None and not (gi is not None and gi(rel)):
+                    if (plain and not (dot and name[0] == ".") and name_reason(name) is None
+                            and not (gi is not None and gi(rel))):
                         v = None  # visible: the walker's hot path
                     else:
                         v = classify(rel, name, inh, gi, rules=rules, fparent=fdrel if folded else None)

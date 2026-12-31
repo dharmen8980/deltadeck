@@ -50,7 +50,7 @@ viewer server in its data dir, never inside the folder you browse.
   renamed file does not show up as changed.
 - Git-ignored files (agent memory, plans, local notes) get dots like any
   other file, unless you hide them (Hidden files, or the Git-ignored group
-  there). Files you hide stop
+  there). Hidden dotfiles and files you hide stop
   getting dots; their history is kept and comes back when you unhide them.
 
 ## What's new

@@ -314,7 +314,7 @@ const FEATURES = [
   {
     icon: EyeOff,
     title: "Hidden files, handled",
-    body: "A short list (.git, node_modules, __pycache__, .venv) is hidden for you, but never files git tracks. Right-click anything else to hide it. One button lists everything hidden, with a checkbox to show each item. Git-ignored files stay visible unless you hide them. .env files and private keys stay locked and open read-only after a confirm.",
+    body: "A short list (.git, node_modules, __pycache__, .venv) is hidden for you, but never files git tracks. Dotfiles like .github and .gitignore are tucked away too. Right-click anything else to hide it. One button lists everything hidden, with an eye to show each item. Git-ignored files stay visible unless you hide them. .env files and private keys stay locked behind a confirm; .env files can then be edited, keys stay read-only.",
   },
   {
     icon: ShieldCheck,

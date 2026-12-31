@@ -157,6 +157,11 @@ The server recreates the folders on the next edit.
   new file in `node_modules/` is untracked, so it would be hidden). Tracked files in
   ignore-list folders can be edited. Existing names are compared ignoring
   case and Unicode normalisation, as APFS does.
+- An existing `.env` or `.env.*` file can be edited once you show it (Edit in
+  the header): the normal editor and version check, but no history copy is
+  kept and it stays out of search and change tracking. It cannot be created,
+  renamed, copied or deleted from the viewer. Keys (`*.pem`, `*.key`) and
+  `--deny` files stay read-only; `--no-reveal` blocks it.
 - Folders that contain deny-listed files cannot be moved or deleted from the
   viewer (you could not see what would be affected).
 - Symlinks are never written through or operated on.

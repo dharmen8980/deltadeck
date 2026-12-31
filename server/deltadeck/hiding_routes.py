@@ -25,6 +25,7 @@ class HidingUpdate(BaseModel):
     root: str
     client: str | None = Field(None, max_length=CLIENT_ID_MAX)  # echoed in the "hiding" SSE event
     hide_git: StrictBool | None = None
+    hide_dot: StrictBool | None = None
     add_rules: list[str] | None = Field(None, max_length=MAX_ADD)
     remove_rules: list[str] | None = Field(None, max_length=MAX_RULES)
     # show + hide: at most MAX_PATHS together, checked by Hiding.update (400; the body is <= 64 KB)
@@ -94,8 +95,8 @@ def register_hiding_routes(app: FastAPI, current: Callable[[], object | None]) -
         try:
             # in a worker thread: it reads and writes hiding.json (no git, no scan)
             state = await asyncio.to_thread(
-                hiding.update, hide_git=b.hide_git, add_rules=b.add_rules or (), remove_rules=b.remove_rules or (),
-                show=b.show or (), hide=b.hide or ())
+                hiding.update, hide_git=b.hide_git, hide_dot=b.hide_dot, add_rules=b.add_rules or (),
+                remove_rules=b.remove_rules or (), show=b.show or (), hide=b.hide or ())
         except HidingError as e:
             return j(e.to_json(), e.status)
         # the tree follows: "change" (tree; the search index in the background), then "hiding"; a

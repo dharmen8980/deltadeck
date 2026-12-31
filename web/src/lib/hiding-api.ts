@@ -105,11 +105,20 @@ export function showPaths(root: string, paths: string[]): Promise<HidingUpdateRe
  * now that hiding them drops (not ones the user showed: a show choice can outlive it); they leave
  * the sidebar at once, each until the tree no longer lists it. */
 export function setHideGit(root: string, on: boolean, visible: string[] = []): Promise<HidingUpdateResult> {
+  return setHideFlag(root, "hide_git", on, visible);
+}
+
+/** Turns hiding dotfiles (names starting with ".") on or off; `visible` as for setHideGit. */
+export function setHideDot(root: string, on: boolean, visible: string[] = []): Promise<HidingUpdateResult> {
+  return setHideFlag(root, "hide_dot", on, visible);
+}
+
+function setHideFlag(root: string, key: "hide_git" | "hide_dot", on: boolean, visible: string[]): Promise<HidingUpdateResult> {
   if (!on) {
     unhideOptimistic(visible);
-    return updateHiding(root, { hide_git: on });
+    return updateHiding(root, { [key]: on });
   }
-  return settleOptimistic(optimisticHide(visible), updateHiding(root, { hide_git: on }));
+  return settleOptimistic(optimisticHide(visible), updateHiding(root, { [key]: on }));
 }
 export const addRule = (root: string, pattern: string) => updateHiding(root, { add_rules: [pattern] });
 export const removeRule = (root: string, pattern: string) => updateHiding(root, { remove_rules: [pattern] });

@@ -69,10 +69,11 @@ uninstalling are covered in [Installing](https://github.com/dharmen8980/deltadec
   `--read-only` removes it altogether. Saves are conflict-checked and keep a
   version history, and deletes go to a Trash. See [Editing](https://github.com/dharmen8980/deltadeck/blob/main/docs/editing.md).
 - A short built-in list (`.git`, `node_modules`, `__pycache__`, `.venv`, ...)
-  is hidden, but never files git tracks. The eye
-  button in the sidebar lists everything hidden; check an item to show it, or
-  right-click any file to hide it. Git-ignored files show by default.
-  Protected files (`.env`, `.env.*`, `*.pem`, `*.key`) open read-only after a confirmation. See [Layout](https://github.com/dharmen8980/deltadeck/blob/main/docs/layout.md#hidden-files) and the
+  is hidden, but never files git tracks. Dotfiles (`.github`, `.gitignore`,
+  ...) are hidden too, tracked or not. The eye button in the sidebar lists
+  everything hidden; click an item's eye to show it, or right-click any file
+  to hide it. Git-ignored files show by default.
+  Protected files (`.env`, `.env.*`, `*.pem`, `*.key`) open read-only after a confirmation (`.env` files can then be edited, with no history kept). See [Layout](https://github.com/dharmen8980/deltadeck/blob/main/docs/layout.md#hidden-files) and the
   [Security model](https://github.com/dharmen8980/deltadeck/blob/main/docs/security.md).
 
 ## Also in the box

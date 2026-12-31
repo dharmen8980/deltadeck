@@ -2,13 +2,13 @@
 (HiddenEntry, listed by the Hidden files dialog), the lazy listing of one hidden folder
 (/api/hidden) and bounded file counts below hidden items (/api/hiding/count).
 
-Every path gets one verdict (PathGuard.classify): visible, partial (a folder an ignore-list entry
-or git would hide, kept visible because it holds a tracked or shown path; its other children stay
-hidden) or hidden. A hidden item has a reason: "deny" (the deny list: protected, shown read-only on
-request only), "ignore" (the viewer's ignore list), "user" (a pattern or a per-path hide choice of
-this folder, hiding.py) or "git" (git ignores it and does not track it; only while the folder hides
-git-ignored files). Hidden folders are never walked, stat'ed or indexed; their children are listed
-only when asked for. `.git`, `.deltadeck-tmp-*` and the data dir are never listed ("never")."""
+Every path gets one verdict (PathGuard.classify): visible, partial (a folder an ignore-list entry,
+a leading "." or git would hide, kept visible because it holds a tracked or shown path; its other children stay
+hidden) or hidden. A hidden item has a reason: "deny" (the deny list: protected, shown on request
+only, read-only but for an existing .env file), "ignore" (the viewer's ignore list), "user" (a pattern or a per-path hide choice of
+this folder, hiding.py), "dot" (its name starts with "."; only while the folder hides dotfiles) or
+"git" (git ignores it and does not track it; only while the folder hides git-ignored files).
+Hidden folders are never walked, stat'ed or indexed; their children are listed only when asked for. `.git`, `.deltadeck-tmp-*` and the data dir are never listed ("never")."""
 
 from __future__ import annotations
 

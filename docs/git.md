@@ -55,7 +55,7 @@ since viewed**. It lists every file of the folder with uncommitted changes, as
   are listed, with paths relative to the folder. A file renamed into the folder
   from outside it shows as added, with no link to its old path.
 - Denied names (`.env`, `.env.local`, …), untracked files in ignore-list
-  folders and files you hid never appear, and neither do files git ignores
+  folders, hidden dotfiles and files you hid never appear, and neither do files git ignores
   (git does not report them). Files git tracks inside an ignore-list folder
   (a committed `node_modules/`) do appear, with their diffs.
   Submodules are skipped.

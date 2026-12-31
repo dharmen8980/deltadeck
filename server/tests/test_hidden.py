@@ -84,11 +84,12 @@ def scanned_store(root, **kw):
 
 def test_git_ignored_shown_by_default(repo):
     write(repo / ".data" / "x.md", "data\n")
-    # (a data dir inside the folder also turns the hidden-file settings off: the defaults apply)
+    # (a data dir inside the folder also turns the hidden-file settings off: the built-in defaults
+    # apply, and dotfiles show, since a choice to show one could not be saved)
     with running(repo, data_dir=str(repo / ".data")) as c:
         files, dirs, hid = tree(c, hidden=True)
-        assert files == {".gitignore", "a.md", "keep.log", "a.log", "gen/gen.md", "gen/deep/x.py", "objs/m.o",
-                         "objs/m.c"}, files
+        assert files == {"a.md", "keep.log", "a.log", "gen/gen.md", "gen/deep/x.py", "objs/m.o",
+                         "objs/m.c", ".gitignore"}, files
         assert dirs == {"gen", "gen/deep", "objs"}
         assert set(hid) == {"node_modules", ".env"}, set(hid)
         assert c.get("/api/search?q=zqignoredword").json()["content"] != []
@@ -100,11 +101,13 @@ def test_git_ignored_shown_by_default(repo):
 def test_git_ignored_hidden_and_listed(repo):
     with running(repo, hide_git=True) as c:
         files, dirs, hid = tree(c)
-        assert files == {".gitignore", "a.md", "keep.log", "objs/m.c"}, files
+        assert files == {"a.md", "keep.log", "objs/m.c"}, files
         assert dirs == {"objs"} and hid == {}
         files2, dirs2, hid = tree(c, hidden=True)
         assert (files2, dirs2) == (files, dirs)
-        assert set(hid) == {"gen", "a.log", "objs/m.o", "node_modules", ".env"}, set(hid)
+        assert set(hid) == {"gen", "a.log", "objs/m.o", "node_modules", ".env", ".gitignore"}, set(hid)
+        assert hid[".gitignore"] == {"path": ".gitignore", "name": ".gitignore", "dir": False, "reason": "dot",
+                                     "kind": "text", "ext": ""}
         assert hid["gen"] == {"path": "gen", "name": "gen", "dir": True, "reason": "git"}
         assert hid["a.log"] == {"path": "a.log", "name": "a.log", "dir": False, "reason": "git",
                                 "kind": "text", "ext": "log"}
@@ -140,7 +143,7 @@ def test_no_git_or_git_failing(repo, monkeypatch):
     with running(repo, git="off", hide_git=True) as c:  # the toggle has no effect without git
         files, _, hid = tree(c, hidden=True)
         assert {"a.log", "gen/gen.md", "objs/m.o"} <= files
-        assert set(hid) == {"node_modules", ".env"}
+        assert set(hid) == {"node_modules", ".env", ".gitignore"}
 
     def boom(self, args, **kw):
         if "ls-files" in args:
@@ -312,9 +315,11 @@ def test_edit_refuses_hidden(repo, tmp_path):
     from conftest import editing
 
     with editing(repo, tmp_path / "edit-data", hide_git=True) as c:
-        for rel in (".env", "node_modules/x.js"):
-            r = c.put("/api/edit/file", json={"path": rel, "content": "x", "base_sha256": None})
-            assert r.status_code == 403, (rel, r.status_code, r.text)
+        r = c.put("/api/edit/file", json={"path": "node_modules/x.js", "content": "x", "base_sha256": None})
+        assert r.status_code == 403, r.text
+        # an existing .env is editable (test_deny.py), but only with the version it was loaded at
+        r = c.put("/api/edit/file", json={"path": ".env", "content": "x", "base_sha256": None})
+        assert r.status_code == 409, r.text
         r = c.put("/api/edit/file", json={"path": "a.log", "content": "x", "base_sha256": None})
         assert r.status_code != 403  # git-ignored files stay editable
 

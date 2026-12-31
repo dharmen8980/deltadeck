@@ -21,13 +21,13 @@ def _settle_in_the_answer(monkeypatch):
     monkeypatch.setattr("deltadeck.hiding.SETTLE_WAIT_S", 30.0)
 
 
-def write_hiding(root, data_dir, *, hide_git=False, rules=(), show=(), hide=()):
+def write_hiding(root, data_dir, *, hide_git=False, rules=(), show=(), hide=(), hide_dot=True):
     """The folder's saved hidden-file settings (<data dir>/roots/<key>/hiding.json, v2), as the UI
     would leave them; read by the next create_app."""
     from deltadeck.hiding import HidingPrefs, save_prefs
 
     s = Settings.make(str(root), data_dir=str(data_dir))
-    save_prefs(s, HidingPrefs(hide_git, tuple(rules), tuple(show), tuple(hide)))
+    save_prefs(s, HidingPrefs(hide_git, tuple(rules), tuple(show), tuple(hide), hide_dot))
 
 
 def write_hiding_v1(root, data_dir, *, hide_git=False, rules=(), builtin_off=(), builtin_on=()):
@@ -42,12 +42,12 @@ def write_hiding_v1(root, data_dir, *, hide_git=False, rules=(), builtin_off=(),
 
 
 @contextlib.contextmanager
-def running(root, *, watch=False, reconcile_interval=0, hide_git=False, **kw):
-    """hide_git=True: the folder hides git-ignored files (saved in a data dir next to the root
-    unless one is given)."""
-    if hide_git:
+def running(root, *, watch=False, reconcile_interval=0, hide_git=False, hide_dot=True, **kw):
+    """hide_git=True: the folder hides git-ignored files; hide_dot=False: it shows dotfiles (saved
+    in a data dir next to the root unless one is given)."""
+    if hide_git or not hide_dot:
         kw.setdefault("data_dir", str(root) + "-data")
-        write_hiding(root, kw["data_dir"], hide_git=True)
+        write_hiding(root, kw["data_dir"], hide_git=hide_git, hide_dot=hide_dot)
     settings = Settings.make(str(root), watch=watch, reconcile_interval=reconcile_interval,
                              ui_dir=str(root) + "-no-ui", **kw)
     app = create_app(settings)

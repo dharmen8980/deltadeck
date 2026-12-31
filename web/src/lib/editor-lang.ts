@@ -9,13 +9,14 @@ const EDITABLE_KINDS: FileKind[] = ["markdown", "mermaid", "code", "json", "csv"
 
 /**
  * `maxBytes`: the server's limit (editMaxBytes(config)). Protected and ignore-list files are
- * read-only (the server refuses them); git-ignored files stay editable.
+ * read-only (the server refuses them), but for a revealed .env file (`editable`); git-ignored files
+ * stay editable.
  */
 export function isEditable(
-  file: { kind: FileKind; size: number; hidden?: HiddenReason } | null | undefined,
+  file: { kind: FileKind; size: number; hidden?: HiddenReason; editable?: boolean } | null | undefined,
   maxBytes = EDIT_MAX_BYTES,
 ): boolean {
-  if (!file || file.hidden === "deny" || file.hidden === "ignore") return false;
+  if (!file || file.hidden === "ignore" || (file.hidden === "deny" && !file.editable)) return false;
   return EDITABLE_KINDS.includes(file.kind) && file.size <= maxBytes;
 }
 

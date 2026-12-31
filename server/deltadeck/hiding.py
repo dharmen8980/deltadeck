@@ -1,16 +1,18 @@
-"""Per-folder hidden-file settings: the user's hide patterns, per-path show and hide choices and
-whether git-ignored files are hidden (hide_git), kept in <data dir>/roots/<key>/hiding.json
+"""Per-folder hidden-file settings: the user's hide patterns, per-path show and hide choices,
+whether dotfiles (names starting with ".") are hidden (hide_dot, on by default) and whether
+git-ignored files are hidden (hide_git), kept in <data dir>/roots/<key>/hiding.json
 (never in the folder; also in --read-only mode, like the changes history).
 
 Rules are gitignore-like, without negation or "**": a rule with no "/" is a name glob tested on
 every path component ("*.log", "fixtures"); a rule with a leading or inner "/" is anchored to the
 root and matched component by component ("/docs/old", "packages/*/dist"). A match hides that path
 and everything below it. Matching folds case and Unicode (config.fold), like the deny and ignore
-lists. User rules only hide: files they hide stay readable and editable, like git-ignored ones.
+lists. User rules only hide: files they hide stay readable and editable, like dotfiles and
+git-ignored ones.
 
 Choices are exact root-relative paths, matched folded. Which one wins (PathGuard.classify): a denied
-name always hides; then the path's own choice; then its ignore-list entry, a pattern, what its
-folder inherited and git. A built-in entry never hides a file git tracks (tracked_keep), and a show
+name always hides; then the path's own choice; then a pattern, its ignore-list entry, a leading
+".", what its folder inherited and git. A built-in entry never hides a file git tracks (tracked_keep), and a show
 choice keeps the folders above it visible (only that path shows, the rest stays hidden); a folder
 hidden by a pattern or a hide choice hides everything in it.
 
@@ -186,6 +188,7 @@ class HidingPrefs:
     rules: tuple[str, ...] = ()
     show: tuple[str, ...] = ()  # exact root-relative paths (NFC), shown although a default hides them
     hide: tuple[str, ...] = ()  # exact paths hidden by the user
+    hide_dot: bool = True  # names starting with "." are hidden (a file without the key: on)
     file_version: int = field(default=2, compare=False)  # 1: read from a v1 file (rewritten on update)
 
 
@@ -291,12 +294,13 @@ def load_prefs(settings) -> HidingPrefs:
         hide = {k: p for k, p in hide.items() if k in keep}
         show = {k: p for k, p in show.items() if k in keep}
     return HidingPrefs(raw.get("hide_git") is True, tuple(rules), tuple(show.values()), tuple(hide.values()),
-                       file_version=1 if v1 else 2)
+                       hide_dot=raw.get("hide_dot") is not False, file_version=1 if v1 else 2)
 
 
 def save_prefs(settings, prefs: HidingPrefs) -> None:
     write_private_json(prefs_path(settings), {
-        "version": 2, "root": settings.root, "hide_git": prefs.hide_git, "rules": list(prefs.rules),
+        "version": 2, "root": settings.root, "hide_git": prefs.hide_git, "hide_dot": prefs.hide_dot,
+        "rules": list(prefs.rules),
         "show": list(prefs.show), "hide": list(prefs.hide)})
 
 
@@ -413,13 +417,18 @@ def applied_of(changes) -> dict:
     return applied
 
 
-_GROUPS = {"ignore": "builtin", "git": "git", "user": "user", "deny": "deny"}
-_GROUP_ORDER = {"builtin": 0, "git": 1, "user": 2, "deny": 3}
+_GROUPS = {"ignore": "builtin", "dot": "dot", "git": "git", "user": "user", "deny": "deny"}
+_GROUP_ORDER = {"builtin": 0, "dot": 1, "git": 2, "user": 3, "deny": 4}
+
+
+def is_dot_path(rel: str) -> bool:
+    """Some component of rel starts with "." (hide_dot hides it or a folder above it)."""
+    return rel[:1] == "." or "/." in rel
 
 
 class Hiding:
     """One folder's hiding settings, installed into its PathGuard (user patterns, choices, the
-    tracked keep set) and GitIgnored (hide_git). update() saves them and reapplies them to the live
+    tracked keep set, hide_dot) and GitIgnored (hide_git). update() saves them and reapplies them to the live
     tree; items() lists what is hidden for the Hidden files dialog."""
 
     def __init__(self, settings, guard, ignored, store, git_available_fn):
@@ -441,7 +450,8 @@ class Hiding:
         self._tasks: set[asyncio.Task] = set()  # settles still running after their update answered
 
     def _install_rules(self, prefs: HidingPrefs) -> None:
-        self.guard.set_rules(UserRules(parse_rule(r) for r in prefs.rules), prefs.show, prefs.hide)
+        self.guard.set_rules(UserRules(parse_rule(r) for r in prefs.rules), prefs.show, prefs.hide,
+                             dot=prefs.hide_dot)
         self.prefs = prefs
 
     def install(self, prefs: HidingPrefs) -> None:
@@ -490,7 +500,8 @@ class Hiding:
     def state(self) -> dict:
         return {
             "root": self.settings.root, "enabled": self.enabled, "disabled_reason": self.disabled_reason,
-            "version": self.version, "hide_git": self.prefs.hide_git, "git_available": self.git_available(),
+            "version": self.version, "hide_git": self.prefs.hide_git, "hide_dot": self.prefs.hide_dot,
+            "git_available": self.git_available(),
             "rules": list(self.prefs.rules), "show": list(self.prefs.show), "hide": list(self.prefs.hide),
             "extra": list(self.settings.ignore_extra), "always": [*self._always()],
             "deny": list(self.settings.deny),
@@ -535,8 +546,9 @@ class Hiding:
         removes = {_key(r) for r in remove_rules if isinstance(r, str)}
         return adds, removes, show_p, hide_p
 
-    def update(self, hide_git: bool | None = None, add_rules=(), remove_rules=(), show=(), hide=()) -> dict:
-        """Validate, save and install; applied in order: hide_git, remove_rules, add_rules, hide,
+    def update(self, hide_git: bool | None = None, add_rules=(), remove_rules=(), show=(), hide=(),
+               hide_dot: bool | None = None) -> dict:
+        """Validate, save and install; applied in order: hide_git, hide_dot, remove_rules, add_rules, hide,
         show (all or nothing), then show choices that no longer show anything are dropped. Returns the new state. The tree follows in settle (Store.begin_hiding:
         verdicts and reads follow the new settings at once). Uses what git was last found to ignore
         and track (kept up to date by the watcher and the passes; asked again after the update):
@@ -547,7 +559,7 @@ class Hiding:
             raise HidingError(409, self.disabled_reason or "hidden-file settings are off")
         add_rules, remove_rules = list(add_rules or ()), list(remove_rules or ())
         show, hide = list(show or ()), list(hide or ())
-        if hide_git is None and not (add_rules or remove_rules or show or hide):
+        if hide_git is None and hide_dot is None and not (add_rules or remove_rules or show or hide):
             raise HidingError(400, "nothing to change")
         adds, removes, show_p, hide_p = self._validate(add_rules, remove_rules, show, hide)
         guard, ig = self.guard, self.ignored
@@ -561,7 +573,7 @@ class Hiding:
                 gpaths = {_fold_rel(p) for p in ig.paths}
                 # without choices or git: a path the ignore list or a pattern hides keeps its choice
                 bare = PathGuard.make_rules(UserRules(parse_rule(r) for r in cur.rules), {}, {},
-                                            frozenset(), guard.tracked_keep, frozenset())
+                                            frozenset(), guard.tracked_keep, frozenset(), dot=cur.hide_dot)
 
                 def git_only(k: str, p: str) -> bool:
                     if not (k in gpaths or any(a in gpaths for a in ancestors(k))):
@@ -570,6 +582,17 @@ class Hiding:
 
                 shows = {k: p for k, p in shows.items() if not git_only(k, p)}
                 hides = {k: p for k, p in hides.items() if not git_only(k, p)}
+            # 1b. hide_dot: likewise for the choices of paths only a leading "." hides
+            dot_on = cur.hide_dot if hide_dot is None else bool(hide_dot)
+            if dot_on != cur.hide_dot:
+                nodot = PathGuard.make_rules(UserRules(parse_rule(r) for r in cur.rules), {}, {},
+                                             frozenset(), guard.tracked_keep, frozenset(), dot=False)
+
+                def dot_only(p: str) -> bool:
+                    return is_dot_path(p) and guard.verdict(p, None, rules=nodot).kind == "visible"
+
+                shows = {k: p for k, p in shows.items() if not dot_only(p)}
+                hides = {k: p for k, p in hides.items() if not dot_only(p)}
             # 2., 3. patterns
             rules = [r for r in cur.rules if fold(r) not in removes]
             keys = {fold(r) for r in rules}
@@ -582,7 +605,7 @@ class Hiding:
                 raise HidingError(400, f"at most {MAX_RULES} rules per folder")
             keep = Counter(a for k in shows for a in ancestors(k))
             rset = PathGuard.make_rules(UserRules(parse_rule(r) for r in rules), shows, hides, keep,
-                                        guard.tracked_keep, ())
+                                        guard.tracked_keep, (), dot=dot_on)
             git = ig.contains if ig is not None and git_on else None
 
             def drop(k: str) -> None:
@@ -632,7 +655,7 @@ class Hiding:
                     drop(k)
             if len(shows) + len(hides) > MAX_CHOICES:
                 raise HidingError(400, f"too many hidden or shown paths ({MAX_CHOICES})")
-            new = HidingPrefs(git_on, tuple(rules), tuple(shows.values()), tuple(hides.values()))
+            new = HidingPrefs(git_on, tuple(rules), tuple(shows.values()), tuple(hides.values()), dot_on)
             if new != cur or cur.file_version != 2:
                 try:
                     save_prefs(self.settings, new)
@@ -707,7 +730,8 @@ class Hiding:
         """The /api/hiding/items body and the changes (Change list) settling the last update (unless
         settle=False: the route settles first, through the one ordered settle path) and a refresh of
         git's answers caused (for the caller to publish). Rows: the store's topmost hidden items,
-        the shown paths and, while git-ignored files are shown, the visible git-ignored ones.
+        the shown paths and, while dotfiles or git-ignored files are shown, the visible topmost
+        dotfiles and git-ignored items.
         Hidden folders are never walked."""
         store, guard, ig = self.store, self.guard, self.ignored
         ch = [c for c in (store.settle_hiding() if settle else None,
@@ -738,7 +762,9 @@ class Hiding:
             if h.reason == "deny" and not reveal:
                 continue
             group = _GROUPS.get(h.reason, "user")
-            if h.choice == "hide" and ig is not None and ig.covers(h.path):
+            if h.choice == "hide" and is_dot_path(h.path):
+                group = "dot"
+            elif h.choice == "hide" and ig is not None and ig.covers(h.path):
                 group = "git"
             rows.append(row(h.path, h.dir, group, False, h.rule, h.extra, h.choice))
         git = store.git_fn()
@@ -757,10 +783,26 @@ class Hiding:
                 group = _GROUPS.get(dv.reason, "user")
             rows.append(row(p, p in dirs, group, True, dv.rule, dv.reason == "ignore" and guard.is_extra(dv.rule),
                             "show"))
+        dot_rows: set[str] = set()
+        if not rules.dot:
+            tops: set[str] = set()
+            for p in (*dirs, *files):
+                if is_dot_path(p):
+                    comps = p.split("/")
+                    i = next(i for i, c in enumerate(comps) if c[:1] == ".")
+                    tops.add("/".join(comps[:i + 1]))
+            for p in tops:
+                k = _fold_rel(p)
+                if (p not in dirs and p not in files) or k in rules.show or k in rules.hide:
+                    continue
+                if guard.verdict(p, git, rules=rules).kind != "visible":
+                    continue
+                dot_rows.add(p)
+                rows.append(row(p, p in dirs, "dot", True))
         if ig is not None and not ig.enabled:
             for p in ig.paths:
                 parent = p.rpartition("/")[0]
-                if (p not in dirs and p not in files) or (parent and parent not in dirs):
+                if (p not in dirs and p not in files) or (parent and parent not in dirs) or p in dot_rows:
                     continue
                 k = _fold_rel(p)
                 if k in rules.show or k in rules.hide:
@@ -771,6 +813,7 @@ class Hiding:
         rows.sort(key=lambda r: (_GROUP_ORDER[r["group"]], _fold_rel(r["path"])))
         truncated = len(rows) > ITEMS_MAX
         body = {"root": self.settings.root, "version": self.version, "hide_git": self.prefs.hide_git,
+                "hide_dot": self.prefs.hide_dot,
                 "git_available": self.git_available(), "rows": rows[:ITEMS_MAX], "truncated": truncated}
         return body, ch
 

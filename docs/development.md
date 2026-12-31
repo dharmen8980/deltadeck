@@ -135,7 +135,16 @@ real PDF end to end on a free port and checks the temporary profile is removed.
 changes), token/Origin/Sec-Fetch-Site/Host/content-type checks, traversal and
 symlink refusals, denied and ignored names, atomic saves and 409 conflicts,
 history pruning and restore, trash, uploads, and that the tree, search and SSE
-see each change exactly once. `test_roots.py` covers folder switching: startup
+see each change exactly once. `test_env_edit.py` covers saving an existing
+`.env` file after reveal (version checks, nested and case-folded names, still
+hidden, not searched or served raw, no history and no copy of its text in the
+data dir), keys and `--deny` files staying read-only, create / rename / copy /
+delete and symlinks refused, and `--no-reveal` and read-only mode blocking it.
+`test_paths.py`, `test_hiding.py` and `test_hidden.py` also cover dotfiles: the `dot` reason and
+its precedence (never, deny, a choice, a pattern and the ignore list win; git
+tracking does not lift it), hidden dotfolders never walked, showing one dotfile, the Dotfiles group header,
+`hide_dot` saved per folder (on for older files) and off when the data dir
+overlaps the folder. `test_roots.py` covers folder switching: startup
 resolution (CLI > env > `state.json`), the no-folder mode, pick (with a fake
 dialog), cancel, switch only to recent folders, forget, the token / Origin /
 Sec-Fetch-Site / content-type gate, `--lock-root`, edit mode per folder and

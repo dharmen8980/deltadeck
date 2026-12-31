@@ -12,6 +12,7 @@ import {
   FileWarningIcon,
   HistoryIcon,
   Loader2Icon,
+  LockIcon,
   PencilIcon,
   RotateCcwIcon,
   SaveIcon,
@@ -140,6 +141,9 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
   const isMmd = file.kind === "mermaid";
   const hasPreview = isMd || isMmd;
   const isJson = file.kind === "json";
+  /** a protected .env file (opened after reveal): loaded with reveal, saved with no history kept */
+  const secret = file.hidden === "deny";
+  const secretRef = useRef(secret);
 
   const [loaded, setLoaded] = useState<EditableText | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -198,7 +202,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
   // Load the exact bytes once per edit session (the path may later change through a rename).
   useEffect(() => {
     const ctrl = new AbortController();
-    loadEditable(pathRef.current, ctrl.signal, maxBytesRef.current)
+    loadEditable(pathRef.current, ctrl.signal, maxBytesRef.current, secretRef.current)
       .then((t) => {
         baseRef.current = { sha256: t.sha256, text: t.text };
         setLiveText(t.text);
@@ -291,7 +295,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
       const gen = saveGenRef.current;
       let theirs: EditableText;
       try {
-        theirs = await loadEditable(pathRef.current, undefined, maxBytesRef.current);
+        theirs = await loadEditable(pathRef.current, undefined, maxBytesRef.current, secretRef.current);
       } catch (e) {
         if (e instanceof ApiError && e.status === 404 && gen === saveGenRef.current && !savingRef.current) {
           setMissing(true);
@@ -409,7 +413,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         return true;
       } catch (e) {
         if (e instanceof ApiError && e.status === 409) {
-          const theirs = await loadEditable(target, undefined, maxBytesRef.current).catch(() => null);
+          const theirs = await loadEditable(target, undefined, maxBytesRef.current, secretRef.current).catch(() => null);
           if (adoptIfEqual(theirs)) {
             // The file on disk already holds exactly the editor's text.
             ok = true;
@@ -500,7 +504,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
     await doSave(true);
   };
   const reloadTheirs = async () => {
-    const theirs = conflict?.theirs ?? (await loadEditable(pathRef.current, undefined, maxBytesRef.current).catch(() => null));
+    const theirs = conflict?.theirs ?? (await loadEditable(pathRef.current, undefined, maxBytesRef.current, secretRef.current).catch(() => null));
     if (!theirs) {
       toast.error("Could not load the version on disk");
       return;
@@ -672,9 +676,11 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         <span className="mr-1 hidden text-xs text-muted-foreground sm:inline" aria-live="polite">
           {saving ? "Saving..." : dirty ? "Unsaved changes" : loaded ? "All changes saved" : ""}
         </span>
-        <TooltipButton label="Version history" onClick={() => onOpenHistory(path)}>
-          <HistoryIcon />
-        </TooltipButton>
+        {secret ? null : (
+          <TooltipButton label="Version history" onClick={() => onOpenHistory(path)}>
+            <HistoryIcon />
+          </TooltipButton>
+        )}
         <Button size="sm" variant={dirty ? "default" : "outline"} onClick={() => void doSave(false)} disabled={!loaded || saving}>
           {saving ? <Loader2Icon className="animate-spin" /> : <SaveIcon />} Save
           <kbd className="ml-1 hidden font-mono text-[10px] opacity-70 md:inline">⌘S</kbd>
@@ -684,11 +690,22 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         </Button>
       </div>
 
+      {secret ? (
+        <div className="flex shrink-0 items-center gap-2 border-b bg-muted/40 px-4 py-1.5 text-xs text-muted-foreground">
+          <LockIcon className="size-3.5 shrink-0" aria-hidden />
+          Protected file: not searched or tracked, and no history is kept (saving overwrites it).
+        </div>
+      ) : null}
+
       {missing ? (
         <Alert className="m-2 w-auto shrink-0">
           <FileWarningIcon />
           <AlertTitle>This file no longer exists on disk</AlertTitle>
-          <AlertDescription>It was deleted or moved. Saving will create it again at {path}.</AlertDescription>
+          <AlertDescription>
+            {secret
+              ? "It was deleted or moved. Protected files cannot be created from the editor."
+              : `It was deleted or moved. Saving will create it again at ${path}.`}
+          </AlertDescription>
         </Alert>
       ) : null}
 

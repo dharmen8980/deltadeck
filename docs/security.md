@@ -22,13 +22,13 @@
   deny and ignore lists to both the requested and the resolved components.
   Outside the root or denied gives 403, missing gives 404. Denied files are
   never listed, served or indexed, except as described in [Hidden and
-  protected files](#hidden-and-protected-files). Ignored, user-hidden and
-  git-ignored files are readable when asked for by path, but never searched or
+  protected files](#hidden-and-protected-files). Ignored, user-hidden,
+  dot-hidden and git-ignored files are readable when asked for by path, but never searched or
   tracked (git-ignored files only while hiding them is on). They are listed
   only in the Hidden files dialog (`/api/hiding/items`). Hidden ignore-list
   files are never edited; tracked files in ignore-list folders are visible
-  and editable like any other file, and user-hidden and git-ignored files
-  stay editable when editing is on.
+  and editable like any other file, and user-hidden, dot-hidden and
+  git-ignored files stay editable when editing is on.
 - **Symlinks.** Symlinked folders are never descended into. A symlinked file is
   shown only if its target is inside the root and passes the deny list. The
   `runtime_workdir/` links that point into the repo (including `.env`) are
@@ -81,12 +81,20 @@
   must be same-site (the `Sec-Fetch-Site` and `Origin` checks used for
   `/api/pdf`), and the response is `Cache-Control: no-store`. The loopback host
   rules apply as everywhere. Each such read is logged.
+- **Editing an existing `.env` file.** With editing and reveal on, `PUT
+  /api/edit/file` saves an existing file matched by the built-in `.env` /
+  `.env.*` patterns, with the usual token and version (`base_sha256`) checks.
+  No history copy is kept, and the audit log records only its path and size.
+  `/api/file?reveal=1` marks such a file `editable`. Keys (`*.pem`, `*.key`)
+  and `--deny` patterns stay read-only.
 - **Never for denied files:** `/api/raw`, `/api/csv`, `/api/xlsx`,
-  `/api/docx`, `/api/pdf`, `/api/edit/*`, `/api/git/*`, `/api/seen/*` and
-  search. They keep their 403. Denied files are never indexed and never get a
-  seen history.
+  `/api/docx`, `/api/pdf`, `/api/git/*`, `/api/seen/*`, search, and every
+  `/api/edit/*` route except that save (no create, rename, copy, delete,
+  history or upload). They keep their 403. Denied files are never indexed and
+  never get a seen history.
 - **`--no-reveal`** (`DELTADECK_NO_REVEAL=1`) turns this off: `reveal=1`
-  gets 403, and denied names are left out of the hidden-files listing too.
+  gets 403, `.env` files cannot be saved, and denied names are left out of the
+  hidden-files listing too.
   `/api/config` reports it as `reveal_enabled`.
 - **Listings.** `GET /api/hiding/items` lists the topmost hidden items of
   visible folders (at most 5000), the items you showed, and visible
@@ -95,13 +103,13 @@
   1.5 s per request). `GET /api/hidden?path=` lists the direct children of
   one hidden folder (at most 2000). `/api/tree` reports only
   `hidden_count`. None of them reads file contents. Each item has a
-  `reason` (`deny`, `ignore`, `user` or `git`) and, for an item hidden by its
+  `reason` (`deny`, `ignore`, `user`, `dot` or `git`) and, for an item hidden by its
   own name or path, the `rule` that hides it. `.git`,
   `.deltadeck-tmp-*`, the data dir and symlinked folders are never listed nor
   served, whatever the mode.
-- **Ignored, user-hidden and git-ignored files** are readable by every read
+- **Ignored, user-hidden, dot-hidden and git-ignored files** are readable by every read
   route without a flag. Hidden ignore-list paths stay refused by `/api/edit/*`;
-  user-hidden and git-ignored files stay editable when editing is on.
+  user-hidden, dot-hidden and git-ignored files stay editable when editing is on.
 - **User hide rules.** Patterns and single shown or hidden paths are stored
   in the data dir, never in the folder. Showing never unhides a denied name,
   `.git`, temp files or the data dir (400).
@@ -200,8 +208,8 @@ and the git-ignored choice) are stored by the server in
   path, size, mtime and extension and the FTS5 tokens of its text (lower-cased
   words without accents, with their positions). It is contentless, so the text
   itself is not stored, but the words of a file and their order can largely be
-  reconstructed from it: treat it like the files. Denied, ignored and
-  user-hidden files are never indexed, nor git-ignored ones while hiding them
+  reconstructed from it: treat it like the files. Denied, ignored,
+  user-hidden and dot-hidden files are never indexed, nor git-ignored ones while hiding them
   is on. Tokens of a file that changes or is deleted are removed with
   it (on SQLite before 3.43 they are only unlinked and purged by a rebuild once
   the dead rows outnumber the live ones or their files add up to 64 MB and

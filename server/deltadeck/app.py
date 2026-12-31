@@ -199,7 +199,8 @@ def create_app(settings: Settings) -> FastAPI:
     store = Store(guard, ignored)
     # the folder's hide rules and git toggle (data dir, never the folder), before the first scan
     hiding = Hiding(settings, guard, ignored, store, lambda: git.repo() is not None)
-    hiding.install(load_prefs(settings) if hiding.enabled else HidingPrefs())
+    # disabled (data dir overlaps): dotfiles show, since no choice to show them could be saved
+    hiding.install(load_prefs(settings) if hiding.enabled else HidingPrefs(hide_dot=False))
     store.hiding = hiding  # refresh_ignored also refreshes what git tracks in ignore-list folders
     editor = Editor(settings, guard, store) if settings.allow_edit else None
     index = SearchIndex(store, settings.search_max_bytes, index_dir=search_index_dir(settings),

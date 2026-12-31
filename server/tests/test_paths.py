@@ -87,3 +87,63 @@ def test_resolve_modes(tmp_path, root):
     assert guard.hidden_reason("node_modules/.env") == "deny" and guard.hidden_reason("a/node_modules/b") == "ignore"
     assert guard.hidden_reason("ok.md") is None
     assert [guard.name_reason(n) for n in (".git", ".env", "__pycache__", "ok.md")] == ["always", "deny", "ignore", None]
+
+
+def test_dotfile_verdicts(tmp_path, root):
+    """Names starting with "." are hidden ("dot") while hide_dot is on (the default); never, deny, a
+    choice, a user pattern and an ignore entry rank above it; tracked files do not lift it, a show
+    choice below does."""
+    from deltadeck.config import Settings
+    from deltadeck.hiding import UserRules, parse_rule
+    from deltadeck.paths import PathGuard
+
+    write(root / ".github" / "workflows" / "ci.yml", "x\n")
+    write(root / ".github" / "CODEOWNERS", "x\n")
+    write(root / "ok.md", "ok\n")
+    guard = PathGuard(Settings.make(str(root), data_dir=str(tmp_path / "d")))
+
+    def kr(rel, **kw):
+        v = guard.verdict(rel, **kw)
+        return v.kind, v.reason
+
+    assert kr(".github") == ("hidden", "dot") and kr(".github/workflows/ci.yml") == ("hidden", "dot")
+    assert kr("src/.eslintrc") == ("hidden", "dot") and kr("ok.md") == ("visible", None)
+    assert kr(".env") == ("hidden", "deny") and kr(".github/.env") == ("hidden", "deny")
+    assert kr(".venv") == ("hidden", "ignore") and kr(".DS_Store") == ("hidden", "ignore")
+    assert kr(".git") == ("never", None)
+    assert guard.hidden_reason(".github") == "dot"
+    # opened, a dotfile is not refused like an ignore-list file
+    assert guard.resolve_file(".github/workflows/ci.yml")[0].rel == ".github/workflows/ci.yml"
+    # tracked does not lift it (tracked_keep lifts built-in ignore entries only)
+    guard.set_keep({".github", ".github/workflows", ".github/workflows/ci.yml"})
+    assert kr(".github/workflows/ci.yml") == ("hidden", "dot")
+    # a show choice keeps the folders above it; the rest stays hidden
+    guard.set_rules(show=[".github/workflows/ci.yml"])
+    assert kr(".github") == ("partial", "dot") and kr(".github/workflows") == ("partial", "dot")
+    assert guard.verdict(".github/workflows/ci.yml").choice == "show"
+    assert kr(".github/CODEOWNERS") == ("hidden", "dot")
+    # a user pattern ranks above it
+    guard.set_rules(UserRules([parse_rule(".github")]))
+    assert kr(".github") == ("hidden", "user")
+    # hide_dot off: visible
+    guard.set_rules(dot=False)
+    assert kr(".github/workflows/ci.yml") == ("visible", None) and kr(".env") == ("hidden", "deny")
+    assert kr(".venv") == ("hidden", "ignore")
+
+
+def test_dotfiles_tree_and_hide_dot_off(tmp_path, root):
+    from deltadeck.config import Settings
+    from deltadeck.paths import PathGuard
+    from deltadeck.store import Store
+
+    write(root / ".config" / "deep" / "a.md", "a\n")
+    write(root / "src" / ".prettierrc", "{}\n")
+    write(root / "src" / "m.py", "m\n")
+    guard = PathGuard(Settings.make(str(root), data_dir=str(tmp_path / "d")))
+    store = Store(guard)
+    store.full_scan()
+    assert set(store.entries) == {"src/m.py"} and set(store.dirs) == {"src"}  # .config never walked
+    assert {p: h.reason for p, h in store.hidden.items()} == {".config": "dot", "src/.prettierrc": "dot"}
+    guard.set_rules(dot=False)
+    store.full_scan()
+    assert set(store.entries) == {"src/m.py", "src/.prettierrc", ".config/deep/a.md"} and store.hidden == {}

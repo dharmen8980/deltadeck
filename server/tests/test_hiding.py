@@ -182,6 +182,7 @@ def test_state_defaults(c):
     s = state(c)
     assert s["root"] == c.root and s["enabled"] is True and s["disabled_reason"] is None
     assert s["hide_git"] is False and s["rules"] == [] and s["show"] == [] and s["hide"] == []
+    assert s["hide_dot"] is True
     assert s["extra"] == [] and s["version"] == 0
     assert s["always"] == [".git", ".deltadeck-tmp-*", ".ldv-tmp-*"]
     assert "builtin" not in s and "ignore_patterns" not in s
@@ -206,7 +207,7 @@ def test_saved_in_the_data_dir_only(c, tmp_path, tree):
     assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert stat.S_IMODE(os.stat(settings.store_dir).st_mode) == 0o700
     data = json.loads(open(path).read())
-    assert data == {"version": 2, "root": c.root, "hide_git": False, "rules": ["*.log"],
+    assert data == {"version": 2, "root": c.root, "hide_git": False, "hide_dot": True, "rules": ["*.log"],
                     "show": ["venv"], "hide": ["docs/old"]}
     assert not [n for n in os.listdir(settings.store_dir) if ".tmp-" in n]
 
@@ -257,7 +258,8 @@ def test_migrate_v1(tmp_path, tree, caplog):
             assert upd(c, {"add_rules": ["*.tmp"]}).status_code == 200
     assert "built-in switches are gone" in caplog.text
     data = json.loads(open(p).read())
-    assert data == {"version": 2, "root": canon(tree), "hide_git": True, "rules": ["*.log", "/x/*", "*.tmp"],
+    assert data == {"version": 2, "root": canon(tree), "hide_git": True, "hide_dot": True,
+                    "rules": ["*.log", "/x/*", "*.tmp"],
                     "show": [], "hide": ["docs/old", "notes/a[1].md"]}
 
 
@@ -271,11 +273,13 @@ def test_two_apps_sharing_a_data_dir_merge(tmp_path, tree):
 
 
 def test_disabled_when_the_data_dir_overlaps(tmp_path, tree):
+    write(tree / ".github" / "ci.yml", "on: push\n")
     before = snapshot_fs(tree)
     with outer(tree, tree / ".data") as c:
         c.root = canon(tree)
         s = state(c)
         assert s["enabled"] is False and "overlaps" in s["disabled_reason"] and s["rules"] == []
+        assert s["hide_dot"] is False and ".github/ci.yml" in files(c)[0]  # no way to show them
         assert c.get("/api/config").json()["hiding_enabled"] is False
         r = upd(c, {"add_rules": ["*.log"]})
         assert r.status_code == 409 and "overlaps" in r.json()["detail"]
@@ -884,7 +888,9 @@ def started(c, repo):
 def test_git_ignored_files_are_tracked_by_default(tmp_path, repo):
     with outer(repo, tmp_path / "data") as c:
         started(c, repo)
-        assert {"plans/p.md", "CLAUDE.local.md", ".claude/settings.json"} <= files(c)[0]
+        visible, hid = files(c)
+        assert {"plans/p.md", "CLAUDE.local.md"} <= visible
+        assert ".claude/settings.json" not in visible and hid[".claude"]["reason"] == "dot"  # a dotfile
         assert search(c, "zqplanword") == ["plans/p.md"]
         assert "hidden" not in c.get("/api/file", params={"path": "plans/p.md"}).json()
         s = state(c)
@@ -903,8 +909,9 @@ def test_git_ignored_visible_by_default_listed(tmp_path, repo, monkeypatch):
         rs = rows(c)
         assert rs["plans"] == {"path": "plans", "name": "plans", "dir": True, "group": "git", "visible": True}
         assert rs["CLAUDE.local.md"]["group"] == "git" and rs["CLAUDE.local.md"]["visible"] is True
-        assert ".claude" not in rs and "draft.md" not in rs
-        assert "plans/p.md" in files(c)[0] and files(c)[1] == {}
+        assert rs[".claude"]["group"] == "dot" and rs[".claude"]["visible"] is False  # hidden as a dotfile
+        assert "draft.md" not in rs
+        assert "plans/p.md" in files(c)[0] and set(files(c)[1]) == {".claude", ".gitignore"}
         # a new git-ignored folder: visible, and listed
         write(repo / ".gitignore", "plans/\nCLAUDE.local.md\nlogs/\n")
         write(repo / "logs" / "a.txt", "zqlogsword\n")
@@ -964,7 +971,7 @@ def test_git_toggle_live(tmp_path, repo):
         assert sorted(change["deleted"]) == ["CLAUDE.local.md", "plans/p.md"]
         visible, hid = files(c)
         assert hid["plans"]["reason"] == "git" and "rule" not in hid["plans"]
-        assert ".claude/settings.json" in visible and "draft.md" in visible
+        assert "draft.md" in visible and hid[".claude"]["reason"] == "dot"
         assert search(c, "zqplanword") == []
         r = upd(c, {"hide_git": False})
         assert r.json()["applied"]["shown"] == ["CLAUDE.local.md", "plans/p.md"]
@@ -1048,7 +1055,7 @@ def test_items_queries_git_throttled(tmp_path, repo, monkeypatch):
         assert upd(c, {"show": ["draft.md"]}).status_code == 200  # an update never asks git
         assert len(calls) == 2
         assert c.sw.app.state.store.ignored.paths  # kept for the listing, hiding nothing
-        assert files(c)[1] == {}
+        assert {h["reason"] for h in files(c)[1].values()} == {"dot"}  # only .claude and .gitignore
 
 
 @needs_git
@@ -1060,6 +1067,114 @@ def test_git_toggle_without_git(tmp_path, repo):
         assert r.status_code == 200 and r.json()["applied"] == {"hidden": [], "shown": []}
         assert "plans/p.md" in files(c)[0]
         assert items(c)["git_available"] is False
+
+
+# -- dotfiles --------------------------------------------------------------------------------------
+
+@pytest.fixture
+def dot_repo(tmp_path):
+    """Tracked dotfiles (.github, .gitignore) next to untracked ones, an ignore-list .venv and .env."""
+    r = tmp_path / "dots"
+    r.mkdir()
+    g(r, "init", "-q", "-b", "main")
+    write(r / ".gitignore", "build/\n")
+    write(r / ".github" / "workflows" / "ci.yml", "name: zqciword\n")
+    write(r / ".github" / "CODEOWNERS", "* @a\n")
+    write(r / "a.md", "a\n")
+    write(r / "sub" / ".eslintrc", "{}\n")
+    g(r, "add", "-A")
+    g(r, "commit", "-q", "-m", "first")
+    write(r / ".claude" / "settings.json", "{}\n")
+    write(r / ".venv" / "x.py", "x\n")
+    write(r / ".env", "SECRET=1\n")
+    return r
+
+
+@needs_git
+def test_dotfiles_hidden_by_default(tmp_path, dot_repo):
+    with outer(dot_repo, tmp_path / "data", allow_edit=True) as c:
+        started(c, dot_repo)
+        visible, hid = files(c)
+        assert visible == {"a.md"}, visible
+        # tracked or not, a name starting with "." is hidden; the ignore list and deny keep their reasons
+        assert {p: h["reason"] for p, h in hid.items()} == {
+            ".gitignore": "dot", ".github": "dot", ".claude": "dot", "sub/.eslintrc": "dot",
+            ".venv": "ignore", ".env": "deny"}
+        assert "rule" not in hid[".github"]
+        assert search(c, "zqciword") == []
+        rs = rows(c)
+        assert rs[".github"] == {"path": ".github", "name": ".github", "dir": True, "group": "dot", "visible": False}
+        assert rs[".venv"]["group"] == "builtin" and rs[".env"]["group"] == "deny"
+        assert ".gitignore" not in {f["path"] for f in c.get("/api/git/status").json()["files"]}
+        # opened: readable and editable, marked
+        meta = c.get("/api/file", params={"path": ".github/workflows/ci.yml"}).json()
+        assert meta["hidden"] == "dot"
+        cur = c.get("/api/content", params={"path": ".github/workflows/ci.yml"}).json()
+        tok = c.get("/api/config").json()["edit_token"]
+        r = c.put("/api/edit/file", json={"path": ".github/workflows/ci.yml", "content": "name: x\n",
+                                          "base_sha256": cur["sha256"]}, headers={"X-Edit-Token": tok})
+        assert r.status_code == 200, r.text
+        assert c.get("/api/file", params={"path": ".env"}).status_code == 403
+        assert c.get("/api/hidden", params={"path": ".github"}).json()["reason"] == "dot"
+
+
+@needs_git
+def test_show_one_dotfile(tmp_path, dot_repo):
+    with outer(dot_repo, tmp_path / "data") as c:
+        started(c, dot_repo)
+        r = upd(c, {"show": [".github/workflows/ci.yml"]})
+        assert r.status_code == 200, r.text
+        assert r.json()["applied"]["shown"] == [".github/workflows/ci.yml"]
+        visible, hid = files(c)
+        assert visible == {"a.md", ".github/workflows/ci.yml"}, visible
+        assert hid[".github/CODEOWNERS"]["reason"] == "dot"  # the folder above is only kept, not shown
+        assert search(c, "zqciword") == [".github/workflows/ci.yml"]
+        assert rows(c)[".github/workflows/ci.yml"]["group"] == "dot"
+        assert upd(c, {"show": [".env"]}).status_code == 400  # deny still wins
+
+
+@needs_git
+def test_hide_dot_header(tmp_path, dot_repo):
+    with outer(dot_repo, tmp_path / "data") as c:
+        started(c, dot_repo)
+        assert upd(c, {"show": [".claude"]}).status_code == 200
+        r = upd(c, {"hide_dot": False})  # the header: all dotfiles, also future ones
+        assert r.status_code == 200, r.text
+        assert r.json()["hide_dot"] is False and r.json()["show"] == []  # choices on dotfiles dropped
+        visible, hid = files(c)
+        assert {".gitignore", ".github/workflows/ci.yml", ".claude/settings.json", "sub/.eslintrc"} <= visible
+        assert {p: h["reason"] for p, h in hid.items()} == {".venv": "ignore", ".env": "deny"}
+        rs = rows(c)
+        assert rs[".github"] == {"path": ".github", "name": ".github", "dir": True, "group": "dot", "visible": True}
+        assert rs["sub/.eslintrc"]["group"] == "dot" and ".github/workflows" not in rs  # topmost only
+        assert items(c)["hide_dot"] is False
+        # one unchecked: hidden by a choice, still in the dot group
+        assert upd(c, {"hide": [".claude"]}).status_code == 200
+        assert rows(c)[".claude"] == {"path": ".claude", "name": ".claude", "dir": True, "group": "dot",
+                                      "visible": False, "choice": "hide"}
+        r = upd(c, {"hide_dot": True})
+        assert r.json()["hide"] == [] and files(c)[0] == {"a.md"}
+        assert upd(c, {"hide_dot": "no"}).status_code == 422
+    prefs = load_prefs(Settings.make(str(dot_repo), data_dir=str(tmp_path / "data")))
+    assert prefs == HidingPrefs(hide_dot=True)
+
+
+def test_hide_dot_saved_and_old_files_default_on(tmp_path, tree):
+    dd = tmp_path / "data"
+    write(tree / ".vscode" / "s.json", "{}\n")
+    s = Settings.make(str(tree), data_dir=str(dd))
+    os.makedirs(s.store_dir, exist_ok=True)
+    with open(prefs_path(s), "w") as f:
+        json.dump({"version": 2, "root": s.root, "hide_git": False, "rules": [], "show": [], "hide": []}, f)
+    assert load_prefs(s).hide_dot is True  # written before hide_dot: on
+    with outer(tree, dd) as c:
+        c.root = canon(tree)
+        assert ".vscode/s.json" not in files(c)[0]
+        assert upd(c, {"hide_dot": False}).status_code == 200
+    assert json.loads(open(prefs_path(s)).read())["hide_dot"] is False
+    with outer(tree, dd) as c:  # survives a restart
+        c.root = canon(tree)
+        assert state(c)["hide_dot"] is False and ".vscode/s.json" in files(c)[0]
 
 
 # -- built-ins and git-tracked files ---------------------------------------------------------------
