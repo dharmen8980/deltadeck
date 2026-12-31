@@ -17,6 +17,7 @@ import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
 import { isExternal, isWebLink, resolveLink, viewerHref } from "@/lib/paths";
+import { useCodeTheme } from "@/lib/code-theme-pref";
 import { highlight, langForFence } from "@/lib/shiki";
 import { rehypeChangeMarks } from "@/lib/rehype-change-marks";
 import { stickyScroll } from "@/lib/sticky-scroll";
@@ -63,6 +64,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const [html, setHtml] = useState<{ code: string; html: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const codeTheme = useCodeTheme();
   const highlightable = Boolean(shikiLang) && code.length <= HIGHLIGHT_MAX_BYTES;
   // The PDF print page waits until no element is marked pending.
   const pending = highlightable && html?.code !== code && failed !== code;
@@ -74,13 +76,13 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   useEffect(() => {
     if (!shikiLang || code.length > HIGHLIGHT_MAX_BYTES) return;
     let cancelled = false;
-    highlight(code, shikiLang)
+    highlight(code, shikiLang, codeTheme)
       .then((h) => !cancelled && setHtml({ code, html: h }))
       .catch(() => !cancelled && setFailed(code));
     return () => {
       cancelled = true;
     };
-  }, [code, shikiLang]);
+  }, [code, shikiLang, codeTheme]);
 
   const copy = async () => {
     try {
@@ -94,7 +96,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
 
   return (
     <div
-      className={`code-block not-prose group relative my-4 overflow-hidden rounded-lg border bg-muted/40${long ? " code-long" : ""}`}
+      className={`code-block not-prose group relative my-4 overflow-hidden rounded-lg border bg-code${long ? " code-long" : ""}`}
       data-pdf-pending={pending ? "code" : undefined}
       style={{ "--code-cols": Math.min(cols, 400) } as CSSProperties}
     >

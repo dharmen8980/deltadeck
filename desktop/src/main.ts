@@ -7,7 +7,7 @@ import path from "node:path";
 import { app, BrowserWindow, dialog, nativeImage, session, shell } from "electron";
 import { Bridge, startBridge } from "./bridge";
 import { buildMenu, HOMEPAGE } from "./menu";
-import { findScript, pickFolderScript } from "./page-events";
+import { commandScript, findScript, pickFolderScript, type Command } from "./page-events";
 import { hardenAppEarly, hardenSession, hardenWebContents, SECURE_PREFS, setViewerOrigin } from "./security";
 import { dataDir, freePort, logFile, logsDir, ServerProcess } from "./server-process";
 import { loadSettings, saveSettings, Settings } from "./settings";
@@ -60,6 +60,15 @@ function createWindow(): BrowserWindow {
   });
   if (state.maximized) win.maximize();
   trackWindowState(win);
+  // Mouse back / forward buttons (Windows, Linux) and three-finger swipes (macOS) go back / forward.
+  win.on("app-command", (_e, cmd) => {
+    if (cmd === "browser-backward") runCommand("back");
+    else if (cmd === "browser-forward") runCommand("forward");
+  });
+  win.on("swipe", (_e, direction) => {
+    if (direction === "left") runCommand("back");
+    else if (direction === "right") runCommand("forward");
+  });
   win.once("ready-to-show", () => win.show());
   win.on("closed", () => {
     if (mainWindow === win) mainWindow = null;
@@ -182,7 +191,13 @@ function menu(): void {
     find: (action) => {
       void mainWindow?.webContents.executeJavaScript(findScript(action)).catch(() => undefined);
     },
+    // Edit File / Done Editing / Back / Forward: the page acts (unsaved-changes prompt included).
+    command: runCommand,
   });
+}
+
+function runCommand(command: Command): void {
+  void mainWindow?.webContents.executeJavaScript(commandScript(command)).catch(() => undefined);
 }
 
 if (!app.requestSingleInstanceLock()) {

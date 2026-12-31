@@ -25,7 +25,11 @@ xattr -dr com.apple.quarantine "/Applications/DeltaDeck.app"
 
 **Using it.** File → **Open Folder…** (Cmd/Ctrl+O) picks a folder; the app
 reopens the last one on start. Files open read-only, with an **Edit**
-button in the header. **Settings → Allow editing** (on Linux under File)
+button in the header; Edit → **Edit File** (Cmd/Ctrl+I) does the same and
+**Done Editing** (or Esc) leaves the editor. **Go → Back / Forward**
+(Cmd/Ctrl+[ / ]), the mouse's back / forward buttons (Windows, Linux) and
+a three-finger swipe (macOS, when set for swiping between pages) move
+through the files opened in the window ([Keyboard shortcuts](layout.md#keyboard-shortcuts)). **Settings → Allow editing** (on Linux under File)
 removes that button and file management, or brings them back (turning it on asks
 for a confirmation), is remembered, and restarts the server (unsaved editor changes are lost).
 

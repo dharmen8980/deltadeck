@@ -71,13 +71,13 @@ export const MENU_ECHO_MS = 400;
  * FIND_EVENT is an echo of the key the page already handled. `key()` records a handled shortcut;
  * `menu()` says whether a menu command should run (false for such an echo).
  */
-export function menuEchoFilter(now: () => number = () => Date.now()) {
-  let last: { action: FindAction; t: number } | null = null;
+export function menuEchoFilter<A extends string = FindAction>(now: () => number = () => Date.now()) {
+  let last: { action: A; t: number } | null = null;
   return {
-    key(action: FindAction) {
+    key(action: A) {
       last = { action, t: now() };
     },
-    menu(action: FindAction): boolean {
+    menu(action: A): boolean {
       const echo = !!last && last.action === action && now() - last.t < MENU_ECHO_MS;
       last = null;
       return !echo;

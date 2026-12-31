@@ -53,13 +53,15 @@ import { useChangeTracker } from "@/hooks/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
 import { clearOptimistic, emitHiddenChanged, pruneOptimistic, setHidingState, useOptimisticHidden } from "@/lib/hiding-api";
 import { setGitIgnored } from "@/lib/git-ignored";
-import { setNavigationGuard, useRoute } from "@/hooks/use-route";
+import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/use-tree";
 import { api, ApiError, errorMessage, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
 import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/change-rules";
 import { configureEditClient, editMaxBytes } from "@/lib/edit-api";
 import { isEditable } from "@/lib/editor-lang";
 import { isTypingTarget } from "@/lib/keys";
+import { APP_COMMAND_EVENT, appKeyAction, isAppCommand, type AppCommand } from "@/lib/app-keys";
+import { isMacPlatform, menuEchoFilter } from "@/lib/find/keys";
 import { createPref, usePref } from "@/lib/prefs";
 import { FindController } from "@/components/find/find-controller";
 import { configureRootsClient } from "@/lib/roots-api";
@@ -662,6 +664,55 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     setEdit({ path: f.path, session: sessionSeq.current, file: f });
   }, [editEnabled, editMax, fileState.data, setDirty]);
 
+  // The header's Edit, and Cmd/Ctrl+I: only when Edit is offered (a protected .env after "Show contents").
+  const editAction =
+    editEnabled && !showEditor && !deleted && protectedGate && isEditable(fileState.data, editMax) && fileState.data?.path === route.path
+      ? startEdit
+      : undefined;
+  const commandsRef = useRef<Partial<Record<AppCommand, () => void>>>({});
+  useEffect(() => {
+    commandsRef.current = { edit: editAction, done: showEditor ? requestExit : undefined, back: goBack, forward: goForward };
+  }, [editAction, showEditor, requestExit]);
+  const desktop = Boolean(config?.desktop);
+
+  // Keyboard: Cmd/Ctrl+I edits the open file; in the desktop app Cmd/Ctrl+[ / ] go back / forward
+  // (a browser has its own keys for those). The desktop menu has the same items: its command
+  // right after a key the page saw is that key's echo.
+  useEffect(() => {
+    const mac = isMacPlatform();
+    const echo = menuEchoFilter<AppCommand>();
+    const modalOpen = () =>
+      !!document.querySelector("[role=dialog][data-state=open],[role=alertdialog][data-state=open],[role=menu][data-state=open]");
+    const onKey = (e: KeyboardEvent) => {
+      const action = appKeyAction(e, mac);
+      if (!action) return;
+      if (action !== "edit" && !desktop) return;
+      // recorded on repeats too: the menu accelerator fires again on each one
+      echo.key(action);
+      if (e.repeat) {
+        if (!e.defaultPrevented && !isTypingTarget(e.target)) e.preventDefault();
+        return;
+      }
+      // text fields (CodeMirror: Cmd+I selects, Cmd+[ / ] indent) keep their keys
+      if (e.defaultPrevented || isTypingTarget(e.target) || modalOpen()) return;
+      const run = commandsRef.current[action];
+      if (!run) return;
+      e.preventDefault();
+      run();
+    };
+    const onMenu = (e: Event) => {
+      const action = (e as CustomEvent<unknown>).detail;
+      if (!isAppCommand(action) || !echo.menu(action) || modalOpen()) return;
+      commandsRef.current[action]?.();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener(APP_COMMAND_EVENT, onMenu);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(APP_COMMAND_EVENT, onMenu);
+    };
+  }, [desktop]);
+
   // A file created from the UI opens straight in the editor once its info has loaded.
   useEffect(() => {
     if (!pendingEdit || route.path !== pendingEdit || fileState.data?.path !== pendingEdit) return;
@@ -840,16 +891,17 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
               readOnly={config != null && !config.no_root && !editEnabled ? (config.edit_off_reason ?? "") : undefined}
               editing={showEditor}
               dirty={dirty}
-              onEdit={editEnabled && !showEditor && !deleted && protectedGate && isEditable(fileState.data, editMax) && fileState.data?.path === route.path ? startEdit : undefined}
+              onEdit={editAction}
               onDone={requestExit}
               git={gitHeader}
+              desktop={desktop}
             />
             <MainArea dropDir={dropDir} acceptDrops={!showEditor}>
               {body}
             </MainArea>
           </SidebarInset>
           <FindController enabled={!showEditor} fileKey={route.path} searchTerm={route.hl} />
-          <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} folders={folders} onSelect={onSearchSelect} desktop={Boolean(config?.desktop)} />
+          <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} folders={folders} onSelect={onSearchSelect} desktop={desktop} />
           {editEnabled ? (
             <AlertDialog open={!!unsaved} onOpenChange={(o) => !o && !savingForExit && (setUnsaved(null), setPendingEdit(null))}>
               <AlertDialogContent>

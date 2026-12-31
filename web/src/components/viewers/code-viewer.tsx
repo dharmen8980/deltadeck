@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRoute } from "@/hooks/use-route";
 import { api, ApiError, errorMessage } from "@/lib/api";
+import { useCodeTheme } from "@/lib/code-theme-pref";
 import { highlight, langForFile, type ShikiLang } from "@/lib/shiki";
 import { cn } from "@/lib/utils";
 import { CodeWithOutline } from "@/components/code-outline";
@@ -36,6 +37,7 @@ export function CodeLines({
   const ref = useRef<HTMLDivElement>(null);
   const plain = useMemo(() => plainHtml(code), [code]);
   const [highlighted, setHighlighted] = useState<{ code: string; html: string } | null>(null);
+  const codeTheme = useCodeTheme();
   const lineCount = useMemo(() => {
     let n = 1;
     for (let i = 0; i < code.length; i++) if (code.charCodeAt(i) === 10) n++;
@@ -45,7 +47,7 @@ export function CodeLines({
   useEffect(() => {
     if (!lang || code.length > HIGHLIGHT_MAX_BYTES) return;
     let cancelled = false;
-    highlight(code, lang, { lineNumbers: true })
+    highlight(code, lang, codeTheme, { lineNumbers: true })
       .then((html) => {
         if (!cancelled) setHighlighted({ code, html });
       })
@@ -55,7 +57,7 @@ export function CodeLines({
     return () => {
       cancelled = true;
     };
-  }, [code, lang]);
+  }, [code, lang, codeTheme]);
 
   // Find in the file (components/find/): the whole text, matched line by line on the rendered lines.
   const findId = useFindId();
@@ -138,8 +140,8 @@ export function CodeLines({
       onClick={onClick}
       onCopy={onCopy}
       className={cn(
-        "code-block code-lines overflow-x-auto font-mono text-[13px]",
-        wrap && "[&_.line]:whitespace-pre-wrap [&_.line]:break-all",
+        "code-block code-lines overflow-x-auto bg-code font-mono text-[13px]",
+        wrap && "code-wrap [&_.line]:whitespace-pre-wrap [&_.line]:break-all",
         marks && !full && "code-marks-bars",
       )}
       style={{ ["--gutter" as string]: `${String(lineCount).length + 1}ch` }}

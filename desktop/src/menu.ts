@@ -2,7 +2,7 @@
 // and Quit live in File. Devtools only when unpackaged.
 
 import { app, Menu, MenuItemConstructorOptions, shell } from "electron";
-import type { FindAction } from "./page-events";
+import type { Command, FindAction } from "./page-events";
 
 export const HOMEPAGE = "https://github.com/dharmen8980/deltadeck";
 
@@ -14,6 +14,8 @@ export interface MenuActions {
   openDataFolder(): void;
   /** Edit > Find / Find Next / Find Previous (page-events.ts) */
   find(action: FindAction): void;
+  /** Edit > Edit File / Done Editing, Go > Back / Forward (page-events.ts) */
+  command(command: Command): void;
 }
 
 export function buildMenu(a: MenuActions): void {
@@ -50,6 +52,11 @@ export function buildMenu(a: MenuActions): void {
         { label: "Find…", accelerator: "CmdOrCtrl+F", click: () => a.find("open") },
         { label: "Find Next", accelerator: "CmdOrCtrl+G", click: () => a.find("next") },
         { label: "Find Previous", accelerator: "Shift+CmdOrCtrl+G", click: () => a.find("prev") },
+        { type: "separator" },
+        // the page decides whether the open file can be edited (as for the header's Edit button)
+        { label: "Edit File", accelerator: "CmdOrCtrl+I", click: () => a.command("edit") },
+        // Esc in the page; a menu accelerator would take Esc from dialogs and menus
+        { label: "Done Editing", click: () => a.command("done") },
       ],
     },
     {
@@ -59,6 +66,13 @@ export function buildMenu(a: MenuActions): void {
         ...(dev ? [{ role: "toggleDevTools" }] : []) as MenuItemConstructorOptions[],
         { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" },
         { type: "separator" }, { role: "togglefullscreen" },
+      ],
+    },
+    {
+      label: "Go",
+      submenu: [
+        { label: "Back", accelerator: "CmdOrCtrl+[", click: () => a.command("back") },
+        { label: "Forward", accelerator: "CmdOrCtrl+]", click: () => a.command("forward") },
       ],
     },
     { role: "windowMenu" },

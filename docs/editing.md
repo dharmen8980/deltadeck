@@ -29,7 +29,7 @@ does nothing.
 
 What you can do in the browser:
 
-- **Edit** (header button) for markdown, mermaid, code, JSON, CSV and text
+- **Edit** (header button, or Cmd/Ctrl-I; see [Keyboard shortcuts](layout.md#keyboard-shortcuts)) for markdown, mermaid, code, JSON, CSV and text
   files up to 2 MB. CodeMirror 6 (bundled, loaded only when you click Edit)
   with syntax highlighting, line numbers, a wrap toggle and find/replace
   (Cmd/Ctrl-F). Markdown and `.mmd` open side by side with a live preview

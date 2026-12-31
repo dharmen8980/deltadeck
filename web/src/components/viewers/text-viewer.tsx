@@ -164,7 +164,7 @@ const SegmentView = memo(function SegmentView({
               )}
             >
               <span
-                className="text-line-no sticky left-0 min-w-[var(--gutter)] shrink-0 cursor-pointer select-none bg-background pr-3 pl-2 text-right text-muted-foreground/70 hover:text-foreground"
+                className="text-line-no sticky left-0 min-w-[var(--gutter)] shrink-0 cursor-pointer select-none bg-code pr-3 pl-2 text-right text-muted-foreground/70 hover:text-foreground"
                 onClick={() => onLineClick(n)}
               >
                 {n}
@@ -556,7 +556,7 @@ export function TextViewer({ file, reloadKey, marks: given }: ViewerProps & { ma
       <div
         ref={linesRef}
         className={cn(
-          "text-lines overflow-x-auto font-mono text-[13px] leading-[1.55]",
+          "text-lines overflow-x-auto bg-code font-mono text-[13px] leading-[1.55]",
           wrap ? "[&_.text-line-body]:whitespace-pre-wrap [&_.text-line-body]:break-all" : "[&_.text-line-body]:whitespace-pre",
           cm && !full && "code-marks-bars",
         )}

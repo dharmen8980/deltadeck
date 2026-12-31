@@ -38,6 +38,10 @@ the text stays on the left and the spare space sits between it and the
 panel. The panel scrolls on its own, with its scrollbar hidden like the
 file sidebar's.
 
+## Code theme
+
+The header's sun/moon menu also picks the **Code theme** (saved per browser, applied without a reload): Default (GitHub), Dracula (dark mode) or Dark+ (VS Code).
+
 ## Hidden files
 
 The sidebar leaves out a short built-in list (`.git`, `.DS_Store`,
@@ -81,6 +85,28 @@ full list and the rule syntax are in
   It is then shown as read-only text, without download, PDF or copy for AI. An
   existing `.env` file can be edited from there (no history is kept); keys stay read-only.
   The answer is kept for the tab's session only.
+
+## Keyboard shortcuts
+
+Cmd on macOS, Ctrl elsewhere. Single keys are ignored while typing in a text field.
+
+| Keys | Does |
+|---|---|
+| `/` or Cmd/Ctrl+K | Search the folder |
+| Cmd/Ctrl+F, Cmd/Ctrl+G, Shift+Cmd/Ctrl+G | Find in the file, next, previous ([Find](find.md)) |
+| Cmd/Ctrl+I | Edit the open file (when the header offers **Edit**) |
+| Cmd/Ctrl+S | Save, in the editor |
+| Esc | Leave the editor (asks first when there are unsaved changes) |
+| Cmd+[ / Cmd+] (macOS), Alt+Left / Alt+Right (browsers elsewhere), Ctrl+[ / Ctrl+] (desktop app elsewhere) | Back / forward |
+| Cmd/Ctrl+B | Show / hide the sidebar |
+| `w` | Open / close What's new ([Changes](changes.md)) |
+| `n` / `p` | Next / previous change in the file |
+| `b` / `c` | Add the change to the [review basket](review.md) / copy it |
+
+The header's **←** / **→** buttons (left of the path) are Back / Forward
+through the files and places opened in this tab, like a browser's; they are
+greyed out when there is nowhere to go. Leaving a file with unsaved edits
+asks first, whichever way you leave.
 
 ## Where it is saved
 

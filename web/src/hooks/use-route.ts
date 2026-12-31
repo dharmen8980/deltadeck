@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { canGo, idxOf, popped, pushed, stateFor, type HistoryPos, type NavigationLike } from "@/lib/history-index";
 import { viewerHref } from "@/lib/paths";
 
 // URL state: "/?p=<path>&hl=<query>#<hash>". We drive window.history directly
@@ -48,6 +49,30 @@ function emit() {
   for (const l of listeners) l();
 }
 
+// ---------- position in the history (header Back / Forward) ----------
+
+let pos: HistoryPos = { idx: 0, max: 0 };
+
+/** The current entry's state with our position added (Next's own fields are kept). */
+function stamp(idx: number) {
+  const cur: unknown = window.history.state;
+  window.history.replaceState({ ...(typeof cur === "object" && cur ? cur : {}), ...stateFor(idx) }, "");
+}
+
+/** Take the position from the current entry; one the app did not push (a "#anchor" link) is a new one. */
+function adoptEntry(isNew: boolean) {
+  const idx = idxOf(window.history.state);
+  if (idx !== null) pos = popped(pos, idx);
+  else {
+    if (isNew) pos = pushed(pos);
+    stamp(pos.idx);
+  }
+}
+
+function navigation(): NavigationLike | null {
+  return (window as Window & { navigation?: NavigationLike }).navigation ?? null;
+}
+
 // ---------- navigation guard (unsaved edits) ----------
 
 /**
@@ -72,6 +97,11 @@ function currentHref(): string {
 }
 
 function onPopState() {
+  const from = pos.idx;
+  const landed = idxOf(window.history.state);
+  adoptEntry(true);
+  // Forward (or a jump ahead) to an entry we stamped: how many entries it moved.
+  const ahead = landed !== null && landed > from ? landed - from : 0;
   const prevPath = cacheValue.path;
   const prevHref = lastHref;
   const next = new URLSearchParams(window.location.search).get("p") ?? "";
@@ -79,14 +109,25 @@ function onPopState() {
     let blocked = false;
     const allowed = guard(() => {
       if (!blocked) return;
-      // Go to where the user was heading (the entry before the one we put back).
+      // Go to where the user was heading (the entry before the one we put back,
+      // or for a blocked Forward the entry we stepped back from).
       skipPopGuard = true;
-      window.history.go(-1);
+      window.history.go(ahead || -1);
     });
+    if (!allowed && ahead) {
+      // Step back to the current page while the user decides; pushing it here would
+      // leave the declined entry behind it.
+      blocked = true;
+      skipPopGuard = true;
+      window.history.go(-ahead);
+      return;
+    }
     if (!allowed) {
       // Put the current page back while the user decides.
       blocked = true;
-      window.history.pushState(null, "", prevHref);
+      pos = pushed(pos);
+      window.history.pushState(stateFor(pos.idx), "", prevHref);
+      emit();
       return;
     }
   }
@@ -104,14 +145,17 @@ function subscribe(cb: () => void) {
   listeners.add(cb);
   if (listeners.size === 1) {
     lastHref = currentHref();
+    adoptEntry(false);
     window.addEventListener("popstate", onPopState);
     window.addEventListener("hashchange", onHashChange);
+    (navigation() as EventTarget | null)?.addEventListener?.("currententrychange", emit);
   }
   return () => {
     listeners.delete(cb);
     if (listeners.size === 0) {
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("hashchange", onHashChange);
+      (navigation() as EventTarget | null)?.removeEventListener?.("currententrychange", emit);
     }
   };
 }
@@ -139,8 +183,11 @@ export function navigate(path: string, opts: NavigateOptions = {}) {
     emit();
     return;
   }
-  if (opts.replace) window.history.replaceState(null, "", href);
-  else window.history.pushState(null, "", href);
+  if (opts.replace) window.history.replaceState(stateFor(pos.idx), "", href);
+  else {
+    pos = pushed(pos);
+    window.history.pushState(stateFor(pos.idx), "", href);
+  }
   lastHref = href;
   emit();
 }
@@ -158,4 +205,27 @@ export function useRoute(): Route & {
   const route = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
   // navigate/setHash are module-level functions, so they are already stable.
   return { ...route, navigate, setHash };
+}
+
+const NAV_NONE = { back: false, forward: false };
+let navCache = NAV_NONE;
+
+function navSnapshot() {
+  const c = canGo(pos, navigation());
+  if (c.back !== navCache.back || c.forward !== navCache.forward) navCache = c;
+  return navCache;
+}
+
+/** Whether the header's Back / Forward can go anywhere. */
+export function useHistoryNav(): { back: boolean; forward: boolean } {
+  return useSyncExternalStore(subscribe, navSnapshot, () => NAV_NONE);
+}
+
+/** Back / Forward in the tab's history; leaving a file with unsaved edits asks first (onPopState). */
+export function goBack() {
+  window.history.back();
+}
+
+export function goForward() {
+  window.history.forward();
 }

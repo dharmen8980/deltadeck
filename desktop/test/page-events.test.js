@@ -1,7 +1,7 @@
 // Menu -> page scripts (page-events.ts): fixed events, details from a closed list. Run: npm test.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { findScript, pickFolderScript, FIND_EVENT } = require("../dist/page-events");
+const { commandScript, findScript, pickFolderScript, COMMAND_EVENT, FIND_EVENT } = require("../dist/page-events");
 
 function run(script) {
   const seen = [];
@@ -34,4 +34,17 @@ test("open folder dispatches its plain event", () => {
   const [e] = run(pickFolderScript());
   assert.equal(e.type, "deltadeck:pick-folder");
   assert.equal(e.detail, undefined);
+});
+
+test("edit / go menu items dispatch deltadeck:command with their command", () => {
+  for (const command of ["edit", "done", "back", "forward"]) {
+    const [e] = run(commandScript(command));
+    assert.equal(e.type, COMMAND_EVENT);
+    assert.equal(e.detail, command);
+  }
+  assert.equal(COMMAND_EVENT, "deltadeck:command");
+});
+
+test("any other command is refused, never put into the script", () => {
+  for (const bad of ["", "open", "back'); alert(1); ('", null, undefined, 1]) assert.throws(() => commandScript(bad));
 });

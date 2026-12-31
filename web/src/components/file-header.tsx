@@ -4,6 +4,8 @@ import { Fragment } from "react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
   CopyIcon,
   CopyPlusIcon,
   DownloadIcon,
@@ -57,6 +59,9 @@ import { formatBytes, formatRelative, formatTime } from "@/lib/format";
 import { GIT_STATUS_WORDS } from "@/lib/git";
 import { dirname, viewerHref } from "@/lib/paths";
 import { useEditOps } from "@/components/edit/edit-context";
+import { goBack, goForward, useHistoryNav } from "@/hooks/use-route";
+import { shortcutLabel } from "@/lib/app-keys";
+import { isMacPlatform } from "@/lib/find/keys";
 import { PdfMenu } from "@/components/pdf-menu";
 import type { EventsStatus } from "@/hooks/use-events";
 import { BasketMenu } from "@/components/review/basket-menu";
@@ -64,9 +69,12 @@ import { copyText } from "@/lib/clipboard";
 import { setReadingWidth, useReadingWidth } from "@/lib/layout-prefs";
 import { READING_LABELS, READING_WIDTHS, parseReadingWidth } from "@/lib/panel-size";
 import { cn } from "@/lib/utils";
+import { CODE_THEMES, CODE_THEME_LABELS, parseCodeTheme } from "@/lib/code-theme";
+import { codeThemePref, useCodeTheme } from "@/lib/code-theme-pref";
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const codeTheme = useCodeTheme();
   return (
     <DropdownMenu>
       <Tooltip>
@@ -81,6 +89,7 @@ function ThemeToggle() {
         <TooltipContent>Theme</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Appearance</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={theme ?? "system"} onValueChange={setTheme}>
           <DropdownMenuRadioItem value="light">
             <SunIcon /> Light
@@ -91,6 +100,15 @@ function ThemeToggle() {
           <DropdownMenuRadioItem value="system">
             <MonitorIcon /> System
           </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Code theme</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={codeTheme} onValueChange={(v) => codeThemePref.set(parseCodeTheme(v))}>
+          {CODE_THEMES.map((c) => (
+            <DropdownMenuRadioItem key={c} value={c}>
+              {CODE_THEME_LABELS[c]}
+            </DropdownMenuRadioItem>
+          ))}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -124,6 +142,23 @@ export interface FileHeaderProps {
     canBlame: boolean;
     onMode: (m: GitViewMode | null) => void;
   };
+  /** served by the desktop app (its shortcuts for Back / Forward) */
+  desktop?: boolean;
+}
+
+/** Back / Forward through the files and places visited in this tab, like a browser's. */
+function HistoryButtons({ mac, desktop }: { mac: boolean; desktop: boolean }) {
+  const can = useHistoryNav();
+  return (
+    <div className="flex shrink-0 items-center">
+      <TooltipButton label="Back" keys={shortcutLabel("back", mac, desktop)} disabled={!can.back} onClick={goBack}>
+        <ArrowLeftIcon />
+      </TooltipButton>
+      <TooltipButton label="Forward" keys={shortcutLabel("forward", mac, desktop)} disabled={!can.forward} onClick={goForward}>
+        <ArrowRightIcon />
+      </TooltipButton>
+    </div>
+  );
 }
 
 /** Max width of the markdown / Word document column (saved, shared by all documents). */
@@ -271,7 +306,10 @@ export function FileHeader({
   onEdit,
   onDone,
   git,
+  desktop = false,
 }: FileHeaderProps) {
+  // the header only renders once the config has loaded, in the browser
+  const mac = isMacPlatform();
   const parts = path ? path.split("/") : [];
   const crumbs = parts.map((name, i) => ({ name, path: parts.slice(0, i + 1).join("/") }));
   const last = crumbs.length - 1;
@@ -291,6 +329,7 @@ export function FileHeader({
     <header className="no-print sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur">
       <SidebarTrigger />
       <Separator orientation="vertical" className="mr-1 h-5!" />
+      <HistoryButtons mac={mac} desktop={desktop} />
       <div className="flex min-w-0 flex-1 flex-col justify-center">
         <Breadcrumb className="min-w-0">
           <BreadcrumbList className="flex-nowrap overflow-hidden text-sm">
@@ -364,13 +403,27 @@ export function FileHeader({
           </Badge>
         ) : null}
         {editing ? (
-          <Button size="sm" variant="outline" className="mr-1" onClick={onDone}>
-            Done
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" variant="outline" className="mr-1" onClick={onDone}>
+                Done
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Done editing <span className="opacity-60">{shortcutLabel("done", mac, desktop)}</span>
+            </TooltipContent>
+          </Tooltip>
         ) : onEdit ? (
-          <Button size="sm" variant="outline" className="mr-1" onClick={onEdit}>
-            <PencilIcon /> Edit
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" variant="outline" className="mr-1" onClick={onEdit}>
+                <PencilIcon /> Edit
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Edit <span className="opacity-60">{shortcutLabel("edit", mac, desktop)}</span>
+            </TooltipContent>
+          </Tooltip>
         ) : null}
         <Tooltip>
           <TooltipTrigger asChild>
