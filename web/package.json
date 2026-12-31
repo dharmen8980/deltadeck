@@ -40,7 +40,7 @@
     "mdast-util-gfm": "^3.1.0",
     "mermaid": "^12.2.0",
     "micromark-extension-gfm": "^3.0.0",
-    "next": "16.4.2",
+    "next": "16.5.3",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.8.1",
     "react": "19.3.0",
@@ -63,7 +63,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
