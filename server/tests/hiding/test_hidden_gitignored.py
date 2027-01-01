@@ -5,8 +5,9 @@ watcher."""
 import asyncio
 
 import pytest
-from deltadeck.config import Settings, canonical_path
+from deltadeck.config import Settings
 from deltadeck.fs.guard import PathGuard
+from deltadeck.fs.pathnames import canonical_path
 from deltadeck.git.link import GitLink
 from deltadeck.git.process import GitError
 from deltadeck.git.repo import GitRepo

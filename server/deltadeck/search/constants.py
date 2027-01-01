@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from ..config import DEFAULT_SEARCH_MAX_FILES, DEFAULT_SEARCH_MAX_TOTAL_MB
+from ..config.defaults import DEFAULT_SEARCH_MAX_FILES, DEFAULT_SEARCH_MAX_TOTAL_MB
 from ..core.units import MB
 
 INDEXED_KINDS = {"markdown", "mermaid", "code", "json", "csv", "text", "docx"}

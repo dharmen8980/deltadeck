@@ -184,22 +184,22 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-SRV-17 | Text save max | 2 MB | config.py (EDIT_MAX_BYTES, Settings.edit_max_bytes); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | api/test_edit_disabled_and_auth.py::test_body_size_limit |
-| NFR-LIMIT-SRV-18 | Upload per file (`--upload-max-mb`) | 25 MB | config.py (DEFAULT_UPLOAD_MAX_MB, Settings.upload_max_bytes); edit/routes.py (POST /api/edit/upload) | edit/test_edit_ops.py::test_upload |
+| NFR-LIMIT-SRV-17 | Text save max | 2 MB | config/defaults.py (EDIT_MAX_BYTES); config/settings.py (Settings.edit_max_bytes); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | api/test_edit_disabled_and_auth.py::test_body_size_limit |
+| NFR-LIMIT-SRV-18 | Upload per file (`--upload-max-mb`) | 25 MB | config/defaults.py (DEFAULT_UPLOAD_MAX_MB); config/settings.py (Settings.upload_max_bytes); edit/routes.py (POST /api/edit/upload) | edit/test_edit_ops.py::test_upload |
 | NFR-LIMIT-SRV-19 | Files / fields per upload | 20 / 20 | api/constants.py (MAX_UPLOAD_FILES, MAX_UPLOAD_FIELDS); edit/routes.py (POST /api/edit/upload) | UNTESTED |
 | NFR-LIMIT-SRV-20 | Upload body cap | upload max × 20 + 1 MB | api/limits.py (UPLOAD_HEADROOM, upload_budget); app.py (create_app) | UNTESTED |
-| NFR-LIMIT-SRV-21 | Upload extensions | png jpg jpeg gif webp svg pdf md mmd txt csv json yaml yml py sh log | config.py (DEFAULT_UPLOAD_EXT) | edit/test_edit_ops.py::test_upload; edit/test_edit_safety.py::test_upload_name_rules |
+| NFR-LIMIT-SRV-21 | Upload extensions | png jpg jpeg gif webp svg pdf md mmd txt csv json yaml yml py sh log | config/defaults.py (DEFAULT_UPLOAD_EXT) | edit/test_edit_ops.py::test_upload; edit/test_edit_safety.py::test_upload_name_rules |
 | NFR-LIMIT-SRV-22 | Name length | 255 UTF-8 bytes (upload extension ≤32) | edit/guard.py (WriteGuard.check_name); edit/names.py (sanitize_upload_name); edit/constants.py (MAX_NAME_BYTES, MAX_UPLOAD_EXT_BYTES) | edit/test_edit_safety.py::test_traversal_and_bad_names |
 | NFR-LIMIT-SRV-23 | Clash suffix ` (n)` | up to 999 | edit/constants.py (MAX_SUFFIX); edit/upload.py (UploadOps.upload) | UNTESTED |
 | NFR-LIMIT-SRV-24 | History text per version | 2 MB | edit/constants.py (HISTORY_TEXT_MAX); edit/recovery_ops.py (RecoveryOps.history_content) | UNTESTED |
-| NFR-LIMIT-SRV-25 | History versions per file (`--history-keep`) | 50 (min 1) | config.py (DEFAULT_HISTORY_KEEP, Settings.__post_init__) | edit/test_edit_ops.py::test_save_atomic_conflict_history |
+| NFR-LIMIT-SRV-25 | History versions per file (`--history-keep`) | 50 (min 1) | config/defaults.py (DEFAULT_HISTORY_KEEP); config/settings.py (Settings.__post_init__) | edit/test_edit_ops.py::test_save_atomic_conflict_history |
 | NFR-LIMIT-SRV-26 | View-only kinds with editing on | docx | edit/constants.py (VIEW_ONLY_EXT); edit/ops.py (FileOps.save) | documents/test_docx_cache.py::test_docx_not_editable |
 
 ### Control APIs
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-SRV-28 | Recent folders | 10 | config.py (RECENT_MAX) | roots/test_picker.py::test_pick_switch_forget |
+| NFR-LIMIT-SRV-28 | Recent folders | 10 | config/defaults.py (RECENT_MAX) | roots/test_picker.py::test_pick_switch_forget |
 | NFR-LIMIT-SRV-29 | `/api/roots`, `/api/hiding` JSON body | 64 KB | roots.py (ROOTS_JSON_MAX); api/gates.py (RootGate.__call__) | UNTESTED |
 | NFR-LIMIT-SRV-30 | `/api/seen` JSON body | 2M × 6 + 4 MB | seen/models.py (SEEN_JSON_MAX); api/limits.py (JSON_ESCAPE_FACTOR, SEEN_JSON_HEADROOM, json_budget) | seen/test_routes.py::test_body_limit |
 | NFR-LIMIT-SRV-33 | Client id length (seen, hiding) | 64 | api/limits.py (CLIENT_ID_MAX); api/models.py (ClientBody) | UNTESTED |
@@ -209,9 +209,9 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-SRCH-01 | Largest file indexed (`--search-max-mb`) | 2 MB | config.py (DEFAULT_SEARCH_MAX_MB) | search/test_selection.py::test_caps_and_status |
-| NFR-LIMIT-SRCH-02 | Files indexed | 100,000 | config.py (DEFAULT_SEARCH_MAX_FILES) | search/test_selection.py::test_changes_under_a_cap_avoid_a_full_replan |
-| NFR-LIMIT-SRCH-03 | Total indexed size | 2048 MB | config.py (DEFAULT_SEARCH_MAX_TOTAL_MB) | search/test_selection.py::test_room_under_a_byte_cap_is_used_without_a_replan |
+| NFR-LIMIT-SRCH-01 | Largest file indexed (`--search-max-mb`) | 2 MB | config/defaults.py (DEFAULT_SEARCH_MAX_MB) | search/test_selection.py::test_caps_and_status |
+| NFR-LIMIT-SRCH-02 | Files indexed | 100,000 | config/defaults.py (DEFAULT_SEARCH_MAX_FILES) | search/test_selection.py::test_changes_under_a_cap_avoid_a_full_replan |
+| NFR-LIMIT-SRCH-03 | Total indexed size | 2048 MB | config/defaults.py (DEFAULT_SEARCH_MAX_TOTAL_MB) | search/test_selection.py::test_room_under_a_byte_cap_is_used_without_a_replan |
 | NFR-LIMIT-SRCH-04 | Results: files / names / lines per file / chars per line | 50 / 20 / 5 / 300 | search/constants.py (MAX_FILES … LINE_CHARS) | api/test_security_and_api.py::test_search_features (partial) |
 | NFR-LIMIT-SRCH-05 | Completion results / rows scanned | 50 / 20,000 | search/constants.py (MAX_COMPLETE, COMPLETE_SCAN) | search/test_complete.py::test_complete_scan_cap |
 | NFR-LIMIT-SRCH-06 | Names per file / name length / word length | 500 / 64 / 40 | fs/names.py (MAX_PER_FILE, NAME_MAX, WORD_MAX) | search/test_complete.py::test_extract_caps_per_file |
@@ -305,7 +305,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-PROC-01 | Desktop server graceful / hard exit on stdin EOF | 2 s / 3 s | desktop/server.py (HARD_EXIT_S, GRACEFUL_S) | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof |
 | NFR-LIMIT-PROC-02 | Electron: wait for READY / stop grace / SIGTERM grace | 30 s / 5 s / 2 s | desktop/src/constants/server.ts READY_TIMEOUT_MS, STOP_GRACE_MS, TERM_GRACE_MS | E2E smoke only |
 | NFR-LIMIT-PROC-03 | Desktop server log rotation | 5 MB | desktop/src/constants/server.ts SERVER_LOG_MAX_BYTES | UNTESTED |
-| NFR-LIMIT-PROC-04 | Default port | 8765 | config.py (DEFAULT_PORT) | UNTESTED |
+| NFR-LIMIT-PROC-04 | Default port | 8765 | config/defaults.py (DEFAULT_PORT) | UNTESTED |
 | NFR-LIMIT-PROC-05 | uvicorn graceful shutdown (CLI) | 3 s | cli.py (main) | UNTESTED |
 
 ### Web client
@@ -352,9 +352,9 @@ No shared source and no test that the copies agree. Change both sides together.
 |---|---|---|---|---|
 | NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers/text.py (CONTENT_MAX); web/src/lib/changes/change-rules.ts (CONTENT_MAX) | changes/change-rules.test.ts (client copy only) |
 | NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | changes/change-rules.test.ts (client copy only) |
-| NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config.py (EDIT_MAX_BYTES); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | UNTESTED |
+| NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config/defaults.py (EDIT_MAX_BYTES); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | UNTESTED |
-| NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
+| NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config/defaults.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
 | NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/components/print-document.tsx (PAPER) | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf/job.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding/limits.py (MAX_ADD); web/src/components/hidden-files-dialog.tsx (ADD_BATCH) | UNTESTED |
@@ -371,20 +371,20 @@ not weaken.
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-SEC-01 | Loopback bind only, no host option | 127.0.0.1 | config.py (HOST); cli.py (main, _run_desktop) | api/test_security_and_api.py::test_headers_hosts_methods |
+| NFR-SEC-01 | Loopback bind only, no host option | 127.0.0.1 | config/defaults.py (HOST); cli.py (main, _run_desktop) | api/test_security_and_api.py::test_headers_hosts_methods |
 | NFR-SEC-02 | Loopback Host and forwarded hosts only | 127.0.0.1, localhost | api/constants.py (ALLOWED_HOSTS); api/security.py (forwarded_hosts_ok); app.py (create_app) | api/test_security_and_api.py::test_headers_hosts_methods; fs/test_path_edge_cases.py::test_forwarded_host_checked |
 | NFR-SEC-03 | GET/HEAD only outside the four gated prefixes | 405 otherwise | api/constants.py (READ_METHODS); api/security.py (SecurityMiddleware) | api/test_security_and_api.py::test_headers_hosts_methods; git/test_status.py::test_cross_site_and_methods |
 | NFR-SEC-04 | CSP, no-referrer, nosniff on every response | api/constants.py (CSP, SECURITY_HEADERS) | api/security.py (SecurityMiddleware.__call__) | api/test_security_and_api.py::test_headers_hosts_methods, ::test_static_ui_mounted_after_api |
 | NFR-SEC-05 | SVG sandboxed, PDF locked-down CSP | api/constants.py (SVG_CSP, PDF_CSP) | api/file_routes.py (GET /api/raw) | api/test_security_and_api.py::test_kinds_and_raw |
 | NFR-SEC-06 | Edit token 32 random bytes per root app, constant-time compare; root token per launch | | edit/editor.py (Editor.__init__); api/gates.py (TokenGate.caller_refusal, EditGate._refusal, RootGate) | api/test_edit_disabled_and_auth.py::test_auth; roots/test_gate.py::test_gate |
 | NFR-SEC-07 | Same-site check for tokens, reveal, pdf, git, hiding | Sec-Fetch-Site + Origin | api/security.py (same_site_request); api/deps.py (require_same_site) | documents/test_pdf.py::test_pdf_refuses_cross_site_requests; documents/test_docx_cache.py::test_pdf_export_accepts_docx_only_same_site |
-| NFR-SEC-08 | Editing default: on from the CLI, off in `Settings` unless set (tests and embedders start read-only) | `allow_edit: bool = False` | config.py (Settings.allow_edit, build_parser) | api/test_edit_disabled_and_auth.py::test_disabled_by_default, ::test_cli_edit_default_and_read_only |
-| NFR-SEC-09 | Deny list and template exemptions | `.env`, `.env.*`, `*.pem`, `*.key`; not `.env*.example/.sample/.template` | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT) | api/test_deny.py::test_denied_refused_everywhere, ::test_custom_deny_and_no_default |
-| NFR-SEC-10 | Denied files only with `reveal=1`; `--no-reveal` turns it off | | config.py (Settings.allow_reveal) | hiding/test_tree_listing.py::test_items_no_deny_with_no_reveal; edit/test_env_edit.py::test_env_edit_needs_reveal_and_editing |
+| NFR-SEC-08 | Editing default: on from the CLI, off in `Settings` unless set (tests and embedders start read-only) | `allow_edit: bool = False` | config/settings.py (Settings.allow_edit); config/cli_args.py (build_parser) | api/test_edit_disabled_and_auth.py::test_disabled_by_default, ::test_cli_edit_default_and_read_only |
+| NFR-SEC-09 | Deny list and template exemptions | `.env`, `.env.*`, `*.pem`, `*.key`; not `.env*.example/.sample/.template` | config/defaults.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT) | api/test_deny.py::test_denied_refused_everywhere, ::test_custom_deny_and_no_default |
+| NFR-SEC-10 | Denied files only with `reveal=1`; `--no-reveal` turns it off | | config/settings.py (Settings.allow_reveal) | hiding/test_tree_listing.py::test_items_no_deny_with_no_reveal; edit/test_env_edit.py::test_env_edit_needs_reveal_and_editing |
 | NFR-SEC-11 | Always-hidden names | `.git`, `.deltadeck-tmp-*`, `.ldv-tmp-*` | fs/verdict.py (ALWAYS_HIDDEN) | api/test_security_and_api.py::test_ignore_list; hiding/test_tree_listing.py::test_count_skips_git_dir |
 | NFR-SEC-12 | No symlink escapes; swap races refused | O_NOFOLLOW, dir fds | fs/fsops.py (O_DIR, O_NOFOLLOW) | edit/test_edit_safety.py::test_symlinks_refused; edit/test_edit_integrity.py::test_symlink_swap_race_never_writes_outside; fs/test_paths.py::test_outside_symlinks_absent_from_tree_and_search |
 | NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit/constants.py (DISGUISE, UNSAFE_UPLOAD) | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
-| NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py (Settings.data_dir_overlaps_root … Settings.validate); edit/editor.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
+| NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config/settings.py (Settings.data_dir_overlaps_root … Settings.validate); edit/editor.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
 | NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen/db.py (SeenDB._conn); search/storage.py try_lock; search/db.py (IndexDb._open_data); search/schema.py prepare_file; edit/recovery/history.py (History.__init__, History.save); desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py (create_app); pdf/chrome.py (CHROME_ARGS); pdf/guards.py (make_route_guard) | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git/constants.py (GIT_MIN_VERSION, SAFE_CONFIG, FILTER_KEY … EMPTY_TREE); git/exe.py (base_env) | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
@@ -404,8 +404,8 @@ not weaken.
 | NFR-REL-02 | No lost updates | `base_sha256` mismatch / exists / gone → 409 with current state | edit/ops.py (FileOps.save); edit/models.py (SaveBody.base_sha256) | edit/test_edit_ops.py::test_save_atomic_conflict_history |
 | NFR-REL-03 | Exclusive renames re-checked under race | renamex / renameat2 | fs/fsops.py (_RENAME_EXCL_DARWIN, _RENAME_NOREPLACE_LINUX); edit/ops.py (FileOps.move) | edit/test_edit_ops.py::test_case_only_rename, ::test_history_follows_move |
 | NFR-REL-04 | Recoverable deletes and overwrites | history (50/file), trash, audit; cross-device copy + fsync + remove | fs/fsops.py (move_any, tree_stats) | edit/test_edit_ops.py::test_delete_restore_purge; edit/test_edit_integrity.py::test_recovery_store_is_per_root |
-| NFR-REL-05 | State and settings JSON atomic | | core/atomic.py write_json_atomic; config.py save_state; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
-| NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py (_state_path, load_state, save_state); core/atomic.py read_json_dict; hiding/prefs.py (hiding_disabled_reason … save_prefs); desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
+| NFR-REL-05 | State and settings JSON atomic | | core/atomic.py write_json_atomic; config/state.py save_state; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
+| NFR-REL-06 | Malformed state and prefs fall back to defaults | | config/state.py (_state_path, load_state, save_state); core/atomic.py read_json_dict; hiding/prefs.py (hiding_disabled_reason … save_prefs); desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
 | NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | watch/watcher.py (watch_loop); watch/reconciler.py (Reconciler); tree/backstop.py (TreeBackstop) | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search/constants.py (RETRY_INTERVAL, TEMP_PREFIX); search/db.py (IndexDb._begin … IndexDb._write_failed); search/maintenance.py (IndexMaintenance._read) | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
 | NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx (Shell: useWindowEvent beforeunload); desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
@@ -446,8 +446,8 @@ not weaken.
 | NFR-COMPAT-09 | macOS app | dmg per arch (arm64, x64), min macOS 12, ad-hoc signed, no hardened runtime | desktop/electron-builder.yml (mac, dmg); desktop/scripts/after-pack.js | CI desktop-release + E2E-pkg |
 | NFR-COMPAT-10 | Linux app | AppImage + deb built on ubuntu-22.04, fixed deb deps; installer x86_64 only | desktop/electron-builder.yml (linux, deb); install.sh | CI desktop-release + E2E-pkg (xvfb) |
 | NFR-COMPAT-11 | Packaging layout | asar; PyInstaller onedir server and web/out in extraResources; npmRebuild off; no auto-update | desktop/electron-builder.yml (appId … artifactName) | CI desktop-release |
-| NFR-COMPAT-12 | Data dir location | `.data` in a checkout, per-user when installed; desktop `<userData>/data` | config.py (_PKG_DIR … DEFAULT_DATA_DIR); desktop/src/storage/paths.ts dataDir | packaging/test_packaging.py::test_data_dir_in_checkout_is_dot_data, ::test_data_dir_when_installed_is_per_user |
-| NFR-COMPAT-13 | Env prefix | `DELTADECK_`, legacy `DOCS_VIEWER_` still read | config.py (ENV_PREFIX, LEGACY_ENV_PREFIX, env_var) | api/test_deny.py::test_former_env_prefix_still_read |
+| NFR-COMPAT-12 | Data dir location | `.data` in a checkout, per-user when installed; desktop `<userData>/data` | config/locations.py (PKG_DIR … DEFAULT_DATA_DIR); desktop/src/storage/paths.ts dataDir | packaging/test_packaging.py::test_data_dir_in_checkout_is_dot_data, ::test_data_dir_when_installed_is_per_user |
+| NFR-COMPAT-13 | Env prefix | `DELTADECK_`, legacy `DOCS_VIEWER_` still read | config/env.py (ENV_PREFIX, LEGACY_ENV_PREFIX, env_var) | api/test_deny.py::test_former_env_prefix_still_read |
 | NFR-COMPAT-14 | Legacy desktop profile | `Local Docs Viewer` profile migrated | desktop/src/storage/user-data.ts | desktop/test/storage/user-data.test.js::FR-DESK-LIFE-04 |
 | NFR-COMPAT-15 | Version in three places agrees | pyproject.toml, `__init__.py`, desktop/package.json (0.2.9) | see FR-DIST-CI-05 | CI pypi-release tag check |
 

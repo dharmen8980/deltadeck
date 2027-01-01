@@ -7,9 +7,9 @@ import sqlite3
 import tempfile
 
 import pytest
-from deltadeck.config import Settings, canonical_path
+from deltadeck.config import Settings
 from deltadeck.fs.guard import PathGuard
-from deltadeck.fs.pathnames import root_key
+from deltadeck.fs.pathnames import canonical_path, root_key
 from deltadeck.search import SearchIndex, index_file, prune_indexes, storage
 from deltadeck.tree import Store
 from helpers.fs import write

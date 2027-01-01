@@ -11,7 +11,7 @@ from urllib.parse import quote
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from ..config import Settings
+from ..config.settings import Settings
 from ..core.hashing import sha256_hex
 from ..core.units import MB
 from ..docx import limits as docx_limits

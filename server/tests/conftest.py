@@ -16,7 +16,8 @@ def _search_index_in_tmp(tmp_path, monkeypatch):
     """Apps made with the default data dir (the repo's .data, which a real viewer may be using)
     keep their search index under tmp_path instead."""
     from deltadeck import app as app_mod
-    from deltadeck.config import DEFAULT_DATA_DIR, canonical_path
+    from deltadeck.config import DEFAULT_DATA_DIR
+    from deltadeck.fs.pathnames import canonical_path
 
     real = app_mod.search_index_dir
     default = canonical_path(DEFAULT_DATA_DIR)

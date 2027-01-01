@@ -54,3 +54,14 @@ def test_ui_dir_flag(tmp_path):
     assert s.ui_dir == str(ui)
     s = settings_from_args(["--root", str(tmp_path), "--data-dir", str(tmp_path / "d")], env={})
     assert s.ui_dir == DEFAULT_UI_DIR
+
+
+def test_locations_anchor_on_the_package_root():
+    """config/ is a package: the paths still start at deltadeck/ itself, not at the module's folder."""
+    import deltadeck
+    from deltadeck.config import DEFAULT_DATA_DIR, DEFAULT_UI_DIR, locations
+
+    pkg = Path(deltadeck.__file__).resolve().parent
+    assert locations.PKG_DIR == pkg and locations.REPO_DIR == pkg.parents[1]
+    assert DEFAULT_UI_DIR == find_ui_dir(pkg, pkg.parents[1])
+    assert DEFAULT_DATA_DIR == default_data_dir(pkg.parents[1])

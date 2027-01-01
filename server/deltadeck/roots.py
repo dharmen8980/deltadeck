@@ -29,7 +29,9 @@ from .api.responses import no_store_json
 from .api.routing import read_route
 from .api.security import SecurityMiddleware, loopback_origins, same_site_request
 from .app import config_payload, create_app, mount_ui
-from .config import RECENT_MAX, ConfigError, Settings, load_state, save_state
+from .config.defaults import RECENT_MAX
+from .config.settings import ConfigError, Settings
+from .config.state import load_state, save_state
 from .core.errors import HttpError
 from .core.layout import SEARCH_DIR
 from .core.units import KB

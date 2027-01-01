@@ -24,7 +24,7 @@ from .api.paths import API_COMPLETE, API_CONFIG, API_HIDDEN, API_REST, API_SEARC
 from .api.responses import detail, register_error_handler
 from .api.routing import read_route
 from .api.security import SecurityMiddleware, loopback_origins, same_site_request
-from .config import Settings
+from .config.settings import Settings
 from .core.layout import SEARCH_DIR
 from .edit import Editor
 from .edit.routes import register_edit_routes

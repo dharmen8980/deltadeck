@@ -9,7 +9,7 @@ export function utf8Length(s: string): number {
 
 // ---------- name validation (mirrors the server; the server stays authoritative) ----------
 
-// server/deltadeck/config.py DEFAULT_DENY, DEFAULT_DENY_EXCEPT and DEFAULT_IGNORE: only fallbacks when
+// server/deltadeck/config/defaults.py DEFAULT_DENY, DEFAULT_DENY_EXCEPT and DEFAULT_IGNORE: only fallbacks when
 // /api/config has no patterns. The server's path-aware check decides (a tracked file inside
 // node_modules is visible and editable).
 const DEFAULT_DENY = [".env", ".env.*", "*.pem", "*.key"];

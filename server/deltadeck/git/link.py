@@ -10,7 +10,7 @@ import threading
 import time
 from http import HTTPStatus
 
-from ..config import Settings
+from ..config.settings import Settings
 from ..fs.guard import PathGuard
 from ..fs.pathnames import canonical_path
 from .constants import (

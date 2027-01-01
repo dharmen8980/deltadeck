@@ -32,7 +32,7 @@ def post(c, path, body=None, token=True, **headers):
 
 
 def canon(p):
-    from deltadeck.config import canonical_path
+    from deltadeck.fs.pathnames import canonical_path
     return canonical_path(str(p))
 
 

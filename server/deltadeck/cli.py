@@ -8,7 +8,8 @@ import sys
 
 import uvicorn
 
-from .config import HOST, settings_from_args
+from .config.cli_args import settings_from_args
+from .config.defaults import HOST
 from .roots import RootSwitcher
 
 
