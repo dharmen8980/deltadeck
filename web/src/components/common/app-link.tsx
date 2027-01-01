@@ -19,8 +19,8 @@ export function AppLink({
 }: Omit<ComponentProps<"a">, "href"> & { path: string; hash?: string; onOpen: () => void }) {
   return (
     <a
-      {...props}
       href={viewerHref(path, hash)}
+      {...props}
       onClick={(e) => {
         if (isPlainClick(e)) {
           e.preventDefault();
