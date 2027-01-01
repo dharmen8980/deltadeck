@@ -9,6 +9,8 @@ type Entry = { state: unknown; url: string };
 const entries: Entry[] = [{ state: null, url: "/" }];
 let at = 0;
 const popListeners = new Set<() => void>();
+/** history.go calls whose popstate has not fired yet (a popstate listener may queue more). */
+let pendingMoves = 0;
 
 const location = { pathname: "/", search: "", hash: "" };
 function setLocation(url: string) {
@@ -33,10 +35,12 @@ const history = {
   },
   /** Like the browser: moves later, then fires popstate. */
   go(delta: number) {
+    pendingMoves++;
     setTimeout(() => {
       at = Math.max(0, Math.min(entries.length - 1, at + delta));
       setLocation(entries[at].url);
       for (const l of popListeners) l();
+      pendingMoves--;
     }, 0);
   },
   back() {
@@ -58,7 +62,15 @@ Object.assign(globalThis, {
 
 const { goBack, goForward, navigate, setNavigationGuard, subscribeRoute } = await import("../src/hooks/use-route.ts");
 
-const settle = () => new Promise((r) => setTimeout(r, 5));
+/**
+ * Waits until every queued history move has fired its popstate, including moves the guard
+ * queues from inside a popstate (the undo, then `proceed`). A fixed delay raced these chained
+ * timers when the machine was busy, so the test counts them instead.
+ */
+async function settle() {
+  do await new Promise((r) => setTimeout(r, 0));
+  while (pendingMoves > 0);
+}
 const openPath = () => new URLSearchParams(location.search).get("p") ?? "";
 
 /** A guard that always asks, keeping the last `proceed`. */
