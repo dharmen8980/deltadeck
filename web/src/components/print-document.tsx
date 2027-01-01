@@ -8,7 +8,7 @@ import { basename } from "@/lib/files/paths";
 import type { TocHeading } from "@/components/toc";
 import { DocxMarkup, docxComponents } from "@/components/viewers/docx-viewer";
 import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown/markdown-components";
-import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
+import { MermaidDiagram } from "@/components/viewers/diagrams/mermaid-diagram";
 import { PDF_PARAM, ROUTE_PARAM } from "@/lib/constants/url-params";
 import { nextFrame, sleep } from "@/lib/util/scheduling";
 

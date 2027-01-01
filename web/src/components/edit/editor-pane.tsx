@@ -33,7 +33,7 @@ import { WithTooltip } from "@/components/common/with-tooltip";
 import { TooltipButton } from "@/components/common/tooltip-button";
 import { ViewerError } from "@/components/viewers/common";
 import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown/markdown-components";
-import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
+import { MermaidDiagram } from "@/components/viewers/diagrams/mermaid-diagram";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useRoute } from "@/hooks/use-route";
 import { errorMessage, hasStatus, HTTP, type FileInfo } from "@/lib/api";

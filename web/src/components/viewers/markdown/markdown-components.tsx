@@ -8,7 +8,7 @@ import type { ChangeMarks } from "@/lib/diff";
 import { isExternal, isWebLink, resolveLink } from "@/lib/files/paths";
 import { changeAttrs, codeLang, hastText, type HastLike } from "@/lib/markdown/hast";
 import { MARKDOWN_REMARK_PLUGINS, markdownRehypePlugins } from "@/lib/markdown/pipeline";
-import { MermaidDiagram } from "../mermaid-viewer";
+import { MermaidDiagram } from "../diagrams/mermaid-diagram";
 import { CodeBlock } from "./code-block";
 import { MdImage } from "./md-image";
 

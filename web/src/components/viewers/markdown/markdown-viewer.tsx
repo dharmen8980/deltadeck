@@ -12,7 +12,7 @@ import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { parseLineHash } from "@/lib/highlight/code-lines";
 import { blockMarks, normalizeText } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
-import { preloadMermaidFor } from "../mermaid-viewer";
+import { preloadMermaidFor } from "@/lib/diagrams/mermaid-render";
 import { stickyScroll } from "@/lib/layout/sticky-scroll";
 import { useAsync } from "@/hooks/use-async";
 import { ViewerError, ViewerLoading, type ViewerProps } from "../common";

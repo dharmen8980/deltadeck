@@ -44,7 +44,7 @@ import { DocxViewer } from "@/components/viewers/docx-viewer";
 import { ImageViewer } from "@/components/viewers/image-viewer";
 import { JsonViewer } from "@/components/viewers/json-viewer";
 import { MarkdownViewer } from "@/components/viewers/markdown/markdown-viewer";
-import { MermaidViewer } from "@/components/viewers/mermaid-viewer";
+import { MermaidViewer } from "@/components/viewers/diagrams/mermaid-viewer";
 import { PdfViewer } from "@/components/viewers/pdf-viewer";
 import { TextViewer } from "@/components/viewers/text/text-viewer";
 import { XlsxViewer } from "@/components/viewers/xlsx-viewer";
