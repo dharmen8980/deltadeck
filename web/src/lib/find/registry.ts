@@ -116,6 +116,5 @@ export function activeFindSource(): FindSource | null {
   return best?.src ?? null;
 }
 
-/** Desktop menu (desktop/src/main.ts) -> page: `detail` is "open", "next" or "prev". */
-export const FIND_EVENT = "deltadeck:find";
-export type FindAction = "open" | "next" | "prev";
+/** Desktop menu (desktop/src/shared/page-events.ts) -> page: `detail` is "open", "next" or "prev". */
+export { FIND_EVENT, type FindAction } from "../desktop/contract.ts";

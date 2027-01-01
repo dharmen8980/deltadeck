@@ -242,10 +242,10 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-LIMIT-PDF-01 | Page-ready / navigation timeouts | 45 s / 20 s | pdf.py:38-39 | desktop/test_pdf_via_bridge.py::test_pdf_error_mapping (indirect) |
 | NFR-LIMIT-PDF-02 | Headless Chrome idle close | 60 s | pdf.py:40 | documents/test_pdf.py::test_idle_closer_closes_at_the_idle_deadline |
-| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf.py:42-46; web/src/components/print-document.tsx:23-24; desktop/src/bridge.ts:13-14 | bridge.test.js::parsePdfRequest accepts the viewer's print page |
+| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf.py:42-46; web/src/components/print-document.tsx:23-24; desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
 | NFR-LIMIT-PDF-04 | Stale Chrome profile swept after | 600 s | pdf.py:74 | documents/test_pdf.py::test_sweep_stale_profiles |
-| NFR-LIMIT-PDF-05 | Bridge request / response | 1 MB / 512 MB | desktop.py:40-41; desktop/src/bridge.ts:12 | desktop/test_bridge_client.py::test_check_bridge; bridge.test.js::bridge refuses bad requests |
-| NFR-LIMIT-PDF-06 | Extra time for the bridge PDF round trip | 60 s Python; 30 s Electron (shorter on purpose) | desktop.py:42; desktop/src/pdf.ts:37 | pdf.test.js::within: settles, times out, never leaks |
+| NFR-LIMIT-PDF-05 | Bridge request / response | 1 MB / 512 MB | desktop.py:40-41; desktop/src/constants/bridge.ts BODY_MAX | desktop/test_bridge_client.py::test_check_bridge; bridge/http.test.js::bridge refuses bad requests |
+| NFR-LIMIT-PDF-06 | Extra time for the bridge PDF round trip | 60 s Python; 30 s Electron (shorter on purpose) | desktop.py:42; desktop/src/constants/pdf.ts PRINT_SLACK_MS | bridge/within.test.js::within: settles, times out, never leaks |
 
 ### Git
 
@@ -300,8 +300,8 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-LIMIT-PROC-01 | Desktop server graceful / hard exit on stdin EOF | 2 s / 3 s | desktop.py:38-39 | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof |
-| NFR-LIMIT-PROC-02 | Electron: wait for READY / stop grace / SIGTERM grace | 30 s / 5 s / 2 s | desktop/src/server-process.ts:12-14 | E2E smoke only |
-| NFR-LIMIT-PROC-03 | Desktop server log rotation | 5 MB | desktop/src/server-process.ts:15 | UNTESTED |
+| NFR-LIMIT-PROC-02 | Electron: wait for READY / stop grace / SIGTERM grace | 30 s / 5 s / 2 s | desktop/src/constants/server.ts READY_TIMEOUT_MS, STOP_GRACE_MS, TERM_GRACE_MS | E2E smoke only |
+| NFR-LIMIT-PROC-03 | Desktop server log rotation | 5 MB | desktop/src/constants/server.ts SERVER_LOG_MAX_BYTES | UNTESTED |
 | NFR-LIMIT-PROC-04 | Default port | 8765 | config.py:17 | UNTESTED |
 | NFR-LIMIT-PROC-05 | uvicorn graceful shutdown (CLI) | 3 s | cli.py:55-92 | UNTESTED |
 
@@ -353,12 +353,12 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers.py:33; web/src/lib/table-pager.ts:31 | UNTESTED |
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py:20-34; web/src/lib/name-rules.ts:14-16 | UNTESTED (agreement) |
 | NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf.py:45; web/src/components/print-document.tsx:24 | UNTESTED |
-| NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf.py:42-43; desktop/src/bridge.ts:13-14 | UNTESTED |
+| NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf.py:42-43; desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding.py:43; web/src/components/hidden-files-dialog.tsx:79 | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding_routes.py:20; web/src/lib/hiding-api.ts:19 | UNTESTED |
 | NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers.py:19; web/src/components/viewers/text-viewer.tsx:21 | UNTESTED |
 | NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git.py:61; web/src/components/git/blame-view.tsx:13 | UNTESTED |
-| NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/page-events.ts:5-13; web listeners (FR-DESK-NAV-02) | page-events.test.js (desktop side only) |
+| NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/shared/contract.ts = web/src/lib/desktop/contract.ts (byte-identical); web listeners (FR-DESK-NAV-02) | contract.test.js::FR-DESK-NAV-02; desktop-contract.test.ts::FR-DESK-NAV-02; shared/page-events.test.js |
 
 ## Security
 
@@ -382,14 +382,14 @@ not weaken.
 | NFR-SEC-12 | No symlink escapes; swap races refused | O_NOFOLLOW, dir fds | fsops.py:18-19 | edit/test_edit_safety.py::test_symlinks_refused; edit/test_edit_integrity.py::test_symlink_swap_race_never_writes_outside; fs/test_paths.py::test_outside_symlinks_absent_from_tree_and_search |
 | NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit.py:26-28 | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
 | NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py:218-246; edit.py:283 | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
-| NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | config.py:367-383; seen.py:108-110; search.py:287, 466, 511; recovery.py:167, 176; desktop/src/settings.ts:29; desktop/src/server-process.ts:65 | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
+| NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | config.py:367-383; seen.py:108-110; search.py:287, 466, 511; recovery.py:167, 176; desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py:275-280; pdf.py:48-71, 160 | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git.py:49-145 | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
 | NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx.py:76, 174-185; web/src/lib/docx-hast.ts:11-15 | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; docx-hast.test.ts |
 | NFR-SEC-19 | Markdown raw HTML sanitised; external images never fetched | rehype-sanitize default schema | web/src/components/viewers/markdown-viewer.tsx:130-176, 325-341 | UNTESTED |
-| NFR-SEC-20 | Electron renderer lockdown | sandbox, contextIsolation, no node, webSecurity, loopback DNS, no remote debugging, guarded navigation/popups/permissions | desktop/src/security.ts:36-133 | E2E-dev (webPreferences only) |
+| NFR-SEC-20 | Electron renderer lockdown | sandbox, contextIsolation, no node, webSecurity, loopback DNS, no remote debugging, guarded navigation/popups/permissions | desktop/src/security/hardening.ts | E2E-dev (webPreferences only) |
 | NFR-SEC-21 | Electron fuses | RunAsNode, NODE_OPTIONS, inspect off; asar integrity; asar only | desktop/scripts/after-pack.js:9-16 | UNTESTED |
-| NFR-SEC-22 | Desktop page events and bridge accept only known values | closed lists; bridge token 64 hex, no Origin | desktop/src/page-events.ts:9-13; desktop/src/bridge.ts | page-events.test.js; bridge.test.js::bridge refuses bad requests |
+| NFR-SEC-22 | Desktop page events and bridge accept only known values | closed lists; bridge token 64 hex, no Origin | desktop/src/shared/page-events.ts, shared/contract.ts; desktop/src/bridge/http.ts | shared/page-events.test.js; bridge/http.test.js::bridge refuses bad requests |
 | NFR-SEC-23 | Desktop server exits without bridge env; never imports Playwright | | desktop.py; cli.py:60-64 | desktop/test_ready_and_shutdown.py::test_desktop_without_bridge_env_exits, ::test_desktop_never_imports_playwright |
 | NFR-SEC-24 | Installer verifies sha256 before installing | SHA256SUMS.txt | install.sh:94-166 | UNTESTED |
 
@@ -401,17 +401,17 @@ not weaken.
 | NFR-REL-02 | No lost updates | `base_sha256` mismatch / exists / gone → 409 with current state | edit.py:411-439; edit_routes.py:147 | edit/test_edit_ops.py::test_save_atomic_conflict_history |
 | NFR-REL-03 | Exclusive renames re-checked under race | renamex / renameat2 | fsops.py:97-98; edit.py:485-511 | edit/test_edit_ops.py::test_case_only_rename, ::test_history_follows_move |
 | NFR-REL-04 | Recoverable deletes and overwrites | history (50/file), trash, audit; cross-device copy + fsync + remove | recovery.py:1-9, 102-147 | edit/test_edit_ops.py::test_delete_restore_purge; edit/test_edit_integrity.py::test_recovery_store_is_per_root |
-| NFR-REL-05 | State and settings JSON atomic | | config.py:373-383; desktop/src/settings.ts:29 | roots/test_switcher.py::test_state_file_malformed_and_mode |
-| NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py:347-387; hiding.py:195-305; desktop/src/settings.ts:15-34 | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
+| NFR-REL-05 | State and settings JSON atomic | | config.py:373-383; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
+| NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py:347-387; hiding.py:195-305; desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
 | NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; store.py:777-904 | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search.py:63, 337, 620-665 | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
-| NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx:444; desktop/src/unload-prompt.ts | desktop/test/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
-| NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop.py:276-301; desktop/src/server-process.ts:159-175 | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
+| NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx:444; desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
+| NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop.py:276-301; desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
 | NFR-REL-11 | Git timeouts are errors, not crashes | | git.py:235-295 | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx.py:40 | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
 | NFR-REL-13 | A stale upsert never drops a fresh row | | store.py | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
 | NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen.py:86-300 | seen/test_db.py::test_disk_full_keeps_the_record |
-| NFR-REL-15 | Hung PDF renderer cannot wedge export | crashed and destroyed before Python's deadline | desktop/src/pdf.ts:37-47, 144-149 | pdf.test.js::within…; E2E-dev (hung page) |
+| NFR-REL-15 | Hung PDF renderer cannot wedge export | crashed and destroyed before Python's deadline | desktop/src/bridge/within.ts; desktop/src/bridge/pdf-render.ts renderOne (finally) | bridge/within.test.js::within…; E2E-dev (hung page) |
 
 ## Accessibility
 
@@ -437,15 +437,15 @@ not weaken.
 | NFR-COMPAT-03 | Server dependencies | fastapi ≥0.115, uvicorn ≥0.30, sse-starlette ≥2.1, watchfiles ≥0.24, openpyxl ≥3.1, playwright ≥1.64.0, python-multipart ≥0.0.32, mammoth ≥1.8 | pyproject.toml:26-33 | CI |
 | NFR-COMPAT-04 | Node | ≥23.6 (CI 24) | web/package.json:6; workflows | CI |
 | NFR-COMPAT-05 | Next / React | 16.5.3 / 19.3.0, static export to web/out | web/package.json:43, 46 | packaging/test_packaging.py::test_ui_bundled_in_package_wins |
-| NFR-COMPAT-06 | Electron / electron-builder | ^45.1.0 / ^26.18.0 | desktop/package.json:28-29 | CI desktop-release |
+| NFR-COMPAT-06 | Electron / electron-builder | ^45.1.0 / ^26.18.0 | desktop/package.json:31-32 | CI desktop-release |
 | NFR-COMPAT-07 | git | ≥2.32; 2.40 adds GIT_ATTR_SOURCE; 2.45 adds GIT_NO_LAZY_FETCH (older git refuses partial clones) | git.py:49-51 | git/test_status.py, git/test_detect.py |
 | NFR-COMPAT-08 | SQLite | FTS5 required; contentless_delete from 3.43, else tombstone rebuilds | search.py:67 | search/test_index_live.py::test_tombstones_rebuilt_when_too_many; `--self-check` |
 | NFR-COMPAT-09 | macOS app | dmg per arch (arm64, x64), min macOS 12, ad-hoc signed, no hardened runtime | desktop/electron-builder.yml:25-38; desktop/scripts/after-pack.js | CI desktop-release + E2E-pkg |
 | NFR-COMPAT-10 | Linux app | AppImage + deb built on ubuntu-22.04, fixed deb deps; installer x86_64 only | desktop/electron-builder.yml:39-49; install.sh | CI desktop-release + E2E-pkg (xvfb) |
 | NFR-COMPAT-11 | Packaging layout | asar; PyInstaller onedir server and web/out in extraResources; npmRebuild off; no auto-update | desktop/electron-builder.yml:1-24 | CI desktop-release |
-| NFR-COMPAT-12 | Data dir location | `.data` in a checkout, per-user when installed; desktop `<userData>/data` | config.py:39-68; desktop/src/server-process.ts:21 | packaging/test_packaging.py::test_data_dir_in_checkout_is_dot_data, ::test_data_dir_when_installed_is_per_user |
+| NFR-COMPAT-12 | Data dir location | `.data` in a checkout, per-user when installed; desktop `<userData>/data` | config.py:39-68; desktop/src/storage/paths.ts dataDir | packaging/test_packaging.py::test_data_dir_in_checkout_is_dot_data, ::test_data_dir_when_installed_is_per_user |
 | NFR-COMPAT-13 | Env prefix | `DELTADECK_`, legacy `DOCS_VIEWER_` still read | config.py:332-339 | api/test_deny.py::test_former_env_prefix_still_read |
-| NFR-COMPAT-14 | Legacy desktop profile | `Local Docs Viewer` profile migrated | desktop/src/user-data.ts | desktop/test/user-data.test.js::FR-DESK-LIFE-04 |
+| NFR-COMPAT-14 | Legacy desktop profile | `Local Docs Viewer` profile migrated | desktop/src/storage/user-data.ts | desktop/test/storage/user-data.test.js::FR-DESK-LIFE-04 |
 | NFR-COMPAT-15 | Version in three places agrees | pyproject.toml, `__init__.py`, desktop/package.json (0.2.9) | see FR-DIST-CI-05 | CI pypi-release tag check |
 
 ## Baseline notes

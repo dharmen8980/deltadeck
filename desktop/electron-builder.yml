@@ -14,9 +14,9 @@ files:
   - "!**/*.map"
 extraResources:
   - from: build/server/deltadeck-server # scripts/build-server.sh (PyInstaller onedir)
-    to: server/deltadeck-server
+    to: server/deltadeck-server # src/constants/paths.ts SERVER_RESOURCE_DIR + SERVER_BINARY
   - from: ../web/out # `npm ci && npm run build` in web/
-    to: web/out
+    to: web/out # src/constants/paths.ts WEB_OUT_DIR
 afterPack: scripts/after-pack.js
 npmRebuild: false
 publish: null
