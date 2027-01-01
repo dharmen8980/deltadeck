@@ -18,7 +18,9 @@ import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
 import { cachedHighlight, highlight, langForFence } from "@/lib/highlight";
 import { MARKDOWN_REMARK_PLUGINS, markdownImage, markdownRehypePlugins } from "@/lib/markdown/pipeline";
 import { stickyScroll } from "@/lib/layout/sticky-scroll";
-import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { useAsync } from "@/hooks/use-async";
+import { useCopied } from "@/hooks/use-copied";
+import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { MermaidDiagram, preloadMermaidFor } from "./mermaid-viewer";
 
 // ---------- helpers ----------
@@ -60,7 +62,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const shikiLang = langForFence(lang);
   const [html, setHtml] = useState<{ code: string; html: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopied();
   const codeTheme = useCodeTheme();
   const scheme = useColorScheme();
   const highlightable = Boolean(shikiLang) && code.length <= HIGHLIGHT_MAX_BYTES;
@@ -85,16 +87,6 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
     };
   }, [code, shikiLang, codeTheme, scheme]);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
-    } catch {
-      /* ignore */
-    }
-  };
-
   return (
     <div
       className={`code-block not-prose group relative my-4 overflow-hidden rounded-lg border bg-code${long ? " code-long" : ""}`}
@@ -108,7 +100,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
       ) : null}
       <button
         type="button"
-        onClick={copy}
+        onClick={() => copy(code)}
         className="no-print absolute right-2 top-1.5 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100"
         aria-label="Copy code"
       >

@@ -1,7 +1,8 @@
 import type { Element, Root, RootContent } from "hast";
 import type { ChangeMarks } from "./markdown-blocks.ts";
+import { pluralSuffix } from "../files/format.ts";
 
-const removedLabel = (count: number) => `${count} block${count === 1 ? "" : "s"} removed`;
+const removedLabel = (count: number) => `${count} block${pluralSuffix(count)} removed`;
 
 /** Its own element: a label hung on the next block would be clipped by hr/pre/table overflow. */
 function removedMarker(label: string, className: string, before: number | null): Element {

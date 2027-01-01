@@ -20,8 +20,10 @@ import { DOC_SKIP } from "@/lib/find/skip";
 import { docxTree } from "@/lib/markdown/docx-hast";
 import { rehypeChangeMarks } from "@/lib/diff/rehype-change-marks";
 import { stickyScroll } from "@/lib/layout/sticky-scroll";
-import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { useAsync } from "@/hooks/use-async";
+import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { ARTICLE_CLASS, markdownComponents, type MarkdownComponentOptions } from "./markdown-viewer";
+import { pluralSuffix } from "@/lib/files/format";
 
 /**
  * The markdown viewer's components, with images of a converted .docx: embedded ones arrive as
@@ -77,7 +79,7 @@ function Notes({ data, file }: { data: DocxResponse; file: ViewerProps["file"] }
   const notes = [
     data.truncated ? "Long document: only the beginning is shown." : null,
     data.images_dropped
-      ? `${data.images_dropped} image${data.images_dropped === 1 ? "" : "s"} not shown (linked, too large or not a web format).`
+      ? `${data.images_dropped} image${pluralSuffix(data.images_dropped)} not shown (linked, too large or not a web format).`
       : null,
     ...data.warnings,
   ].filter((n): n is string => Boolean(n));
@@ -89,7 +91,7 @@ function Notes({ data, file }: { data: DocxResponse; file: ViewerProps["file"] }
       {data.truncated ? <Badge variant="secondary">truncated</Badge> : null}
       {notes.length ? (
         <Badge variant="outline" title={notes.join("\n")}>
-          {notes.length} conversion note{notes.length === 1 ? "" : "s"}
+          {notes.length} conversion note{pluralSuffix(notes.length)}
         </Badge>
       ) : null}
       <Button asChild size="sm" variant="ghost" className="ml-auto h-7 text-xs">

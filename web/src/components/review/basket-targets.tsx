@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { CheckIcon, CopyIcon, PlusIcon } from "lucide-react";
 import { isTypingTarget } from "@/lib/keys/keys";
 import { toast } from "sonner";
-import { copyText } from "@/lib/util/clipboard";
+import { copyWithToast } from "@/lib/util/clipboard";
 import { REVIEW_FIRSTS as FIRSTS, REVIEW_TARGETS as TARGET } from "@/lib/diff/change-selectors";
 import { buildPrompt, type HunkTarget } from "@/lib/review";
 import { cn } from "@/lib/utils";
@@ -136,11 +136,7 @@ export function BasketTargets({
       const item = review.item(hunk);
       // The basket's copy carries its note.
       const held = basket.items.find((i) => i.id === item.id) ?? item;
-      if (!(await copyText(buildPrompt([held], basket.pathPrefix, true)))) {
-        toast.error("Could not copy to clipboard");
-        return;
-      }
-      toast.success("Copied this change for AI", { description: item.location });
+      await copyWithToast(buildPrompt([held], basket.pathPrefix, true), "Copied this change for AI", item.location);
     },
     [basket, review],
   );

@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorMessage, rawUrl } from "@/lib/api";
 import { loadXlsx, peekXlsx } from "@/lib/files/file-cache";
-import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { useAsync } from "@/hooks/use-async";
+import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { DataTable } from "./data-table";
 import { TablePager, tablePage, usePageFollowUp, usePageOffset } from "./table-pager";
 

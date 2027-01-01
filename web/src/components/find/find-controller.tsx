@@ -5,6 +5,8 @@
 // While editing, the keys are left to CodeMirror's own search panel.
 
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useHotkey } from "@/hooks/use-hotkey";
+import { useWindowEvent } from "@/hooks/use-window-event";
 import { findKeyAction, menuEchoFilter, seedFromSearch, seedFromSelection } from "@/lib/find/keys";
 import { isMacPlatform } from "@/lib/keys/keys";
 import { FIND_EVENT, type FindAction } from "@/lib/find/registry";
@@ -94,38 +96,41 @@ export function FindController({
     setCommand({ action, seed, n: ++count.current });
   }, []);
 
-  useEffect(() => {
-    if (!enabled) return;
-    const mac = isMacPlatform();
-    const echo = menuEchoFilter();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      // the editor (CodeMirror) has its own find
-      if (e.target instanceof Element && e.target.closest(".cm-editor")) return;
-      if (inModal(e.target)) return;
-      if (early.current !== null && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key.length === 1 || e.key === "Backspace")) {
+  const [echo] = useState(() => menuEchoFilter());
+  // capture: before a viewer's own handlers, and before the browser's find opens
+  useHotkey(
+    useCallback(
+      (e: KeyboardEvent) => {
+        if (e.defaultPrevented) return;
+        // the editor (CodeMirror) has its own find
+        if (e.target instanceof Element && e.target.closest(".cm-editor")) return;
+        if (inModal(e.target)) return;
+        if (early.current !== null && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key.length === 1 || e.key === "Backspace")) {
+          e.preventDefault();
+          early.current = e.key === "Backspace" ? early.current.slice(0, -1) : early.current + e.key;
+          return;
+        }
+        const action = findKeyAction(e, isMacPlatform());
+        if (!action) return;
         e.preventDefault();
-        early.current = e.key === "Backspace" ? early.current.slice(0, -1) : early.current + e.key;
-        return;
-      }
-      const action = findKeyAction(e, mac);
-      if (!action) return;
-      e.preventDefault();
-      echo.key(action);
-      run(action);
-    };
-    const onMenu = (e: Event) => {
-      const action = (e as CustomEvent<unknown>).detail;
-      if ((action === "open" || action === "next" || action === "prev") && !inModal(null) && echo.menu(action)) run(action);
-    };
-    // capture: before a viewer's own handlers, and before the browser's find opens
-    window.addEventListener("keydown", onKey, true);
-    window.addEventListener(FIND_EVENT, onMenu);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener(FIND_EVENT, onMenu);
-    };
-  }, [enabled, run]);
+        echo.key(action);
+        run(action);
+      },
+      [echo, run],
+    ),
+    { capture: true, enabled },
+  );
+  useWindowEvent(
+    FIND_EVENT,
+    useCallback(
+      (e: Event) => {
+        const action = (e as CustomEvent<unknown>).detail;
+        if ((action === "open" || action === "next" || action === "prev") && !inModal(null) && echo.menu(action)) run(action);
+      },
+      [echo, run],
+    ),
+    { enabled },
+  );
 
   const onReady = useCallback(() => {
     ready.current = true;

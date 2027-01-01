@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { navigate } from "@/hooks/use-route";
-import { copyText } from "@/lib/util/clipboard";
+import { copyWithToast } from "@/lib/util/clipboard";
 import { plural } from "@/lib/files/format";
 import { basename } from "@/lib/files/paths";
 import { buildPrompt, groupByFile, type BasketItem } from "@/lib/review";
@@ -34,10 +34,7 @@ export function BasketMenu() {
 
   const copy = async () => {
     const prompt = buildPrompt(items, basket.pathPrefix);
-    if (!(await copyText(prompt))) {
-      toast.error("Could not copy to clipboard");
-      return;
-    }
+    if (!(await copyWithToast(prompt))) return;
     const held = basket.clear();
     setOpen(false);
     toast.success(`Copied ${plural(held.length, "item")} for AI`, {

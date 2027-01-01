@@ -2,6 +2,7 @@
 // with node --test. Rows come from GET /api/hiding/items; a row's eye toggle is open when it is "visible".
 import type { HiddenReason } from "../api/types/files.ts";
 import type { HiddenCount, HiddenGroup, HiddenRow } from "../api/types/hiding.ts";
+import { pluralSuffix } from "../files/format.ts";
 
 export const GROUPS: { id: HiddenGroup; title: string }[] = [
   { id: "builtin", title: "Built-in" },
@@ -122,7 +123,7 @@ export function partialMessage(done: number, total: number, message: string): st
 export function formatCount(c: HiddenCount | undefined): string {
   if (!c) return "";
   if (c.more) return `${c.files.toLocaleString("en-US")}+`;
-  return `${c.files.toLocaleString("en-US")} file${c.files === 1 ? "" : "s"}`;
+  return `${c.files.toLocaleString("en-US")} file${pluralSuffix(c.files)}`;
 }
 
 /** Rows hidden by one of the user's patterns (not by an exact choice). */

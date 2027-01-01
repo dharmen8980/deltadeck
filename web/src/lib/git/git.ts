@@ -9,7 +9,7 @@ import {
   SECONDS_PER_MONTH,
   SECONDS_PER_YEAR,
 } from "../constants/time.ts";
-import { plural } from "../files/format.ts";
+import { plural, pluralSuffix } from "../files/format.ts";
 
 export type GitCode = "M" | "A" | "D" | "R" | "??" | "U";
 
@@ -131,7 +131,7 @@ export function mergeBlame<L extends { line: number }>(have: readonly L[], chunk
 /** "3 days ago" style age of a unix time (seconds), against `now` (ms). */
 export function ageOf(seconds: number, now = Date.now()): string {
   const d = Math.max(0, now / MS_PER_SECOND - seconds);
-  const unit = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"} ago`;
+  const unit = (n: number, w: string) => `${n} ${w}${pluralSuffix(n)} ago`;
   if (d < SECONDS_PER_MINUTE) return "just now";
   if (d < SECONDS_PER_HOUR) return unit(Math.floor(d / SECONDS_PER_MINUTE), "minute");
   if (d < SECONDS_PER_DAY) return unit(Math.floor(d / SECONDS_PER_HOUR), "hour");

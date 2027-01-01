@@ -13,7 +13,8 @@ import { useFileChange } from "@/components/changes/changes-context";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { CodeLines } from "./code-viewer";
-import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { useAsync } from "@/hooks/use-async";
+import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { TextViewer } from "./text-viewer";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };

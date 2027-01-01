@@ -15,7 +15,8 @@ import { applyCodeMarks, CHANGE_UI, copyWithoutMarks, toggleRemoved, type Applie
 import { linesWithin, lowerBound, maxColumns, planWindow, sliceLines } from "@/lib/highlight/code-window";
 import { lineAtViewportTop } from "@/lib/find/skip";
 import type { LineMarks } from "@/lib/diff/line-marks";
-import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { useAsync } from "@/hooks/use-async";
+import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { TextViewer } from "./text-viewer";
 
 /**

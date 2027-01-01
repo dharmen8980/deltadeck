@@ -15,7 +15,9 @@ import { DOC_SKIP } from "@/lib/find/skip";
 import { LruCache } from "@/lib/files/cache/lru-cache";
 import { scrubSvg, stripExternalImages } from "@/lib/diagrams/mermaid-sanitize";
 import { CodeLines } from "./code-viewer";
-import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { useAsync } from "@/hooks/use-async";
+import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { pluralSuffix } from "@/lib/files/format";
 
 type MermaidApi = typeof import("mermaid").default;
 
@@ -229,7 +231,7 @@ export function MermaidDiagram({
           )}
           {blocked.length > 0 && (
             <figcaption className="no-print mt-1 text-xs text-muted-foreground" title={blocked.join("\n")}>
-              {blocked.length} external image{blocked.length === 1 ? "" : "s"} blocked (shown as placeholders)
+              {blocked.length} external image{pluralSuffix(blocked.length)} blocked (shown as placeholders)
             </figcaption>
           )}
         </>

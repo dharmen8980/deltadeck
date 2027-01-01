@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useRoute } from "@/hooks/use-route";
 import { api, errorMessage, rawText, type TextResponse, type TextSegment } from "@/lib/api";
-import { formatBytes } from "@/lib/files/format";
+import { formatBytes, pluralSuffix } from "@/lib/files/format";
 import { cn } from "@/lib/utils";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
@@ -488,7 +488,7 @@ export function TextViewer({ file, reloadKey, marks: given }: ViewerProps & { ma
               className="border-amber-500/50"
               disabled={busy !== null}
               onClick={() => loadChangeAt(`${k}-change`, inGap[0])}
-              title={`Changed since your last visit: line${inGap.length === 1 ? "" : "s"} ${inGap.slice(0, 5).join(", ")}${inGap.length > 5 ? ", …" : ""}`}
+              title={`Changed since your last visit: line${pluralSuffix(inGap.length)} ${inGap.slice(0, 5).join(", ")}${inGap.length > 5 ? ", …" : ""}`}
             >
               {busy === `${k}-change` ? <Loader2Icon className="animate-spin" /> : <span className="size-1.5 rounded-full bg-amber-500" aria-hidden />}
               {inGap.length === 1 ? "1 change" : `${inGap.length.toLocaleString()} changes`} in these lines: load

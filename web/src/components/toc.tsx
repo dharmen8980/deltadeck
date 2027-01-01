@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ResizeHandle, useTocWidth } from "@/components/resize-handle";
 import { TOC_SPEC } from "@/lib/layout/panel-size";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/files/format";
 
 export interface TocHeading {
   id: string;
@@ -241,7 +242,7 @@ const TocList = memo(function TocList({
 });
 
 function wordLabel(words: number): string {
-  return `${words.toLocaleString()} word${words === 1 ? "" : "s"}`;
+  return plural(words, "word");
 }
 
 function FilterBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {

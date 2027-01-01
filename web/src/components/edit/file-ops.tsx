@@ -3,13 +3,14 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { FolderIcon } from "lucide-react";
 import { toast } from "sonner";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiError, errorMessage, type AppConfig, type TreeResponse } from "@/lib/api";
-import { copyText } from "@/lib/util/clipboard";
+import { copyWithToast } from "@/lib/util/clipboard";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { editApi, editMaxBytes } from "@/lib/edit/edit-api";
 import { foldName, nameRules, validateName } from "@/lib/edit/name-rules";
 import { uploadProblem } from "@/lib/edit/upload-rules";
@@ -19,6 +20,7 @@ import { useReturnFocus } from "@/lib/layout/return-focus";
 import { EditOpsContext, ownMoves, type EditOps } from "./edit-context";
 import { HistorySheet } from "./history-sheet";
 import { TrashSheet } from "./trash-sheet";
+import { pluralSuffix } from "@/lib/files/format";
 
 type NameMode = "newFile" | "newFolder" | "rename" | "duplicate";
 
@@ -147,12 +149,12 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
       }
       if (problems.length) toast.error(`${problems.length} file(s) not uploaded`, { description: problems.join("\n") });
       if (!ok.length) return;
-      const id = toast.loading(`Uploading ${ok.length} file${ok.length === 1 ? "" : "s"}...`);
+      const id = toast.loading(`Uploading ${ok.length} file${pluralSuffix(ok.length)}...`);
       try {
         const r = await editApi.upload(dir, ok);
         refresh();
         const paths = r.paths ?? [];
-        toast.success(`Uploaded ${paths.length} file${paths.length === 1 ? "" : "s"} to ${dir || "the root"}`, {
+        toast.success(`Uploaded ${paths.length} file${pluralSuffix(paths.length)} to ${dir || "the root"}`, {
           id,
           description: paths.join("\n"),
           action: paths.length === 1 ? { label: "Open", onClick: () => onOpen(paths[0]) } : undefined,
@@ -279,9 +281,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
       },
       copyPath: (path) => {
         const text = `${repoPrefix}${path}`;
-        void copyText(text).then((ok) =>
-          ok ? toast.success("Path copied", { description: text }) : toast.error("Could not copy to clipboard"),
-        );
+        void copyWithToast(text, COMMON_MESSAGES.pathCopied, text);
       },
       remove: (path, isDir) => {
         const unsaved = hasUnsaved(path);
@@ -451,22 +451,17 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
-        <AlertDialogContent onCloseAutoFocus={confirmFocus}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{confirm?.title}</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div>{confirm?.description}</div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant={confirm?.destructive ? "destructive" : "default"} onClick={() => confirm?.run()}>
-              {confirm?.label}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!confirm}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        onCloseAutoFocus={confirmFocus}
+        title={confirm?.title}
+        description={confirm?.description}
+        descriptionAsBlock
+        action={confirm?.label}
+        actionVariant={confirm?.destructive ? "destructive" : "default"}
+        onAction={() => confirm?.run()}
+      />
 
       <HistorySheet
         path={historyPath ?? ""}

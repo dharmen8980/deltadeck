@@ -11,8 +11,11 @@ import {
 } from "../constants/time.ts";
 import { KIB } from "../constants/units.ts";
 
-/** "3 lines", "1 line" */
-export const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+/** The plural ending of a count: "" for 1, else `many` ("file" + pluralSuffix(n), "match" + pluralSuffix(n, "es")). */
+export const pluralSuffix = (n: number, many = "s") => (n === 1 ? "" : many);
+
+/** "3 lines", "1 line", "1,200 lines" */
+export const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${pluralSuffix(n)}`;
 
 /** sizes below 10 (of their unit) keep one decimal: "2.5 MB", "12 MB" */
 const ONE_DECIMAL_BELOW = 10;
