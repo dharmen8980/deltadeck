@@ -4,7 +4,7 @@ the tracked query and the ignore flag."""
 import asyncio
 import os
 
-from deltadeck import hiding as hiding_mod
+from deltadeck.hiding import tracked as tracked_mod
 from helpers.fs import write
 from helpers.git import g, needs_git
 from helpers.hiding_api import drain, files, items, rows, search, started, upd
@@ -82,7 +82,7 @@ def test_new_commit_shows_after_pass(tmp_path, app_repo, monkeypatch):
         assert "node_modules/keep.js" not in files(c)[0]
         items(c)  # within TRACKED_EVERY_S of the open: not asked again yet
         assert "node_modules/keep.js" not in files(c)[0]
-        monkeypatch.setattr(hiding_mod, "TRACKED_EVERY_S", 0.0)
+        monkeypatch.setattr(tracked_mod, "TRACKED_EVERY_S", 0.0)
         items(c)
         visible, hid = files(c)
         assert "node_modules/keep.js" in visible and "node_modules" not in hid and hid["node_modules/a"]["reason"] == "ignore"
@@ -99,13 +99,13 @@ def test_new_commit_shows_after_pass(tmp_path, app_repo, monkeypatch):
 @needs_git
 def test_tracked_query_once_at_open(tmp_path, app_repo, monkeypatch):
     calls = []
-    orig = hiding_mod.tracked_keep
+    orig = tracked_mod.tracked_keep
 
     def counting(*a, **kw):
         calls.append(1)
         return orig(*a, **kw)
 
-    monkeypatch.setattr(hiding_mod, "tracked_keep", counting)
+    monkeypatch.setattr(tracked_mod, "tracked_keep", counting)
     with outer(app_repo, tmp_path / "data") as c:
         store = started(c, app_repo)
         assert len(calls) == 1

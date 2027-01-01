@@ -34,7 +34,7 @@ from .core.errors import HttpError
 from .core.layout import SEARCH_DIR
 from .core.units import KB
 from .fs.pathnames import canonical_path, path_within
-from .hiding_routes import register_hiding_routes
+from .hiding.routes import register_hiding_routes
 from .search import prune_indexes
 from .seen import SEEN_JSON_MAX, SeenDB, register_seen_routes, seen_disabled_reason
 

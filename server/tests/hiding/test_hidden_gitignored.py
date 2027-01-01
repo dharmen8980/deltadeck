@@ -10,7 +10,7 @@ from deltadeck.fs.guard import PathGuard
 from deltadeck.git.link import GitLink
 from deltadeck.git.process import GitError
 from deltadeck.git.repo import GitRepo
-from deltadeck.hidden import GitIgnored
+from deltadeck.hiding import GitIgnored
 from deltadeck.reconcile import Reconciler
 from deltadeck.store import Store
 from helpers.fs import write

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from ..core.layout import TMP_GLOBS
 
 if TYPE_CHECKING:
-    from ..hiding import UserRules
+    from ..hiding.rules import UserRules
 
 # never listed nor served in any mode (also when a user's ignore list lacks them); .ldv-tmp-*:
 # leftover temporary files from the app's former name
@@ -45,6 +45,6 @@ class Rules:
     show: Mapping[str, str]  # "show" choices: folded path -> spelling
     hide: Mapping[str, str]  # "hide" choices
     show_keep: Container[str]  # ancestors of every show choice: lifts ignore-list, dot and git defaults
-    tracked: frozenset[str]  # hiding.tracked_keep: lifts built-in ignore entries only
+    tracked: frozenset[str]  # hiding.tracked.tracked_keep: lifts built-in ignore entries only
     choice_dirs: Container[str]  # the parent of every choice ("" = the root): the walker's fast path
     dot: bool = True  # hide_dot: names starting with "." are hidden

@@ -1,4 +1,4 @@
-"""/api/hiding*: a folder's hidden-file settings (hiding.py), served by the RootSwitcher's control
+"""/api/hiding*: a folder's hidden-file settings (hiding/service.py), served by the RootSwitcher's control
 app behind RootGate (X-Root-Token, same-origin, JSON, ROOTS_JSON_MAX), like /api/seen. Allowed in
 --read-only mode and with --lock-root: they only write <data dir>/roots/<key>/hiding.json."""
 
@@ -11,17 +11,18 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import ConfigDict, Field, StrictBool
 
-from .api.constants import ROOT_GATE_METHODS
-from .api.messages import CROSS_SITE_REFUSED, NO_FOLDER_SELECTED, NOT_FOUND
-from .api.models import ClientBody
-from .api.paths import HIDING_PREFIX, REST
-from .api.responses import no_store_json
-from .api.routing import read_route
-from .api.security import same_site_request
-from .hidden import count_files
-from .hiding import MAX_ADD, MAX_RULES, HidingError
+from ..api.constants import ROOT_GATE_METHODS
+from ..api.messages import CROSS_SITE_REFUSED, NO_FOLDER_SELECTED, NOT_FOUND
+from ..api.models import ClientBody
+from ..api.paths import HIDING_PREFIX, REST
+from ..api.responses import no_store_json
+from ..api.routing import read_route
+from ..api.security import same_site_request
+from .limits import COUNT_PATHS_MAX, MAX_ADD, MAX_RULES
+from .listing import count_files
+from .update import HidingError
 
-COUNT_PATHS_MAX = 50  # paths per /api/hiding/count request
+COUNT_PATHS = Query(default=[])  # the repeated ?path= of /api/hiding/count
 
 
 class HidingUpdate(ClientBody):
@@ -79,8 +80,8 @@ def register_hiding_routes(app: FastAPI, current: Callable[[], object | None]) -
         return j(body)
 
     @read_route(app, HIDING_PREFIX + "/count")
-    async def hiding_count(request: Request, root: str | None = None, path: list[str] = Query(default=[])):
-        """Bounded file counts below hidden items (hidden.count_files)."""
+    async def hiding_count(request: Request, root: str | None = None, path: list[str] = COUNT_PATHS):
+        """Bounded file counts below hidden items (listing.count_files)."""
         hiding = read_ctx(request, root)
         if isinstance(hiding, JSONResponse):
             return hiding

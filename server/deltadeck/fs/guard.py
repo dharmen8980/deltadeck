@@ -11,7 +11,7 @@ import threading
 from collections.abc import Container, Mapping
 
 from ..config import DEFAULT_DENY_EXCEPT, ENV_DENY, Settings
-from ..hiding import EMPTY_RULES, UserRules
+from ..hiding.rules import EMPTY_RULES, UserRules
 from .guard_verdicts import GuardVerdicts
 from .pathnames import ancestors, canonical_path, fold, fold_rel, path_within
 from .resolve import GuardResolve
@@ -73,7 +73,7 @@ class PathGuard(GuardVerdicts, GuardResolve):
                    show_keep: Container[str] | None = None, tracked: frozenset[str] = frozenset(),
                    choice_dirs: Container[str] | None = None, dot: bool = True) -> Rules:
         """A rule set (show and hide keyed by fold_rel). show_keep and choice_dirs are derived
-        unless given (hiding.update passes live containers while it computes a change)."""
+        unless given (Hiding.update, hiding/update.py, passes live containers while it computes a change)."""
         if show_keep is None:
             show_keep = frozenset(a for k in show for a in ancestors(k))
         if choice_dirs is None:
@@ -89,7 +89,7 @@ class PathGuard(GuardVerdicts, GuardResolve):
                                       tracked=self._rules.tracked, dot=dot)
 
     def set_keep(self, tracked) -> None:
-        """hiding.tracked_keep: the folded paths built-in entries never hide (git tracks them or
+        """hiding.tracked.tracked_keep: the folded paths built-in entries never hide (git tracks them or
         something below them)."""
         r = self._rules
         self._rules = Rules(r.user, r.show, r.hide, r.show_keep, frozenset(tracked), r.choice_dirs, r.dot)

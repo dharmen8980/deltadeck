@@ -24,7 +24,7 @@ from .fs.filetypes import ext_of, kind_of
 from .fs.guard import PathGuard
 from .fs.pathnames import fold, fold_rel
 from .fs.verdict import Verdict
-from .hidden import SCOPED_MAX, GitIgnored, HiddenEntry
+from .hiding import SCOPED_MAX, GitIgnored, HiddenEntry
 
 log = logging.getLogger("deltadeck.store")
 

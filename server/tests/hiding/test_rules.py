@@ -1,8 +1,7 @@
 """Hiding rule syntax (parse_rule, exact-path escaping) and UserRules matching."""
 
 import pytest
-from deltadeck.hiding import RuleError, UserRules, parse_rule
-from deltadeck.hiding import _escape_path as escape_path
+from deltadeck.hiding import RuleError, UserRules, escape_path, parse_rule
 
 
 def test_parse_rule_kinds_and_normalisation():
