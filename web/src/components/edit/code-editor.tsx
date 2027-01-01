@@ -3,7 +3,7 @@
 // CodeMirror 6 wrapper. Loaded lazily (only when someone enters edit mode), so
 // the read-only viewer bundle does not grow.
 
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useWindowEvent } from "@/hooks/use-window-event";
 import {
@@ -536,40 +536,33 @@ export default function CodeEditor({
   // Find while editing is CodeMirror's search panel (searchKeymap, inside the editor). The same
   // shortcuts with the focus elsewhere in the page (the preview), and the desktop Edit menu, open
   // or drive that panel too; the page's find bar (components/find/) stays off meanwhile.
-  const [echo] = useState(() => menuEchoFilter());
-  const findAct = useCallback((action: FindAction) => {
-    const view = viewRef.current;
-    if (!view) return;
-    if (action === "open") openSearchPanel(view);
-    else if (action === "next") findNext(view);
-    else findPrevious(view);
-  }, []);
-  useHotkey(
-    useCallback(
-      (e: KeyboardEvent) => {
-        const action = findKeyAction(e, isMacPlatform());
-        const view = viewRef.current;
-        if (!action || !view) return;
-        echo.key(action);
-        // inside the editor CodeMirror's keymap runs; other text fields keep their keys
-        if (e.defaultPrevented || view.dom.contains(e.target as Node) || isTypingTarget(e.target)) return;
-        e.preventDefault();
-        findAct(action);
-      },
-      [echo, findAct],
-    ),
-    { capture: true },
-  );
-  useWindowEvent(
-    FIND_EVENT,
-    useCallback(
-      (e: Event) => {
-        const action = (e as CustomEvent<unknown>).detail;
-        if ((action === "open" || action === "next" || action === "prev") && echo.menu(action)) findAct(action);
-      },
-      [echo, findAct],
-    ),
-  );
+  const [find] = useState(() => {
+    const echo = menuEchoFilter();
+    const act = (action: FindAction) => {
+      const view = viewRef.current;
+      if (!view) return;
+      if (action === "open") openSearchPanel(view);
+      else if (action === "next") findNext(view);
+      else findPrevious(view);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const action = findKeyAction(e, isMacPlatform());
+      const view = viewRef.current;
+      if (!action || !view) return;
+      echo.key(action);
+      // inside the editor CodeMirror's keymap runs; other text fields keep their keys
+      if (e.defaultPrevented || view.dom.contains(e.target as Node) || isTypingTarget(e.target)) return;
+      e.preventDefault();
+      act(action);
+    };
+    const onMenu = (e: Event) => {
+      const action = (e as CustomEvent<unknown>).detail;
+      if ((action === "open" || action === "next" || action === "prev") && echo.menu(action)) act(action);
+    };
+    return { onKey, onMenu };
+  });
+  useHotkey(find.onKey, { capture: true });
+  useWindowEvent(FIND_EVENT, find.onMenu);
 
   useEffect(() => {
     viewRef.current?.dispatch({ effects: comps.current.lang.reconfigure([langExtension(lang), completionSources(lang, env.current)]) });
