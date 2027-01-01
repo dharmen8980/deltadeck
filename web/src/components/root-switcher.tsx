@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { errorMessage } from "@/lib/api";
+import { PICK_EVENT as PICK_FOLDER_EVENT } from "@/lib/desktop/contract";
 import { rootsApi, type RootsInfo } from "@/lib/roots-api";
 import { cn } from "@/lib/utils";
 
@@ -23,9 +24,6 @@ export function reloadHome() {
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign("/");
 }
-
-/** Window event the desktop app's File > Open Folder... menu dispatches (from its main process). */
-const PICK_FOLDER_EVENT = "deltadeck:pick-folder";
 
 const base = (p: string) => p.replace(/[/\\]+$/, "").split(/[/\\]/).pop() || p;
 

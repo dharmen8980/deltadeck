@@ -1,15 +1,15 @@
 // App-wide shortcuts (edit, back / forward) and the desktop menu's commands for them: the keyboard
 // side, pure (tested in test/app-keys.test.ts). The page acts on them in components/app-shell.tsx.
 
+import { COMMANDS, type Command as AppCommand } from "./desktop/contract.ts";
 import type { KeyLike } from "./find/keys.ts";
 
-/** The desktop menu's Edit File / Done Editing / Go > Back / Forward (desktop/src/page-events.ts). */
-export const APP_COMMAND_EVENT = "deltadeck:command";
-export const APP_COMMANDS = ["edit", "done", "back", "forward"] as const;
-export type AppCommand = (typeof APP_COMMANDS)[number];
+/** The desktop menu's Edit File / Done Editing / Go > Back / Forward (desktop/src/shared/page-events.ts). */
+export { COMMAND_EVENT as APP_COMMAND_EVENT } from "./desktop/contract.ts";
+export type { AppCommand };
 
 export function isAppCommand(v: unknown): v is AppCommand {
-  return typeof v === "string" && (APP_COMMANDS as readonly string[]).includes(v);
+  return typeof v === "string" && (COMMANDS as readonly string[]).includes(v);
 }
 
 /**
