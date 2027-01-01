@@ -22,14 +22,19 @@ from collections.abc import Callable
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
+from .api.constants import ROOT_GATE_METHODS
+from .api.limits import SEEN_JSON_HEADROOM, json_budget
+from .api.messages import NO_FOLDER_SELECTED, NOT_FOUND
+from .api.models import ClientBody, LenientBody
+from .api.paths import REST, SEEN_PREFIX
+from .api.responses import no_store_json
+from .api.routing import read_route
 from .core.hashing import sha256_hex
 from .core.layout import SEEN_FILE
 from .core.sqlite import is_disk_full, open_db, transaction, use_wal
 from .core.units import MB
-from .errors import no_store_json
-from .http_common import SEEN_PREFIX
 from .paths import PathError, check_rel, ext_of
 from .readers import CONTENT_MAX, read_content
 
@@ -41,9 +46,7 @@ SNAPSHOTS_TOTAL_CHARS = 64 * MB
 SNAPSHOTS_MAX = 1000
 SEEN_MAX_PER_ROOT = 20000
 SHA256_HEX = r"^[0-9a-f]{64}$"
-# a 2M-char snapshot JSON-encodes to at most 6 bytes per UTF-16 unit (\u00XX); plus mark entries
-SEEN_JSON_MAX = SNAPSHOT_MAX_CHARS * 6 + 4 * MB
-CLIENT_ID_MAX = 64
+SEEN_JSON_MAX = json_budget(SNAPSHOT_MAX_CHARS, SEEN_JSON_HEADROOM)  # RootGate's limit below /api/seen
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS seen (
@@ -301,17 +304,11 @@ def seen_disabled_reason(settings) -> str | None:
 
 # -- HTTP ----------------------------------------------------------------------------------------
 
-class _Body(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    root: str
-    client: str | None = Field(None, max_length=CLIENT_ID_MAX)  # echoed in the SSE event
-
-
-class GetBody(_Body):
+class GetBody(ClientBody):
     paths: list[str] = Field(max_length=SEEN_MAX_PER_ROOT)
 
 
-class CommitBody(_Body):
+class CommitBody(ClientBody):
     path: str
     mtime: float = Field(allow_inf_nan=False)
     size: int = Field(ge=0)
@@ -321,22 +318,21 @@ class CommitBody(_Body):
     text_sha256: str | None = Field(None, alias="textSha256", pattern=SHA256_HEX)
 
 
-class ForgetBody(_Body):
+class ForgetBody(ClientBody):
     paths: list[str] = Field(max_length=SEEN_MAX_PER_ROOT)
 
 
-class MarkEntry(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+class MarkEntry(LenientBody):
     path: str
     mtime: float = Field(allow_inf_nan=False)
     size: int = Field(ge=0)
 
 
-class MarkBody(_Body):
+class MarkBody(ClientBody):
     entries: list[MarkEntry] = Field(max_length=SEEN_MAX_PER_ROOT)
 
 
-class RenameBody(_Body):
+class RenameBody(ClientBody):
     from_: str = Field(alias="from")
     to: str
 
@@ -356,7 +352,7 @@ def register_seen_routes(app: FastAPI, db: SeenDB, current: Callable[[], object 
     def ctx(root: str | None):
         inner = current()
         if inner is None:
-            return j({"detail": "no folder selected"}, 409)
+            return j({"detail": NO_FOLDER_SELECTED}, 409)
         reason = seen_disabled_reason(inner.settings)
         if reason is not None:
             return j({"detail": reason}, 403)
@@ -380,7 +376,7 @@ def register_seen_routes(app: FastAPI, db: SeenDB, current: Callable[[], object 
             log.warning("changes history: %s", e)
             return j({"detail": "changes history error"}, 500)
 
-    @app.api_route(SEEN_PREFIX, methods=["GET", "HEAD"])
+    @read_route(app, SEEN_PREFIX)
     async def seen_load(root: str | None = None):
         inner = ctx(root)
         if isinstance(inner, JSONResponse):
@@ -394,7 +390,7 @@ def register_seen_routes(app: FastAPI, db: SeenDB, current: Callable[[], object 
         hidden = hidden_of(inner)  # never hand out records of names denied since
         return j({"records": [r for r in recs if check_rel(r["path"], hidden)], "since": since})
 
-    @app.api_route(SEEN_PREFIX + "/snapshot", methods=["GET", "HEAD"])
+    @read_route(app, SEEN_PREFIX + "/snapshot")
     async def seen_snapshot(root: str | None = None, path: str | None = None):
         inner = ctx(root)
         if isinstance(inner, JSONResponse):
@@ -489,7 +485,7 @@ def register_seen_routes(app: FastAPI, db: SeenDB, current: Callable[[], object 
         return moved if isinstance(moved, JSONResponse) else j({"moved": moved})
 
     @app.post(SEEN_PREFIX + "/clear")
-    async def seen_clear(b: _Body):
+    async def seen_clear(b: ClientBody):
         inner = ctx(b.root)
         if isinstance(inner, JSONResponse):
             return inner
@@ -501,6 +497,6 @@ def register_seen_routes(app: FastAPI, db: SeenDB, current: Callable[[], object 
         inner.app.state.store.publish_event("seen", {"paths": [], "client": b.client, "cleared": True, "since": since})
         return j({"cleared": len(paths), "since": since})
 
-    @app.api_route(SEEN_PREFIX + "/{rest:path}", methods=["GET", "HEAD", "POST"])
+    @app.api_route(SEEN_PREFIX + REST, methods=list(ROOT_GATE_METHODS))
     async def seen_not_found(rest: str):
-        return j({"detail": "Not Found"}, 404)
+        return j({"detail": NOT_FOUND}, 404)

@@ -9,13 +9,15 @@ import anyio
 from fastapi import FastAPI
 from sse_starlette.sse import EventSourceResponse, ServerSentEvent
 
+from .api.headers import SSE_HEADERS
+from .api.paths import API_EVENTS
 from .store import STREAM_CLOSED, Store
 
 
 def register_event_routes(app: FastAPI, store: Store, closing: asyncio.Event) -> None:
     """`closing` is set when the app shuts down (folder switch): every open stream then ends."""
 
-    @app.get("/api/events")
+    @app.get(API_EVENTS)
     async def api_events():
         q = store.subscribe()
         shutdown = anyio.Event()  # set by sse-starlette when the server starts shutting down
@@ -41,4 +43,4 @@ def register_event_routes(app: FastAPI, store: Store, closing: asyncio.Event) ->
                 store.unsubscribe(q)
 
         return EventSourceResponse(gen(), ping=15, shutdown_event=shutdown, shutdown_grace_period=1.0,
-                                   headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+                                   headers=SSE_HEADERS)

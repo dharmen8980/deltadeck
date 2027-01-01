@@ -1,5 +1,5 @@
 // Server routes and headers the client calls: relative same-origin URLs only. Must match the
-// server's routes (server/deltadeck/app.py, *_routes.py, roots.py, seen.py): never change a value
+// server's routes (server/deltadeck/api/paths.py, api/headers.py, *_routes.py, seen.py): never change a value
 // without changing the server. No imports: shared by tested lib modules.
 
 export const API_ROUTES = {

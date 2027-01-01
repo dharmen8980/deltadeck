@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-import hmac
 import logging
 import os
 import secrets
@@ -18,27 +17,23 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
-from .app import SecurityMiddleware, config_payload, create_app, mount_ui
+from .api.constants import ALLOWED_HOSTS, ROOT_GATE_METHODS
+from .api.gates import RootGate
+from .api.messages import NO_FOLDER_SELECTED, NOT_FOUND
+from .api.models import LenientBody
+from .api.paths import API_CONFIG, API_REST, REST, ROOTS_PREFIX, is_gated_path
+from .api.responses import no_store_json
+from .api.routing import read_route
+from .api.security import SecurityMiddleware, loopback_origins, same_site_request
+from .app import config_payload, create_app, mount_ui
 from .config import RECENT_MAX, ConfigError, Settings, load_state, save_state
 from .core.errors import HttpError
 from .core.layout import SEARCH_DIR
 from .core.units import KB
-from .edit_routes import DEV_UI_PORT
-from .errors import no_store_json
 from .fs.pathnames import canonical_path, path_within
-from .http_common import (
-    ALLOWED_HOSTS,
-    ROOTS_PREFIX,
-    is_gated_path,
-    is_roots_path,
-    is_seen_path,
-    same_site_request,
-    send_json,
-)
 from .hiding_routes import register_hiding_routes
 from .search import prune_indexes
 from .seen import SEEN_JSON_MAX, SeenDB, register_seen_routes, seen_disabled_reason
@@ -47,7 +42,7 @@ log = logging.getLogger("deltadeck")
 
 PICK_TIMEOUT = 600.0  # seconds a native folder dialog may stay open
 PICK_PROMPT = "Choose a folder to view"
-ROOTS_JSON_MAX = 64 * KB
+ROOTS_JSON_MAX = 64 * KB  # RootGate's limit below /api/roots and /api/hiding
 
 Picker = Callable[[], Awaitable[str | None]]  # -> chosen folder, or None if cancelled
 
@@ -136,89 +131,7 @@ class _Inner:
             await asyncio.shield(self._task)
 
 
-class RootGate:
-    """Guards mutating /api/roots/*, /api/seen/* and /api/hiding/* requests like EditGate: X-Root-Token,
-    Sec-Fetch-Site same-origin (if sent), loopback viewer/dev Origin (if sent), application/json,
-    bounded body. --lock-root -> 403 below /api/roots only (the changes history and the hidden-file
-    settings still work).
-    GET/HEAD pass (read-only routes)."""
-
-    def __init__(self, app, *, token: str, origins: set[str], locked: bool):
-        self.app = app
-        self.token = token.encode()
-        self.origins = origins
-        self.locked = locked
-
-    def _refusal(self, scope) -> tuple[int, str] | None:
-        method = scope["method"]
-        if method in ("GET", "HEAD"):
-            return None
-        if method != "POST":
-            return 405, "Method Not Allowed"
-        if self.locked and is_roots_path(scope["path"]):
-            return 403, "folder switching disabled (--lock-root)"
-        headers: dict[bytes, list[bytes]] = {}
-        for k, v in scope.get("headers", []):
-            headers.setdefault(k.lower(), []).append(v)
-        tok = headers.get(b"x-root-token", [])
-        if len(tok) != 1 or not hmac.compare_digest(tok[0], self.token):
-            return 403, "missing or invalid root token"
-        if any(v.strip().lower() != b"same-origin" for v in headers.get(b"sec-fetch-site", [])):
-            return 403, "cross-site requests are refused"
-        for o in headers.get(b"origin", []):
-            if o.decode("latin-1").strip().lower() not in self.origins:
-                return 403, "requests from this origin are refused"
-        ct = b";".join(headers.get(b"content-type", [])).split(b";", 1)[0].strip().lower()
-        if ct != b"application/json":
-            return 403, "content-type must be application/json"
-        return None
-
-    async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or not is_gated_path(scope["path"]):
-            return await self.app(scope, receive, send)
-        refusal = self._refusal(scope)
-        if refusal is not None:
-            extra = [(b"allow", b"GET, HEAD, POST")] if refusal[0] == 405 else []
-            return await send_json(send, refusal[0], {"detail": refusal[1]}, extra)
-        if scope["method"] != "POST":
-            return await self.app(scope, receive, send)
-        limit = SEEN_JSON_MAX if is_seen_path(scope["path"]) else ROOTS_JSON_MAX
-        for k, v in scope.get("headers", []):
-            if k.lower() == b"content-length":
-                try:
-                    if int(v) > limit:
-                        return await send_json(send, 413, {"detail": "request body too large"})
-                except ValueError:
-                    return await send_json(send, 400, {"detail": "invalid content-length"})
-        chunks, size, more = [], 0, True  # buffer the body under a hard limit, then replay it
-        while more:
-            msg = await receive()
-            if msg["type"] == "http.disconnect":
-                return
-            chunk = msg.get("body", b"")
-            size += len(chunk)
-            if size > limit:
-                return await send_json(send, 413, {"detail": "request body too large"})
-            chunks.append(chunk)
-            more = msg.get("more_body", False)
-        body = b"".join(chunks)
-        replayed = False
-
-        async def replay():
-            nonlocal replayed
-            if not replayed:
-                replayed = True
-                return {"type": "http.request", "body": body, "more_body": False}
-            return await receive()
-
-        await self.app(scope, replay, send)
-
-
-class _Body(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-
-class PathBody(_Body):
+class PathBody(LenientBody):
     path: str
 
 
@@ -241,8 +154,8 @@ class RootSwitcher:
         self.state = load_state(settings.data_dir)
         self.seen = SeenDB(settings.data_dir)  # changes history, shared by every root (namespaced)
         self.control = self._build_control()
-        origins = {f"http://{h}:{p}" for h in ALLOWED_HOSTS for p in (settings.port, DEV_UI_PORT)}
-        gate = RootGate(self._dispatch, token=self.token, origins=origins, locked=self.locked)
+        gate = RootGate(self._dispatch, token=self.token, origins=loopback_origins(settings.port), locked=self.locked,
+                        json_max=ROOTS_JSON_MAX, seen_max=SEEN_JSON_MAX)
         self._stack = SecurityMiddleware(TrustedHostMiddleware(gate, allowed_hosts=ALLOWED_HOSTS), roots=True)
 
     # -- state ---------------------------------------------------------------------------------
@@ -387,7 +300,7 @@ class RootSwitcher:
         # every handler is async: self.state is only touched on the event-loop thread (no worker-thread races)
         j = no_store_json
 
-        @app.api_route(ROOTS_PREFIX, methods=["GET", "HEAD"])
+        @read_route(app, ROOTS_PREFIX)
         async def roots_get():
             return j(self.roots_info())
 
@@ -440,19 +353,19 @@ class RootSwitcher:
         register_seen_routes(app, self.seen, lambda: self.inner)
         register_hiding_routes(app, lambda: self.inner)
 
-        @app.api_route(ROOTS_PREFIX + "/{rest:path}", methods=["GET", "HEAD", "POST"])
+        @app.api_route(ROOTS_PREFIX + REST, methods=list(ROOT_GATE_METHODS))
         async def roots_not_found(rest: str):
-            return j({"detail": "Not Found"}, 404)
+            return j({"detail": NOT_FOUND}, 404)
 
         # no folder selected (only reached when there is no inner app)
-        @app.api_route("/api/config", methods=["GET", "HEAD"])
+        @read_route(app, API_CONFIG)
         async def config_no_root(request: Request):
             return j({**config_payload(s, root_present=False, editor=None, git_enabled=False),
                       **self._config_extra(request)})
 
-        @app.api_route("/api/{rest:path}", methods=["GET", "HEAD", "POST", "PUT", "DELETE"])
+        @app.api_route(API_REST, methods=["GET", "HEAD", "POST", "PUT", "DELETE"])
         async def no_root(rest: str):
-            return j({"detail": "no folder selected"}, 409)
+            return j({"detail": NO_FOLDER_SELECTED}, 409)
 
         mount_ui(app, s.ui_dir)
         return app

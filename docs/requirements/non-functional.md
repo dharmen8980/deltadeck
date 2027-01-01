@@ -186,8 +186,8 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-LIMIT-SRV-17 | Text save max | 2 MB | config.py (EDIT_MAX_BYTES, Settings.edit_max_bytes); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | api/test_edit_disabled_and_auth.py::test_body_size_limit |
 | NFR-LIMIT-SRV-18 | Upload per file (`--upload-max-mb`) | 25 MB | config.py (DEFAULT_UPLOAD_MAX_MB, Settings.upload_max_bytes); edit_routes.py (POST /api/edit/upload) | edit/test_edit_ops.py::test_upload |
-| NFR-LIMIT-SRV-19 | Files / fields per upload | 20 / 20 | edit_routes.py (MAX_UPLOAD_FILES, POST /api/edit/upload) | UNTESTED |
-| NFR-LIMIT-SRV-20 | Upload body cap | upload max × 20 + 1 MB | app.py (create_app) | UNTESTED |
+| NFR-LIMIT-SRV-19 | Files / fields per upload | 20 / 20 | api/constants.py (MAX_UPLOAD_FILES, MAX_UPLOAD_FIELDS); edit_routes.py (POST /api/edit/upload) | UNTESTED |
+| NFR-LIMIT-SRV-20 | Upload body cap | upload max × 20 + 1 MB | api/limits.py (UPLOAD_HEADROOM, upload_budget); app.py (create_app) | UNTESTED |
 | NFR-LIMIT-SRV-21 | Upload extensions | png jpg jpeg gif webp svg pdf md mmd txt csv json yaml yml py sh log | config.py (DEFAULT_UPLOAD_EXT) | edit/test_edit_ops.py::test_upload; edit/test_edit_safety.py::test_upload_name_rules |
 | NFR-LIMIT-SRV-22 | Name length | 255 UTF-8 bytes (upload extension ≤32) | edit.py (WriteGuard.check_name, _sanitize_upload_name) | edit/test_edit_safety.py::test_traversal_and_bad_names |
 | NFR-LIMIT-SRV-23 | Clash suffix ` (n)` | up to 999 | edit.py (MAX_SUFFIX, Editor.upload) | UNTESTED |
@@ -200,9 +200,9 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-LIMIT-SRV-28 | Recent folders | 10 | config.py (RECENT_MAX) | roots/test_picker.py::test_pick_switch_forget |
-| NFR-LIMIT-SRV-29 | `/api/roots`, `/api/hiding` JSON body | 64 KB | roots.py (ROOTS_JSON_MAX, RootGate.__call__) | UNTESTED |
-| NFR-LIMIT-SRV-30 | `/api/seen` JSON body | 2M × 6 + 4 MB | seen.py (SEEN_JSON_MAX) | seen/test_routes.py::test_body_limit |
-| NFR-LIMIT-SRV-33 | Client id length (seen, hiding) | 64 | seen.py (CLIENT_ID_MAX); hiding_routes.py (CLIENT_ID_MAX) | UNTESTED |
+| NFR-LIMIT-SRV-29 | `/api/roots`, `/api/hiding` JSON body | 64 KB | roots.py (ROOTS_JSON_MAX); api/gates.py (RootGate.__call__) | UNTESTED |
+| NFR-LIMIT-SRV-30 | `/api/seen` JSON body | 2M × 6 + 4 MB | seen.py (SEEN_JSON_MAX); api/limits.py (JSON_ESCAPE_FACTOR, SEEN_JSON_HEADROOM, json_budget) | seen/test_routes.py::test_body_limit |
+| NFR-LIMIT-SRV-33 | Client id length (seen, hiding) | 64 | api/limits.py (CLIENT_ID_MAX); api/models.py (ClientBody) | UNTESTED |
 | NFR-LIMIT-PDF-07 | Native folder picker open | 600 s, then cancel | roots.py (PICK_TIMEOUT) | desktop/test_bridge_client.py::test_picker_timeout_is_cancel |
 
 ### Search index
@@ -372,12 +372,12 @@ not weaken.
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-SEC-01 | Loopback bind only, no host option | 127.0.0.1 | config.py (HOST); cli.py (main, _run_desktop) | api/test_security_and_api.py::test_headers_hosts_methods |
-| NFR-SEC-02 | Loopback Host and forwarded hosts only | 127.0.0.1, localhost | http_common.py (ALLOWED_HOSTS, forwarded_hosts_ok); app.py (create_app) | api/test_security_and_api.py::test_headers_hosts_methods; fs/test_path_edge_cases.py::test_forwarded_host_checked |
-| NFR-SEC-03 | GET/HEAD only outside the four gated prefixes | 405 otherwise | app.py (ALLOWED_METHODS, SecurityMiddleware) | api/test_security_and_api.py::test_headers_hosts_methods; git/test_status.py::test_cross_site_and_methods |
-| NFR-SEC-04 | CSP, no-referrer, nosniff on every response | app.py (CSP) | app.py (SecurityMiddleware.__call__) | api/test_security_and_api.py::test_headers_hosts_methods, ::test_static_ui_mounted_after_api |
-| NFR-SEC-05 | SVG sandboxed, PDF locked-down CSP | file_routes.py (SVG_CSP, PDF_CSP) | file_routes.py (GET /api/raw) | api/test_security_and_api.py::test_kinds_and_raw |
-| NFR-SEC-06 | Edit token 32 random bytes per root app, constant-time compare; root token per launch | | edit.py (Editor.__init__); edit_routes.py (EditGate._refusal); roots.py (RootGate) | api/test_edit_disabled_and_auth.py::test_auth; roots/test_gate.py::test_gate |
-| NFR-SEC-07 | Same-site check for tokens, reveal, pdf, git, hiding | Sec-Fetch-Site + Origin | http_common.py (same_site_request) | documents/test_pdf.py::test_pdf_refuses_cross_site_requests; documents/test_docx_cache.py::test_pdf_export_accepts_docx_only_same_site |
+| NFR-SEC-02 | Loopback Host and forwarded hosts only | 127.0.0.1, localhost | api/constants.py (ALLOWED_HOSTS); api/security.py (forwarded_hosts_ok); app.py (create_app) | api/test_security_and_api.py::test_headers_hosts_methods; fs/test_path_edge_cases.py::test_forwarded_host_checked |
+| NFR-SEC-03 | GET/HEAD only outside the four gated prefixes | 405 otherwise | api/constants.py (READ_METHODS); api/security.py (SecurityMiddleware) | api/test_security_and_api.py::test_headers_hosts_methods; git/test_status.py::test_cross_site_and_methods |
+| NFR-SEC-04 | CSP, no-referrer, nosniff on every response | api/constants.py (CSP, SECURITY_HEADERS) | api/security.py (SecurityMiddleware.__call__) | api/test_security_and_api.py::test_headers_hosts_methods, ::test_static_ui_mounted_after_api |
+| NFR-SEC-05 | SVG sandboxed, PDF locked-down CSP | api/constants.py (SVG_CSP, PDF_CSP) | file_routes.py (GET /api/raw) | api/test_security_and_api.py::test_kinds_and_raw |
+| NFR-SEC-06 | Edit token 32 random bytes per root app, constant-time compare; root token per launch | | edit.py (Editor.__init__); api/gates.py (TokenGate.caller_refusal, EditGate._refusal, RootGate) | api/test_edit_disabled_and_auth.py::test_auth; roots/test_gate.py::test_gate |
+| NFR-SEC-07 | Same-site check for tokens, reveal, pdf, git, hiding | Sec-Fetch-Site + Origin | api/security.py (same_site_request); api/deps.py (require_same_site) | documents/test_pdf.py::test_pdf_refuses_cross_site_requests; documents/test_docx_cache.py::test_pdf_export_accepts_docx_only_same_site |
 | NFR-SEC-08 | Editing default: on from the CLI, off in `Settings` unless set (tests and embedders start read-only) | `allow_edit: bool = False` | config.py (Settings.allow_edit, build_parser) | api/test_edit_disabled_and_auth.py::test_disabled_by_default, ::test_cli_edit_default_and_read_only |
 | NFR-SEC-09 | Deny list and template exemptions | `.env`, `.env.*`, `*.pem`, `*.key`; not `.env*.example/.sample/.template` | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT) | api/test_deny.py::test_denied_refused_everywhere, ::test_custom_deny_and_no_default |
 | NFR-SEC-10 | Denied files only with `reveal=1`; `--no-reveal` turns it off | | config.py (Settings.allow_reveal) | hiding/test_tree_listing.py::test_items_no_deny_with_no_reveal; edit/test_env_edit.py::test_env_edit_needs_reveal_and_editing |
