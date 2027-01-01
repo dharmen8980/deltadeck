@@ -320,13 +320,13 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-12 | Find debounce typing / change; wrap cue / SR announce; early-open window | 120 / 60 ms; 1200 / 500 ms; 3000 ms | web/src/components/find/use-find.ts:12-13; find-bar.tsx:16, 18; find-controller.tsx:15 | UNTESTED |
 | NFR-LIMIT-WEB-13 | Menu echo window | 400 ms | web/src/lib/find/keys.ts:67 | find.test.ts::menu echo… |
 | NFR-LIMIT-WEB-14 | Find seed length | 200 | web/src/lib/find/keys.ts:39 | find.test.ts::seedFromSelection… |
-| NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff.ts:14-18, 192, 296 | diff.test.ts::maxEditLength gives up; line-marks.test.ts::huge diffs… |
-| NFR-LIMIT-WEB-16 | Removed lines kept inline | 500 | web/src/lib/line-marks.ts:57 | line-marks.test.ts::removed lines kept for the inline view are capped |
+| NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff/constants.ts:6-10, 15, 24 | diff/line-diff.test.ts::maxEditLength gives up; diff/line-marks.test.ts::huge diffs… |
+| NFR-LIMIT-WEB-16 | Removed lines kept inline | 500 | web/src/lib/diff/constants.ts:27 | diff/line-marks.test.ts::removed lines kept for the inline view are capped |
 | NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/changes/change-rules.ts:87, 90 | changes/change-rules.test.ts::tracked kinds… |
 | NFR-LIMIT-WEB-18 | Outline max bytes / budget / worker idle | 2 MB / 1500 ms / 30 s | web/src/lib/outline/index.ts:26-28; web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | outline-index.test.ts |
 | NFR-LIMIT-WEB-19 | Completion name limit | 50 | web/src/lib/edit/complete.ts:204 | edit/complete.test.ts::NameCache does not narrow a result cut by the limit |
 | NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/changes/constants.ts:28 | changes/seen-store.test.ts::keepalive… |
-| NFR-LIMIT-WEB-21 | Basket lines per item | 60 | web/src/lib/review-basket.ts:277 | review-basket.test.ts::clipLines… |
+| NFR-LIMIT-WEB-21 | Basket lines per item | 60 | web/src/lib/review/basket-item.ts:8 | review/basket-item.test.ts::clipLines… |
 | NFR-LIMIT-WEB-22 | What's new summary concurrency / feed diff timeout | 3 / 200 ms | web/src/components/changes/whats-new.tsx:72, 78; web/src/lib/changes/constants.ts:42 | changes/whats-new.test.ts::loader: bounded concurrency… |
 | NFR-LIMIT-WEB-23 | Changes refetch gap / retry | 2000 / 3000 ms | web/src/components/changes/changes-context.tsx:66-68 | UNTESTED |
 | NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/hooks/use-change-tracker.ts:71-73 | UNTESTED |
@@ -335,7 +335,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/components/hidden-files-dialog.tsx:74-77 | UNTESTED |
 | NFR-LIMIT-WEB-28 | Hiding API path batch / own-echo / optimistic max | 200 / 3000 ms / 15 s | web/src/lib/hiding/constants.ts:16, 22, 24 | UNTESTED |
 | NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/components/viewers/data-table.tsx:31-36 | virtual-rows.test.ts |
-| NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json-viewer.tsx:21; toc.tsx:24; diff/diff-view.tsx:7 | diff.test.ts::collapseContext keeps context around changes |
+| NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json-viewer.tsx:21; toc.tsx:24; diff/diff-view.tsx:7; web/src/lib/diff/constants.ts:12 | diff/line-diff.test.ts::collapseContext keeps context around changes |
 | NFR-LIMIT-WEB-31 | Panel widths | sidebar 320 (192-640, ≤50%); TOC 240 (160-448, ≤35%); content ≥480; step 16 (Shift 64) | web/src/lib/panel-size.ts:14-22 | panel-size.test.ts |
 | NFR-LIMIT-WEB-32 | Pan-zoom min / max / step | 0.1 / 8 / 1.25 | web/src/hooks/use-pan-zoom.ts:31-33 | UNTESTED |
 | NFR-LIMIT-WEB-33 | Sticky scroll quiet / max; highlight ranges / debounce | 2500 / 15000 ms; 2000 / 120 ms | web/src/lib/sticky-scroll.ts:19-20; web/src/hooks/use-highlight.ts:38, 137 | UNTESTED |
@@ -420,7 +420,7 @@ not weaken.
 | NFR-A11Y-01 | Find results announced | `role=status aria-live=polite` (sr-only) | web/src/components/find/find-bar.tsx:157 | UNTESTED |
 | NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/edit/editor-pane.tsx; edit/file-ops.tsx; viewers/table-pager.tsx | UNTESTED |
 | NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hidden-files-dialog.tsx:224-330 | UNTESTED |
-| NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx:180; ui/alert.tsx:29; edit/editor-pane.tsx:666 | UNTESTED |
+| NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx:174; ui/alert.tsx:29; edit/editor-pane.tsx:666 | UNTESTED |
 | NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/return-focus.ts:13 | UNTESTED |
 | NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/panel-size.ts:18-19; components/resize-handle.tsx | panel-size.test.ts::keyboard… |
 | NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/app/globals.css:230 | UNTESTED |
