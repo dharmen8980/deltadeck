@@ -34,6 +34,7 @@ import { TooltipButton } from "@/components/common/tooltip-button";
 import { ViewerError } from "@/components/viewers/common";
 import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown-viewer";
 import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
+import { useEditorImageDrop } from "@/hooks/editor/use-editor-image-drop";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useRoute } from "@/hooks/use-route";
 import { errorMessage, hasStatus, HTTP, type FileInfo } from "@/lib/api";
@@ -44,15 +45,12 @@ import { utf8Length } from "@/lib/edit/name-rules";
 import { editorLangFor } from "@/lib/edit/editor-lang";
 import { jsonProblem, type JsonProblem } from "@/lib/edit/json-problem";
 import { isTypingTarget } from "@/lib/keys/keys";
-import { dirname } from "@/lib/files/paths";
-import { imageAssetsDir, imageLinks, imageStamp, pastedImageName } from "@/lib/edit/pasted-images";
 import { readChoice, writeItem } from "@/lib/prefs/prefs";
 import { cn } from "@/lib/utils";
 import type { CodeEditorHandle } from "@/lib/editor/handle";
 import { useEditOps } from "./edit-context";
 import { DiffView } from "@/components/diff/diff-view";
 import { editWrapKey, STORAGE_KEYS } from "@/lib/constants/storage-keys";
-import { pluralSuffix } from "@/lib/files/format";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
 
 const CodeEditor = lazy(() => import("./code-editor"));
@@ -117,7 +115,6 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
   const [showDiff, setShowDiff] = useState(true);
   const [liveText, setLiveText] = useState<string>("");
   const [jsonDialog, setJsonDialog] = useState<JsonProblem | null>(null);
-  const [uploading, setUploading] = useState(false);
 
   const editorRef = useRef<CodeEditorHandle>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -475,49 +472,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
     await copyWithToast(t, "Your version is on the clipboard");
   };
 
-  // ---------- images pasted/dropped into markdown ----------
-
-  const onFiles = useCallback(
-    (files: File[], pos: number | null): boolean => {
-      if (!isMd) {
-        toast.info("Drop files on a folder in the tree to upload them.");
-        return true;
-      }
-      const images = files.filter((f) => f.type.startsWith("image/"));
-      if (!images.length) {
-        toast.info("Only images can be pasted or dropped into the editor.", {
-          description: "Drop other files on a folder in the tree to upload them.",
-        });
-        return true;
-      }
-      const docDir = dirname(pathRef.current);
-      const assets = imageAssetsDir(docDir);
-      const when = imageStamp();
-      const named = images.map((f, i) => new File([f], pastedImageName(f, when, i, images.length), { type: f.type }));
-      setUploading(true);
-      (async () => {
-        try {
-          try {
-            await editApi.mkdir(assets);
-          } catch (e) {
-            if (!hasStatus(e, HTTP.CONFLICT)) throw e;
-          }
-          const r = await editApi.upload(assets, named);
-          const links = imageLinks(r.paths ?? [], docDir);
-          if (links.length) editorRef.current?.insertAt(pos, links.join("\n"), true);
-          toast.success(`Uploaded ${links.length} image${pluralSuffix(links.length)}`, {
-            description: (r.paths ?? []).join(", "),
-          });
-        } catch (e) {
-          toast.error("Image upload failed", { description: errorMessage(e) });
-        } finally {
-          setUploading(false);
-        }
-      })();
-      return true;
-    },
-    [isMd],
-  );
+  const { uploading, onFiles } = useEditorImageDrop(isMd, pathRef, editorRef);
 
   // ---------- preview ----------
 
