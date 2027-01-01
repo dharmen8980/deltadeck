@@ -1,20 +1,14 @@
-"""The shared HTTP error type: modules raise a subclass of HttpError with the status to answer and
-a user-facing detail; a route either catches it or lets the app's handler turn it into
-{"detail": ...} with that status."""
+"""HTTP error responses: an uncaught HttpError (deltadeck.core.errors, re-exported here) answers
+{"detail": ...} with its status; no_store_json for uncached JSON replies."""
 
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from .core.errors import HttpError
+
 NO_STORE = {"Cache-Control": "no-store"}
-
-
-class HttpError(Exception):
-    def __init__(self, status: int, detail: str):
-        super().__init__(detail)
-        self.status = status
-        self.detail = detail
 
 
 def error_response(e: HttpError, headers: dict | None = None) -> JSONResponse:

@@ -20,6 +20,7 @@ import sys
 import threading
 from urllib.parse import urlsplit
 
+from .core.units import KB, MB
 from .pdf import (
     MARGINS_MM,
     NAV_TIMEOUT_MS,
@@ -37,8 +38,8 @@ log = logging.getLogger("deltadeck.desktop")
 READY_PREFIX = "DELTADECK_READY"
 HARD_EXIT_S = 3.0
 GRACEFUL_S = 2  # uvicorn timeout_graceful_shutdown in desktop mode (< HARD_EXIT_S)
-REQUEST_MAX = 1024 * 1024  # the bridge refuses bigger bodies
-RESPONSE_MAX = 512 * 1024 * 1024  # base64 PDF
+REQUEST_MAX = 1 * MB  # the bridge refuses bigger bodies
+RESPONSE_MAX = 512 * MB  # base64 PDF
 PDF_SLACK_S = 60.0  # bridge round trip on top of nav + ready timeouts (printToPDF itself)
 PDF_STATUSES = {500, 502, 503, 504}
 
@@ -93,7 +94,7 @@ class BridgeClient:
                 f"Authorization: Bearer {self._token}\r\nContent-Type: application/json\r\n"
                 f"Content-Length: {len(body)}\r\nAccept: application/json\r\nConnection: close\r\n\r\n")
         try:
-            reader, writer = await asyncio.open_connection("127.0.0.1", self.port, limit=64 * 1024)
+            reader, writer = await asyncio.open_connection("127.0.0.1", self.port, limit=64 * KB)
         except OSError as e:
             raise BridgeError(f"desktop bridge unreachable: {e.strerror or e}") from e
         try:

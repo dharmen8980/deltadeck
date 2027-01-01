@@ -33,11 +33,12 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 
-from .config import fold, write_private_json
+from .core.atomic import write_json_atomic
+from .core.layout import HIDING_FILE
+from .fs.pathnames import ancestors, fold, fold_rel, nfc
 
 log = logging.getLogger("deltadeck")
 
-HIDING_FILE = "hiding.json"
 MAX_RULES = 500  # per folder
 MAX_RULE_LEN = 512
 MAX_ADD = 100  # add_rules in one update
@@ -219,14 +220,10 @@ def clean_path(raw: object) -> str | None:
 
     if not isinstance(raw, str):
         return None
-    p = check_rel(unicodedata.normalize("NFC", raw), lambda _p: False)
+    p = check_rel(nfc(raw), lambda _p: False)
     if p is None or any(_always_hidden(c) for c in p.split("/")):
         return None
     return p
-
-
-def _fold_rel(rel: str) -> str:
-    return "/".join(fold(c) for c in rel.split("/"))
 
 
 def _v1_hide_path(rule: Rule) -> str | None:
@@ -265,7 +262,7 @@ def load_prefs(settings) -> HidingPrefs:
             log.info("hidden-file settings: dropping rule %r (%s)", r, e)
             continue
         if v1 and (p := clean_path(_v1_hide_path(rule))) is not None:
-            hide.setdefault(_fold_rel(p), p)
+            hide.setdefault(fold_rel(p), p)
             continue
         k = fold(rule.text)
         if k not in keys and len(rules) < MAX_RULES:
@@ -281,7 +278,7 @@ def load_prefs(settings) -> HidingPrefs:
             if c is None:
                 log.info("hidden-file settings: dropping %s path %r", key, p)
                 continue
-            into.setdefault(_fold_rel(c), c)
+            into.setdefault(fold_rel(c), c)
 
     if not v1:
         paths("hide", hide)
@@ -298,18 +295,14 @@ def load_prefs(settings) -> HidingPrefs:
 
 
 def save_prefs(settings, prefs: HidingPrefs) -> None:
-    write_private_json(prefs_path(settings), {
+    write_json_atomic(prefs_path(settings), {
         "version": 2, "root": settings.root, "hide_git": prefs.hide_git, "hide_dot": prefs.hide_dot,
         "rules": list(prefs.rules),
-        "show": list(prefs.show), "hide": list(prefs.hide)})
+        "show": list(prefs.show), "hide": list(prefs.hide)}, private=True)
 
 
 def _glob_escape(text: str) -> str:
     return re.sub(r"([*?\[\\])", r"\\\1", text)
-
-
-def _nfc(rel: str) -> str:
-    return rel if rel.isascii() else unicodedata.normalize("NFC", rel)
 
 
 def tracked_keep(repo, entries) -> dict[str, str]:
@@ -338,7 +331,7 @@ def tracked_keep(repo, entries) -> dict[str, str]:
         path = os.fsdecode(raw)
         if not raw or not path.startswith(prefix):
             continue
-        comps = _nfc(path[len(prefix):]).split("/")
+        comps = nfc(path[len(prefix):]).split("/")
         folded = [fold(c) for c in comps]
         first = next((i for i, c in enumerate(folded) if rx.match(c)), None)
         if first is None:
@@ -533,15 +526,15 @@ class Hiding:
             for p in raw:
                 from .paths import check_rel
 
-                if not isinstance(p, str) or check_rel(unicodedata.normalize("NFC", p), lambda _p: False) is None:
+                if not isinstance(p, str) or check_rel(nfc(p), lambda _p: False) is None:
                     raise HidingError(400, "not a folder-relative path", path=p if isinstance(p, str) else None)
-                out.append(unicodedata.normalize("NFC", p))
+                out.append(nfc(p))
             return out
 
         show_p, hide_p = paths(show), paths(hide)
-        both = {_fold_rel(p) for p in show_p} & {_fold_rel(p) for p in hide_p}
+        both = {fold_rel(p) for p in show_p} & {fold_rel(p) for p in hide_p}
         if both:
-            p = next(p for p in show_p if _fold_rel(p) in both)
+            p = next(p for p in show_p if fold_rel(p) in both)
             raise HidingError(400, "the same path is in show and hide", path=p)
         removes = {_key(r) for r in remove_rules if isinstance(r, str)}
         return adds, removes, show_p, hide_p
@@ -553,7 +546,7 @@ class Hiding:
         verdicts and reads follow the new settings at once). Uses what git was last found to ignore
         and track (kept up to date by the watcher and the passes; asked again after the update):
         no git runs here. HidingError: nothing changed."""
-        from .paths import PathGuard, ancestors
+        from .paths import PathGuard
 
         if not self.enabled:
             raise HidingError(409, self.disabled_reason or "hidden-file settings are off")
@@ -565,12 +558,12 @@ class Hiding:
         guard, ig = self.guard, self.ignored
         with _LOCK:
             cur = load_prefs(self.settings)  # another viewer sharing the data dir may have written it
-            shows = {_fold_rel(p): p for p in cur.show}
-            hides = {_fold_rel(p): p for p in cur.hide}
+            shows = {fold_rel(p): p for p in cur.show}
+            hides = {fold_rel(p): p for p in cur.hide}
             # 1. hide_git: the group header means "all of them, also future ones"
             git_on = cur.hide_git if hide_git is None else bool(hide_git)
             if git_on != cur.hide_git and ig is not None and ig.paths:
-                gpaths = {_fold_rel(p) for p in ig.paths}
+                gpaths = {fold_rel(p) for p in ig.paths}
                 # without choices or git: a path the ignore list or a pattern hides keeps its choice
                 bare = PathGuard.make_rules(UserRules(parse_rule(r) for r in cur.rules), {}, {},
                                             frozenset(), guard.tracked_keep, frozenset(), dot=cur.hide_dot)
@@ -618,7 +611,7 @@ class Hiding:
 
             # 4. hide: the path, and nothing below it keeps a choice
             for p in hide_p:
-                k = _fold_rel(p)
+                k = fold_rel(p)
                 below = k + "/"
                 for c in [c for c in (*shows, *hides) if c == k or c.startswith(below)]:
                     drop(c)
@@ -626,7 +619,7 @@ class Hiding:
                     hides[k] = p
             # 5. show: only what is still hidden, and never past a folder the user hid
             for p in show_p:
-                k = _fold_rel(p)
+                k = fold_rel(p)
                 drop(k)
                 v, at = guard.verdict_at(p, git, rules=rset)
                 if v.kind == "visible" or v.kind == "partial":
@@ -792,7 +785,7 @@ class Hiding:
                     i = next(i for i, c in enumerate(comps) if c[:1] == ".")
                     tops.add("/".join(comps[:i + 1]))
             for p in tops:
-                k = _fold_rel(p)
+                k = fold_rel(p)
                 if (p not in dirs and p not in files) or k in rules.show or k in rules.hide:
                     continue
                 if guard.verdict(p, git, rules=rules).kind != "visible":
@@ -804,13 +797,13 @@ class Hiding:
                 parent = p.rpartition("/")[0]
                 if (p not in dirs and p not in files) or (parent and parent not in dirs) or p in dot_rows:
                     continue
-                k = _fold_rel(p)
+                k = fold_rel(p)
                 if k in rules.show or k in rules.hide:
                     continue
                 if guard.verdict(p, None, rules=rules).kind != "visible":
                     continue  # partial for the ignore list (tracked or shown inside): not a git row
                 rows.append(row(p, p in dirs, "git", True))
-        rows.sort(key=lambda r: (_GROUP_ORDER[r["group"]], _fold_rel(r["path"])))
+        rows.sort(key=lambda r: (_GROUP_ORDER[r["group"]], fold_rel(r["path"])))
         truncated = len(rows) > ITEMS_MAX
         body = {"root": self.settings.root, "version": self.version, "hide_git": self.prefs.hide_git,
                 "hide_dot": self.prefs.hide_dot,

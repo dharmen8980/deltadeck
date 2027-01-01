@@ -12,8 +12,6 @@ the seen record is kept without its text."""
 from __future__ import annotations
 
 import asyncio
-import contextlib
-import hashlib
 import logging
 import os
 import sqlite3
@@ -26,6 +24,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from .core.hashing import sha256_hex
+from .core.layout import SEEN_FILE
+from .core.sqlite import is_disk_full, open_db, transaction, use_wal
+from .core.units import MB
 from .errors import no_store_json
 from .http_common import SEEN_PREFIX
 from .paths import PathError, check_rel, ext_of
@@ -33,15 +35,14 @@ from .readers import CONTENT_MAX, read_content
 
 log = logging.getLogger("deltadeck")
 
-SEEN_FILE = "seen.sqlite3"
 # Text sizes are counted in UTF-16 code units, like the UI (JavaScript string length).
 SNAPSHOT_MAX_CHARS = CONTENT_MAX  # /api/content serves at most this, so a fetched text always fits
-SNAPSHOTS_TOTAL_CHARS = 64 * 1024 * 1024
+SNAPSHOTS_TOTAL_CHARS = 64 * MB
 SNAPSHOTS_MAX = 1000
 SEEN_MAX_PER_ROOT = 20000
 SHA256_HEX = r"^[0-9a-f]{64}$"
 # a 2M-char snapshot JSON-encodes to at most 6 bytes per UTF-16 unit (\u00XX); plus mark entries
-SEEN_JSON_MAX = SNAPSHOT_MAX_CHARS * 6 + 4 * 1024 * 1024
+SEEN_JSON_MAX = SNAPSHOT_MAX_CHARS * 6 + 4 * MB
 CLIENT_ID_MAX = 64
 
 SCHEMA = """
@@ -61,22 +62,6 @@ _UNSET = object()  # commit(text=_UNSET): leave the snapshot alone
 
 def utf16_len(text: str) -> int:
     return len(text.encode("utf-16-le", "surrogatepass")) // 2
-
-
-def _is_full(e: sqlite3.Error) -> bool:
-    return isinstance(e, sqlite3.OperationalError) and "full" in str(e).lower()
-
-
-@contextlib.contextmanager
-def _tx(db: sqlite3.Connection):
-    db.execute("BEGIN IMMEDIATE")
-    try:
-        yield
-    except BaseException:
-        with contextlib.suppress(sqlite3.Error):
-            db.execute("ROLLBACK")
-        raise
-    db.execute("COMMIT")
 
 
 def _rec(root: str, path: str, mtime: float, size: int, viewed_at: float) -> dict:
@@ -109,10 +94,9 @@ class SeenDB:
         if not os.path.exists(self.path):  # create it 0600 (and never through a symlink)
             fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
             os.close(fd)
-        db = sqlite3.connect(self.path, timeout=5.0, check_same_thread=False, isolation_level=None)
+        db = open_db(self.path)
         try:
-            db.execute("PRAGMA journal_mode=WAL")
-            db.execute("PRAGMA synchronous=NORMAL")
+            use_wal(db)
             db.executescript(SCHEMA)
         except BaseException:
             db.close()
@@ -181,7 +165,7 @@ class SeenDB:
     # -- writes ----------------------------------------------------------------------------------
 
     def _write_commit(self, db, root: str, path: str, mtime: float, size: int, text, now: float) -> None:
-        with _tx(db):
+        with transaction(db):
             db.execute("INSERT OR REPLACE INTO seen VALUES (?, ?, ?, ?, ?)", (root, path, mtime, size, now))
             if isinstance(text, str) and (n := utf16_len(text)) <= self.snapshot_max_chars:
                 db.execute("INSERT OR REPLACE INTO snaps VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -198,7 +182,7 @@ class SeenDB:
             try:
                 self._write_commit(db, root, path, mtime, size, text, now)
             except sqlite3.Error as e:
-                if not _is_full(e):
+                if not is_disk_full(e):
                     raise
                 # Out of space: make room, then keep at least the seen record.
                 self._prune(db, root, 0.5)
@@ -211,7 +195,7 @@ class SeenDB:
         now = time.time() * 1000
         with self._lock:
             db = self._conn()
-            with _tx(db):
+            with transaction(db):
                 db.executemany("INSERT OR REPLACE INTO seen VALUES (?, ?, ?, ?, ?)",
                                [(root, p, m, s, now) for p, m, s in entries])
             self._prune(db, root, 1)
@@ -226,7 +210,7 @@ class SeenDB:
         moved = 0
         with self._lock:
             db = self._conn()
-            with _tx(db):
+            with transaction(db):
                 for table in ("seen", "snaps"):
                     cur = db.execute(
                         f"UPDATE OR REPLACE {table} SET path = ? || substr(path, ?) "  # noqa: S608 - fixed names
@@ -240,7 +224,7 @@ class SeenDB:
         """Drop the seen records of `paths` (snapshots are kept): an undone Mark as seen of new files."""
         with self._lock:
             db = self._conn()
-            with _tx(db):
+            with transaction(db):
                 db.executemany("DELETE FROM seen WHERE root = ? AND path = ?", [(root, p) for p in dict.fromkeys(paths)])
 
     def clear(self, root: str) -> tuple[list[str], float]:
@@ -249,7 +233,7 @@ class SeenDB:
         now = time.time() * 1000
         with self._lock:
             db = self._conn()
-            with _tx(db):
+            with transaction(db):
                 paths = [p for (p,) in db.execute("SELECT path FROM seen WHERE root = ?", (root,))]
                 db.execute("DELETE FROM seen WHERE root = ?", (root,))
                 db.execute("DELETE FROM snaps WHERE root = ?", (root,))
@@ -261,7 +245,7 @@ class SeenDB:
         max_chars = self.snapshots_total_chars * factor
         max_count = int(self.snapshots_max * factor)
         max_seen = int(self.seen_max_per_root * factor)
-        with _tx(db):
+        with transaction(db):
             self._prune_locked(db, root, max_chars, max_count, max_seen)
 
     @staticmethod
@@ -292,7 +276,7 @@ def text_if_digest(real: str, digest: str) -> str | None:
         return None
     if text is None:
         return None
-    return text if hashlib.sha256(text.encode("utf-8")).hexdigest() == digest else None
+    return text if sha256_hex(text) == digest else None
 
 
 def docx_text_if_digest(real: str, digest: str) -> str | None:
@@ -303,7 +287,7 @@ def docx_text_if_digest(real: str, digest: str) -> str | None:
         text = convert_cached(real, images=False).markdown
     except (DocxError, OSError):
         return None
-    return text if hashlib.sha256(text.encode("utf-8")).hexdigest() == digest else None
+    return text if sha256_hex(text) == digest else None
 
 
 def seen_disabled_reason(settings) -> str | None:

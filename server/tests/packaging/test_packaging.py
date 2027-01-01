@@ -1,8 +1,8 @@
 """Where the server finds the built UI and its data dir: installed wheel vs source checkout."""
 
+import sys
 from pathlib import Path
 
-from deltadeck import config
 from deltadeck.config import default_data_dir, find_ui_dir
 
 
@@ -39,7 +39,7 @@ def test_data_dir_in_checkout_is_dot_data(tmp_path):
 
 
 def test_data_dir_when_installed_is_per_user(tmp_path, monkeypatch):
-    monkeypatch.setattr(config.sys, "platform", "linux")
+    monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
     site = tmp_path / "site-packages"  # an installed package: no pyproject.toml above it
     assert default_data_dir(site) == str(tmp_path / "xdg" / "deltadeck")

@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
-import hashlib
-import json
 import os
-import secrets
-import sys
-import unicodedata
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+
+from .core.atomic import read_json_dict, write_json_atomic
+from .core.layout import ROOTS_DIR, STATE_FILE, TMP_GLOBS
+from .core.units import MB
+from .fs.pathnames import canonical_path, fold, path_within, root_key
 
 HOST = "127.0.0.1"  # hardcoded on purpose: never configurable
 DEFAULT_PORT = 8765
@@ -31,8 +30,7 @@ DEFAULT_DENY_EXCEPT = (".env*.example", ".env*.sample", ".env*.template")
 # only the untracked files around it are hidden (hiding.tracked_keep). Any item can be shown per path
 # in the Hidden files dialog. Other names starting with "." are hidden as dotfiles (hide_dot, hiding.py),
 # also when tracked; the dotted entries here keep the ignore list's reason (read-only when opened).
-DEFAULT_IGNORE = (".git", ".DS_Store", "node_modules", "__pycache__", ".venv", "venv", ".deltadeck-tmp-*",
-                  ".ldv-tmp-*")
+DEFAULT_IGNORE = (".git", ".DS_Store", "node_modules", "__pycache__", ".venv", "venv", *TMP_GLOBS)
 DEFAULT_SEARCH_MAX_MB = 2.0
 DEFAULT_SEARCH_MAX_FILES = 100_000  # files content-indexed in all (deltadeck.search)
 DEFAULT_SEARCH_MAX_TOTAL_MB = 2048.0  # their sizes added up
@@ -70,92 +68,12 @@ DEFAULT_HISTORY_KEEP = 50
 DEFAULT_UPLOAD_MAX_MB = 25.0
 DEFAULT_UPLOAD_EXT = ("png", "jpg", "jpeg", "gif", "webp", "svg", "pdf", "md", "mmd", "txt", "csv",
                       "json", "yaml", "yml", "py", "sh", "log")
-EDIT_MAX_BYTES = 2 * 1024 * 1024  # text saves
-STATE_FILE = "state.json"  # <data_dir>/state.json: {"last_root", "recent"}
+EDIT_MAX_BYTES = 2 * MB  # text saves
 RECENT_MAX = 10
 
 
 class ConfigError(ValueError):
     pass
-
-
-def fold(name: str) -> str:
-    """Canonical form for name matching: NFKC + casefold (so e.g. U+017F 'long s' == 's',
-    NFD == NFC). APFS is case- and normalisation-insensitive, so plain .lower() is not enough."""
-    if name.isascii():
-        return name.lower()  # the same result, without the two normalisations (the walker's hot path)
-    return unicodedata.normalize("NFKC", unicodedata.normalize("NFKC", name).casefold())
-
-
-def root_key(root: str) -> str:
-    """Short stable name for a canonical root path (recovery store dir, search index file)."""
-    return hashlib.sha256(root.encode("utf-8")).hexdigest()[:24]
-
-
-def canonical_path(path: str) -> str:
-    """realpath, then (on macOS) the on-disk spelling of the longest existing prefix.
-
-    os.path.realpath resolves symlinks but keeps the requested letter case and Unicode
-    normalisation, while APFS treats 'ROOT' and 'root' (or NFD and NFC) as the same folder. The
-    kernel's F_GETPATH on an open descriptor returns the name as stored on disk."""
-    real = os.path.realpath(path)
-    head, tail = real, []
-    while not os.path.lexists(head):
-        nh, t = os.path.split(head)
-        if nh == head:
-            break
-        tail.append(t)
-        head = nh
-    if sys.platform == "darwin":
-        try:
-            import fcntl
-
-            fd = os.open(head, os.O_RDONLY)
-            try:
-                buf = fcntl.fcntl(fd, fcntl.F_GETPATH, bytes(1024))
-            finally:
-                os.close(fd)
-            got = os.fsdecode(buf.split(b"\0", 1)[0])
-            if got and os.path.isabs(got):
-                head = got
-        except (OSError, AttributeError, ImportError):
-            pass
-    return os.path.join(head, *reversed(tail)) if tail else head
-
-
-def _str_within(child: str, parent: str) -> bool:
-    try:
-        return os.path.commonpath([child, parent]) == parent
-    except ValueError:
-        return False
-
-
-def _id_within(child: str, parent: str) -> bool:
-    """Identity check: is `parent` (by st_dev/st_ino) `child` itself or one of its existing
-    ancestors? Independent of spelling, case and normalisation."""
-    try:
-        pst = os.stat(parent)
-    except OSError:
-        return False
-    cur = os.path.realpath(child)
-    while True:
-        try:
-            if os.path.samestat(os.stat(cur), pst):
-                return True
-        except OSError:
-            pass
-        nxt = os.path.dirname(cur)
-        if nxt == cur:
-            return False
-        cur = nxt
-
-
-def path_within(child: str, parent: str) -> bool:
-    """True if child is parent or below it, robust to case/normalisation variants (APFS) and to
-    symlinks. Errs towards True (folded string comparison) because it guards the recovery store."""
-    c, p = canonical_path(child), canonical_path(parent)
-    return _str_within(c, p) or _str_within(fold(c), fold(p)) or _id_within(c, p)
-
 
 
 @dataclass
@@ -170,9 +88,9 @@ class Settings:
     ignore: tuple[str, ...] = DEFAULT_IGNORE  # the base list: DEFAULT_IGNORE + ignore_extra
     # --ignore: always applied, also to tracked files; a single item can still be shown per path
     ignore_extra: tuple[str, ...] = ()
-    search_max_bytes: int = int(DEFAULT_SEARCH_MAX_MB * 1024 * 1024)
+    search_max_bytes: int = int(DEFAULT_SEARCH_MAX_MB * MB)
     search_max_files: int = DEFAULT_SEARCH_MAX_FILES
-    search_max_total_bytes: int = int(DEFAULT_SEARCH_MAX_TOTAL_MB * 1024 * 1024)
+    search_max_total_bytes: int = int(DEFAULT_SEARCH_MAX_TOTAL_MB * MB)
     ui_dir: str = DEFAULT_UI_DIR
     # backstop rescans (seconds; None = default, 0 = off): directory pass / full pass
     reconcile_interval: float | None = None
@@ -183,7 +101,7 @@ class Settings:
     edit_off_reason: str = ""  # why editing is off for this root although allowed (see editable())
     data_dir: str = DEFAULT_DATA_DIR
     history_keep: int = DEFAULT_HISTORY_KEEP
-    upload_max_bytes: int = int(DEFAULT_UPLOAD_MAX_MB * 1024 * 1024)
+    upload_max_bytes: int = int(DEFAULT_UPLOAD_MAX_MB * MB)
     upload_ext: tuple[str, ...] = DEFAULT_UPLOAD_EXT
     edit_max_bytes: int = EDIT_MAX_BYTES
     lock_root: bool = False  # --lock-root: the browser cannot switch folders
@@ -229,7 +147,7 @@ class Settings:
     def store_dir(self) -> str:
         """Per-root recovery store: history, trash and audit of one root never mix with another
         root's (several viewers may share the default data dir)."""
-        return os.path.join(self.data_dir, "roots", self.root_key)
+        return os.path.join(self.data_dir, ROOTS_DIR, self.root_key)
 
     def editable(self) -> "Settings":
         """This root's settings: a folder that holds the data dir (or sits inside it) opens read-only,
@@ -351,12 +269,7 @@ def _state_path(data_dir: str) -> str:
 def load_state(data_dir: str) -> dict:
     """{"last_root": str|None, "recent": [str]} from <data_dir>/state.json; anything malformed
     reads as empty (the file only holds conveniences, never permissions beyond 'recent')."""
-    try:
-        with open(_state_path(data_dir), encoding="utf-8") as f:
-            raw = json.load(f)
-    except (OSError, ValueError):
-        raw = {}
-    raw = raw if isinstance(raw, dict) else {}
+    raw = read_json_dict(_state_path(data_dir)) or {}
     last = raw.get("last_root")
     recent = [p for p in raw.get("recent") or [] if isinstance(p, str) and os.path.isabs(p)]
     return {"last_root": last if isinstance(last, str) and os.path.isabs(last) else None,
@@ -366,25 +279,7 @@ def load_state(data_dir: str) -> dict:
 def save_state(data_dir: str, state: dict) -> None:
     """Atomic write (tmp + os.replace), mode 0600, data dir 0700."""
     data = {"last_root": state.get("last_root"), "recent": list(state.get("recent") or [])[:RECENT_MAX]}
-    write_private_json(_state_path(data_dir), data)
-
-
-def write_private_json(path: str, data) -> None:
-    """Atomic JSON write: a fresh tmp file (O_EXCL, never through a symlink) at mode 0600, fsync,
-    os.replace; its directory is created 0700."""
-    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-    tmp = f"{path}.tmp-{secrets.token_hex(4)}"
-    try:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        with open(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
+    write_json_atomic(_state_path(data_dir), data, private=True)
 
 
 def settings_from_args(argv: list[str] | None = None, env: dict | None = None) -> Settings:
@@ -418,15 +313,15 @@ def settings_from_args(argv: list[str] | None = None, env: dict | None = None) -
         deny=list(a.deny) + _split_env(env_var(env, "DENY")),
         ignore=list(a.ignore) + _split_env(env_var(env, "IGNORE")),
         no_default_deny=a.no_default_deny,
-        search_max_bytes=int(mb * 1024 * 1024),
+        search_max_bytes=int(mb * MB),
         search_max_files=max(1, max_files),
-        search_max_total_bytes=max(1, int(total_mb * 1024 * 1024)),
+        search_max_total_bytes=max(1, int(total_mb * MB)),
         ui_dir=a.ui_dir or DEFAULT_UI_DIR,
         allow_edit=not (bool(a.read_only) or truthy(env_var(env, "READ_ONLY"))),
         data_dir=data_dir,
         history_keep=a.history_keep if a.history_keep is not None else DEFAULT_HISTORY_KEEP,
         upload_max_bytes=int((a.upload_max_mb if a.upload_max_mb is not None else DEFAULT_UPLOAD_MAX_MB)
-                             * 1024 * 1024),
+                             * MB),
         upload_ext=tuple(e for v in a.upload_ext for e in _split_env(v)) if a.upload_ext else DEFAULT_UPLOAD_EXT,
         lock_root=bool(a.lock_root) or truthy(env_var(env, "LOCK_ROOT")),
         root_source=source,

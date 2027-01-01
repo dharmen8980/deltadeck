@@ -17,12 +17,12 @@ import os
 import stat as stat_mod
 import threading
 import time
-import unicodedata
 from dataclasses import dataclass
 from typing import Callable
 
+from .fs.pathnames import fold_rel, nfc
 from .git import GitError, GitRepo
-from .paths import DENIED, PathError, PathGuard, Verdict, ext_of, fold_rel, kind_of
+from .paths import DENIED, PathError, PathGuard, Verdict, ext_of, kind_of
 
 log = logging.getLogger("deltadeck")
 
@@ -60,10 +60,6 @@ class HiddenEntry:
         return out
 
 
-def _nfc(rel: str) -> str:
-    return rel if rel.isascii() else unicodedata.normalize("NFC", rel)
-
-
 class GitIgnored:
     """Paths git ignores below the root (root-relative, NFC, topmost only; a directory stands for
     everything below it): the last known answer. Kept up to date whether or not they are hidden
@@ -88,14 +84,14 @@ class GitIgnored:
     def contains(self, rel: str) -> bool:
         """rel itself is ignored (the walker: its ancestors were pruned already)."""
         paths = self.paths
-        return bool(paths) and _nfc(rel) in paths
+        return bool(paths) and nfc(rel) in paths
 
     def covers(self, rel: str) -> bool:
         """rel or one of its ancestors is ignored."""
         paths = self.paths
         if not paths or not rel:
             return False
-        rel = _nfc(rel)
+        rel = nfc(rel)
         if rel in paths:
             return True
         i = rel.find("/")
@@ -137,7 +133,7 @@ class GitIgnored:
                 return None  # the root or one of its ancestors is ignored
             if not p.startswith(prefix):
                 continue
-            rel = _nfc(p[len(prefix):].rstrip("/"))
+            rel = nfc(p[len(prefix):].rstrip("/"))
             if not rel or any(c in ("", ".", "..") for c in rel.split("/")):
                 continue
             if self.guard is not None and any(self.guard.is_always_hidden(c) for c in rel.split("/")):
@@ -222,7 +218,7 @@ class GitIgnored:
                 return
             if found is None:
                 return
-            queried = [_nfc(r) for r in rels]
+            queried = [nfc(r) for r in rels]
             keep = {p for p in self.paths if not any(p == q or p.startswith(q + "/") for q in queried)}
             keep |= found
             self.paths = frozenset(p for p in keep if not _below_any(p, keep))

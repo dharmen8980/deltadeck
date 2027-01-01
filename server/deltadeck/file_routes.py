@@ -4,7 +4,6 @@ by the app's handler (deltadeck.errors)."""
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 from urllib.parse import quote
@@ -13,6 +12,8 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from .config import Settings
+from .core.hashing import sha256_hex
+from .core.units import MB
 from .docx import DOCX_MAX, convert_cached
 from .http_common import same_site_request
 from .paths import INLINE_MIME, PathGuard, ext_of, kind_of, mime_of
@@ -90,7 +91,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
         if text is None:
             return JSONResponse({"detail": "file too large", "size": len(data)}, status_code=413)
         return reply({"path": r.rel, "text": text,
-                      "size": len(data), "truncated": False, "sha256": hashlib.sha256(data).hexdigest(),
+                      "size": len(data), "truncated": False, "sha256": sha256_hex(data),
                       "mtime": st.st_mtime_ns / 1e9}, revealed)
 
     @get("/api/text")
@@ -156,7 +157,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
         if fmt not in ("html", "markdown"):
             return JSONResponse({"detail": "format must be html or markdown"}, status_code=400)
         if st.st_size > DOCX_MAX:
-            return JSONResponse({"detail": f"document larger than {DOCX_MAX // (1024 * 1024)} MB",
+            return JSONResponse({"detail": f"document larger than {DOCX_MAX // MB} MB",
                                  "size": st.st_size}, status_code=413)
         try:
             res = convert_cached(r.real, images=fmt == "html", st=st)
