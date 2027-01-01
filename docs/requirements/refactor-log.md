@@ -345,3 +345,75 @@ itself, so no shims are left at the old web paths. The test glob was already `te
 **W2 review fixes.**
 - NFR line references left stale by track (a) now point at the constants again: NFR-LIMIT-SRV-17, -DOCX-01, -HID-05, -WEB-17, -19, -20, -22, -28, -DUP-01, -02, -03, -05, -09 and NFR-SEC-09. Also renumbered rows whose file moved by an import line: NFR-LIMIT-WEB-12 (find-controller.tsx:16), NFR-A11Y-04 (editor-pane.tsx:659), FR-EDITOR-11 (find-controller.tsx:101-151), FR-DESK-NAV-02 (find-controller.tsx:123-126). Every FR/NFR `file:line` ref was then compared with the same row at f201ecf (old text at old lines = new text at new lines). The only differences left are whole-file ranges whose imports changed, and constants already moved to `constants.ts`.
 - Comments naming web/src/lib/app-keys.ts now name lib/keys/app-keys.ts: desktop/src/constants/menu.ts:1 and the contract comment at desktop/src/shared/contract.ts:11 = web/src/lib/desktop/contract.ts:11 (both edited together, still byte-identical). This is done here, so X1 no longer needs to do it.
+
+## S3
+
+New `server/deltadeck/api/` (paths, headers, messages, constants, limits, responses, routing, models,
+deps, security, activity, gates, multipart). It imports only `deltadeck.core`, never a feature.
+`app.py`, `events.py`, `file_routes.py`, `git_routes.py`, `edit_routes.py`, `hiding_routes.py`,
+`roots.py` and `seen.py` import from it. The route modules stay where they are (S4/S6 move them).
+Shims until S6: `http_common.py` (every name it had) and `errors.py` (HttpError, NO_STORE,
+error_response, no_store_json, register_error_handler). No status, message, header set, header order
+or body changed (see the S3 verification below).
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S3 | `http_common.py`: ROOTS_PREFIX, SEEN_PREFIX, HIDING_PREFIX, is_roots_path, is_seen_path, is_hiding_path, is_gated_path; `edit_routes.py`: EDIT_PREFIX, is_edit_path | moved to `api/paths.py`; the four predicates share `under(prefix, path)` | Needed (gates, SecurityMiddleware, RootSwitcher). Shorter: one prefix test instead of four copies | app, roots, seen, hiding_routes, edit_routes, api/gates, api/security | FR-SEC-02, -05, -06 |
+| S3 | route literals (`"/api/config"` … `"/api/git/blame"`, `"/api/{rest:path}"`, `"/api/edit/upload"`, the `"/{rest:path}"` suffixes) | named in `api/paths.py` (API_*, EDIT_UPLOAD, REST, API_REST), values unchanged; `web/src/lib/api/routes.ts` now names `api/paths.py` | Plan §4.1; `/api/config`, `/api/events`, `/api/{rest:path}` and the upload path were each spelled in two modules | app, roots, events, file_routes, git_routes, edit_routes, hiding_routes, seen, api/activity | FR-API-01…05, FR-LIVE-01 |
+| S3 | `http_common.py`: ALLOWED_HOSTS; `edit_routes.py`: DEV_UI_PORT, MAX_UPLOAD_FILES, EDIT_METHODS, MUTATING; `app.py`: ALLOWED_METHODS; `max_fields=20` | moved to `api/constants.py` (MUTATING → MUTATING_METHODS, ALLOWED_METHODS → READ_METHODS, the 20 → MAX_UPLOAD_FIELDS); method sets are tuples now, in Allow-header order | roots imported DEV_UI_PORT from edit_routes (wrong direction). READ_METHODS also spells `Allow: GET, HEAD` and the GET/HEAD route lists | app, roots, api/gates, api/security, edit_routes | FR-SEC-01, -02, NFR-LIMIT-SRV-19 |
+| S3 | `app.py`: CSP and the three copies of the CSP/Referrer-Policy/nosniff header tuples in SecurityMiddleware; `file_routes.py`: SVG_CSP, PDF_CSP | merged into `api/constants.py` (CSP, SVG_CSP, PDF_CSP, SECURITY_HEADERS) | Duplicates; same values and order | api/security, file_routes, tests/api/test_security_and_api.py (imports CSP from api.constants) | FR-SEC-01, -12, NFR-SEC-04, -05 |
+| S3 | `app.py`: SecurityMiddleware, ActivityMiddleware | moved to `api/security.py`, `api/activity.py` | Plan §2.1; roots imported SecurityMiddleware from app | app, roots | FR-SEC-01…03, FR-LIVE-05, NFR-SEC-02…04 |
+| S3 | `http_common.py`: host_only, forwarded_hosts_ok, same_site_request | moved to `api/security.py` (the two Sec-Fetch-Site values named SAME_SITE_VALUES); new `loopback_origins(port)` replaces the Origin-set comprehension in `app.create_app` and `RootSwitcher.__init__` | Duplicate comprehension | app, roots, file_routes, hiding_routes, api/deps | FR-SEC-03, -04, NFR-SEC-02, -07 |
+| S3 | `http_common.send_json`; SecurityMiddleware's two inline `http.response.start` replies (405, 400) | merged into `api/responses.py` (`send_body` writes content-type + content-length + the given headers; `send_json` adds Cache-Control no-store as before) | Same header prefix three times. SecurityMiddleware keeps its compact body (`json.dumps(…, separators=(",", ":"))`, byte-identical) and no Cache-Control (R4) | api/gates, api/security | FR-SEC-01, -02, -03 |
+| S3 | `errors.py`: NO_STORE, error_response, register_error_handler, no_store_json | moved to `api/headers.py` (NO_STORE) and `api/responses.py`; `errors.py` is a shim | Plan §2.1 | app, roots, seen, hiding_routes, git_routes, file_routes, edit_routes | FR-API-06 |
+| S3 | ~20 inline `JSONResponse({"detail": …}, status_code=…)` in app.py, file_routes.py, git_routes.py | merged into `api/responses.detail(status, msg, *, headers=None, **fields)` (`size` goes in `fields`, after `detail` as before) | Duplicates. `detail` adds no header unless asked (R4): /api/pdf's HEAD keeps only `Allow: GET`, git errors keep no-store, the rest none | those modules | FR-API-04, -05, FR-READ-04…12, FR-GIT-06 |
+| S3 | `{"Cache-Control": "no-store"}` (6 literals), `"no-cache"` (mount_ui, /api/raw), the SSE header dict, the three `X-History-*` names | named in `api/headers.py` (NO_STORE, NO_CACHE, SSE_HEADERS, HISTORY_*); dict order kept where they are spread | Duplicates; client-read header names in one place | app, file_routes, git_routes, edit_routes, events | FR-READ-05, -12, FR-EDIT-08, FR-LIVE-01 |
+| S3 | local `get()` in `mount_ui`, `create_app`, `register_file_routes`, `register_git_routes`, `register_edit_routes`; `app.api_route(…, methods=["GET", "HEAD"])` in roots, hiding_routes, seen | merged into `api/routing.read_route(app, path)` (create_app, file_routes and edit_routes keep a one-line `get` over it) | Five copies of the same two lines | those modules | FR-API-*, FR-GIT-06 |
+| S3 | `git_routes.py`: `guarded()` + the `isinstance(repo, JSONResponse)` check in each route; the `same_site` parameter of `register_git_routes` | `repo_for()` raises HttpError 403/404, answered by the app's handler (same body, no headers, as before); new `api/deps.require_same_site(request, refusal)`; `register_git_routes(app, repo_of)` | Shorter. The only caller passed `same_site_request` | app | FR-GIT-06, FR-SEC-04, NFR-SEC-07 |
+| S3 | `file_routes.py` /api/pdf cross-site check | uses `require_same_site` | Same 403 body, no headers | — | FR-READ-12, NFR-SEC-07 |
+| S3 | `hiding_routes.py`: the same-site check + ctx() in hiding_get, hiding_items, hiding_count | merged into `read_ctx(request, root)` | Three copies; order kept (cross-site first, then the folder checks) | — | FR-HIDE-10…12, FR-SEC-04 |
+| S3 | `edit_routes.EditGate`, `roots.RootGate` | merged into `api/gates.py`: `TokenGate` (caller_refusal: token, Sec-Fetch-Site, Origin; refuse: 405 adds Allow) + `collect_headers`, `content_length_refusal`, `content_type_of`; EditGate and RootGate subclasses keep their own header, messages, methods, pre-checks (disabled / GET-HEAD pass / POST only / --lock-root) and body handling (streamed limit / buffer and replay). RootGate takes `json_max` and `seen_max` so api imports no feature | The checks were line-for-line copies (R6). Exact messages and statuses kept: 182 requests before/after identical | app, roots | FR-SEC-05, -06, FR-EDIT-01, FR-HIDE-15, FR-SEEN-11, NFR-SEC-06, NFR-LIMIT-SRV-29 |
+| S3 | `edit_routes._UploadTooLarge`, `_LimitedMultiPart` | moved to `api/multipart.py` as UploadTooLarge, LimitedMultiPart | Plan §2.1 | edit_routes | FR-EDIT-10, NFR-LIMIT-SRV-18, -19 |
+| S3 | `app.py`: `edit_max_bytes * 6 + 64 * KB`, `upload_max_bytes * MAX_UPLOAD_FILES + 1 * MB`; `seen.py`: `SNAPSHOT_MAX_CHARS * 6 + 4 * MB` | `api/limits.py` (JSON_ESCAPE_FACTOR, EDIT_JSON_HEADROOM, UPLOAD_HEADROOM, SEEN_JSON_HEADROOM, json_budget, upload_budget) | The ×6 escape factor twice, magic headrooms named; same numbers (SEEN_JSON_MAX 16 MB) | app, seen | NFR-LIMIT-SRV-17, -20, -30 |
+| S3 | `seen.CLIENT_ID_MAX`, `hiding_routes.CLIENT_ID_MAX`; `seen._Body`, the root/client fields of `HidingUpdate`, `roots._Body`, `edit_routes._Body`, `seen.MarkEntry`'s config | merged into `api/limits.CLIENT_ID_MAX` and `api/models.py` (LenientBody: extra ignored; ClientBody: + root, client). HidingUpdate keeps `extra="forbid"`, edit bodies keep `populate_by_name` (pydantic merges the configs) | Duplicates; same field order, so the same 422 lists | seen, hiding_routes, roots, edit_routes | FR-SEEN-*, FR-HIDE-13, NFR-LIMIT-SRV-33 |
+| S3 | repeated details: "Not Found" (4), "no folder selected" (3), "Method Not Allowed" (4), "request body too large" (6), "invalid content-length" (2), "cross-site requests are refused" (4); the gate messages | named in `api/messages.py` | Duplicates; text unchanged | app, roots, seen, hiding_routes, file_routes, api/* | FR-API-04, -13, FR-SEC-05, -06 |
+| S3 | `app.py` /api/search `limit: int = 50` | `search.MAX_FILES` (50, the cap `SearchIndex.search` clamps to) | Plan §4.1 | — | FR-SEARCH-01 |
+| S3 | `app.py` re-exports "for older imports" (ALLOWED_HOSTS, the prefixes, is_*_path, forwarded_hosts_ok, same_site_request) and of PDF_CSP, SVG_CSP, CSP | removed | Not needed: no importer in server, tests, desktop or scripts (grep); the one test import of CSP now names api.constants | tests/api/test_security_and_api.py | FR-SEC-12 |
+| S3 | `http_common.py`, `errors.py` | shims (re-exports only), removed in S6 | Nothing in `server/` imports them any more; kept per plan Q1 | — | — |
+| S3 | kept as is | — | The hiding/seen control-app replies stay returned no-store responses: the control app has no HttpError handler, and adding one would turn a stray HttpError there from 500 into its status. The same-site check is a call, not `Depends`: a dependency runs before query validation, so a cross-site request with a bad query would get 403 instead of 422. The no-folder catch-all keeps its literal method list (not EDIT_METHODS: same values, different meaning). ROOTS_JSON_MAX stays in roots.py | — | R4, R6 |
+| S3 | `api/security.SecurityMiddleware` header append | plain loop instead of a generator | Nicer one-liner cost ~0.5 µs per response (interleaved microbenchmark: 3.4 µs old, 4.0 µs generator, 3.4 µs loop) | — | NFR-PERF (per-request overhead) |
+
+### S3 verification (§8, §8.2)
+
+- **Checks:** pytest 462 passed (462 collected); check-ruff within the baseline (edit_routes PLR2004
+  and roots I001/PLR2004 entries dropped); check-sizes with the baseline shrunk (roots.py 382 → 304,
+  seen.py 421 → 420; every `api/` module is under 250 lines, gates.py the largest at 223);
+  check-test-imports ok; web test (357), lint (177 warnings), typegen, tsc, build; desktop test (27)
+  and typecheck; site lint and build. Each `api` module imports on its own; `api` imports only
+  `deltadeck.core` (grep). The intermediate commit (app side switched, gates not yet merged) was
+  tested on its own: api, roots, seen, edit, git tests and hiding/test_gate.py, 151 passed.
+- **Parity (R4, R6):** a TestClient script sent 182 requests to the RootSwitcher (editing on, read-only,
+  `--lock-root`, no folder) on the old and the new sources: every gate refusal (token, cross-site,
+  Origin, content type, Content-Length over the limit or not a number, streamed and buffered body
+  limits, 405 with Allow, `--lock-root`, editing disabled), the SecurityMiddleware 405 and forwarded-host
+  400, the TrustedHost 400, the control-app 404/409/422 answers, git/PDF/hiding cross-site refusals,
+  /api/raw CSPs, /api/pdf HEAD, JSON errors with `size`, and normal answers. Status, every header
+  (in order) and body were identical apart from file mtimes.
+- **FR/NFR:** FR-API-*, FR-SEC-*, FR-EDIT-01, -08, -10, FR-HIDE-10…15, FR-SEEN-11, FR-GIT-06,
+  FR-READ-05, -12, FR-LIVE-01, -05; NFR-SEC-01…08, -16; NFR-LIMIT-SRV-* pass through their tests and
+  the parity run. Code columns updated for FR-API-04, -06, FR-SEC-01…06, -12, FR-EDIT-01, -10,
+  FR-HIDE-10, -15, FR-SEEN-11, FR-GIT-06, FR-READ-05, FR-LIVE-01, -05, NFR-SEC-02…07,
+  NFR-LIMIT-SRV-19, -20, -29, -30, -33.
+- **Perf (`SKIP_BUILD=1 PHASES='start lat'`, ports 8900+):** three before/after pairs, the "before"
+  runs from an export of the base commit on `PYTHONPATH`. The machine was loaded by other benchmarks
+  (load average 11 to 42), and untouched routes (csv, xlsx) moved by ±40% between runs. Pair 1
+  (load 40+): after slower on every metric, untouched ones too. Pair 2: mixed; `lat.tree-big` +67%
+  flagged while `search-big` was −47% and git-status −51%. Pair 3 (load 11 to 20): after faster on
+  every start and latency metric (−26% to −67%). The only per-request code that changed on every
+  route is SecurityMiddleware; an interleaved microbenchmark of the old and new middleware
+  (30 × 20,000 requests each) gave 3.40 vs 3.41 µs median, after the generator fix above. Verdict:
+  noise, no regression.
+- **V-pkg self-check:** the wheel (`uv build --wheel`) has `deltadeck/api/*` and `ui/index.html`.
+  Installed in a fresh venv: `--self-check` passes, and a server started from the wheel serves the UI
+  (`/` 200, DeltaDeck title), `/api/config`, the 405 with the security headers and the EditGate 403;
+  the data dir goes to XDG.
