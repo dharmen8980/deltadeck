@@ -443,3 +443,55 @@ path to follow). Every other grep hit for a moved file's old path outside this l
 that kept the name (`@/lib/api`, `@/lib/diff`, `@/lib/find/targets`) or a new path. All relative links in
 README, `docs/*.md`, `docs/requirements/*.md`, `site/README.md` and `web/README.md` resolve (anchors included);
 the three remaining "links" are examples inside code spans.
+
+## S4C
+
+`server/deltadeck/git.py` (770 lines) and `git_routes.py` became the `server/deltadeck/git/` package:
+`constants.py` (limits, versions, SAFE_CONFIG, key patterns, parsed field counts), `exe.py` (find_git,
+version_of, base_env), `process.py` (GitError, run_git on `core.proc.run_capped`, config_env, first_line),
+`repo.py` (GitRepo: sandboxed calls, path rules), `status.py` / `blob.py` / `blame.py` (GitRepo's views,
+as mixins, plus the pure parsers), `link.py` (GitLink, DetectTimeout, open_repo) and `routes.py`
+(register_git_routes). The longest file is 205 lines. The package `__init__.py` has the old module
+docstring and no re-exports, so nothing can patch a name that no code reads. Every importer
+(app.py, hidden.py, hiding.py, the tests) names a submodule. No shim is left: the old paths had no
+other importers, and `deltadeck.git` is now the package. No status, message, header or JSON key changed.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S4c | `git.py`: GIT_MIN_VERSION … BINARY_SNIFF, SAFE_CONFIG, FILTER_KEY, PROTOCOL_KEY, REMOTE_KEY, EMPTY_TREE, OID, VERSION | moved to `git/constants.py`; the literal limits `4 * MB` (config listing) and `64 * KB` (detection) named CONFIG_OUTPUT_MAX and DETECT_OUTPUT_MAX, the `[:300]` of an error line ERROR_LINE_MAX | Plan §2.1/§4.1; same values | repo, link, process, routes, hiding (OUTPUT_MAX) | NFR-LIMIT-GIT-*, NFR-COMPAT-07 |
+| S4c | `git.py`: STATUS_RANK | removed | Not needed: never read since it was added (ca43744); no web or test use | — | — |
+| S4c | `git.py`: _found, _versions, _base_env, _version, _xcode_git, _candidates, find_git, version_of | moved to `git/exe.py`; `_base_env` renamed base_env (imported by repo and link) | Plan §2.1 | repo, link, tests/helpers/git.py, git tests | FR-GIT-01, NFR-SEC-17 |
+| S4c | `git.py`: GitError, run_git, _first_line | moved to `git/process.py` (first_line public) | Plan §2.1; already on core.proc since S2 | repo, blob, blame, link, routes, hidden | FR-GIT-08, NFR-REL-11 |
+| S4c | `GitRepo._env` and `open_repo`'s GIT_CONFIG_COUNT/KEY_n/VALUE_n loop | merged into `process.config_env(base, pairs)` | Duplicate loop; same keys in the same insertion order | repo, link | FR-GIT-07, NFR-SEC-17 |
+| S4c | `git.py`: _Entry, GitRepo status methods (_pathspec … _entry_for) | moved to `git/status.py` (Entry, StatusMixin); the token loops of `_raw_status` and `_numstat` became `parse_status(out)` and `parse_numstat(out)` | Plan §2.1; parsers testable without a repo. Shorter: GitRepo is 156 lines | repo | FR-GIT-03, FR-HIDE-17 |
+| S4c | `git.py`: GitRepo._head_blob, _head_docx, file; `_line_count`; three `b"\0" in data[:BINARY_SNIFF]` | moved to `git/blob.py` (BlobMixin, line_count); the sniff merged into `looks_binary(data)` | Duplicate expression (status, blob, blame) | status, blame | FR-GIT-04, NFR-LIMIT-GIT-08 |
+| S4c | `git.py`: GitRepo.blame, _parse_blame | moved to `git/blame.py` (BlameMixin, parse_blame) | Plan §2.1 | repo | FR-GIT-05 |
+| S4c | `git.py`: GitLink, DetectTimeout, open_repo | moved to `git/link.py` | Plan §2.1 | app | FR-GIT-01 |
+| S4c | `git_routes.py`: register_git_routes | moved to `git/routes.py`; the module is deleted (app.py was its only importer) | Plan §2.1 (feature package) | app (import line) | FR-GIT-03…06 |
+| S4c | ruff findings of `git.py` (FURB167 ×3, PLR2004 ×13, PLW1510 ×2, UP031) | fixed in the new files: `re.DOTALL` for `re.S`, `check=False` (the default) on the two `subprocess.run` calls, `"…{}.{}…".format(*NO_LAZY_FETCH_VERSION)` for `%` (same text, checked), `HTTPStatus` members for 404/413/503/504, named field counts (ORDINARY_FIELDS, RENAME_FIELDS, UNMERGED_FIELDS, NUMSTAT_FIELDS, LS_TREE_FIELDS, BLAME_HEADER_FIELDS, DETECT_LINES; the split limits are `N - 1`), SYMLINK_MODE | The ratchet is per file: the moved code would have been new findings. The `git.py` baseline entry is gone | ruff and size baselines shrank (`--update`) | FR-GIT-*, NFR-SEC-17 |
+| S4c | `hidden.py` `from .git import GitError, GitRepo` | `from .git.repo import GitError, GitRepo` (one line, as before: hidden.py is at its size baseline; GitError is defined in git/process.py) | Keeps hidden.py's line count until S5 rewrites it | — | FR-HIDE-* (git-ignored) |
+| S4c | 10 `gitmod.*` monkeypatches | retargeted to the module that reads the name: `CONTENT_MAX` → blame, blob and status (the old single namespace covered all three); `run_git` → `git.link` (detection wrapper, test_detect) and `git.repo` (status timeout, test_status); `DETECT_RETRY_S` ×3 → `git.link`; `_base_env` → `base_env` in `git.repo` and `git.link`; `version_of`, `FILTER_KEY` → `git.repo`; `GitRepo.run` → the class from `git.repo` | A patch on a module that no longer reads the name passes silently (R1). Each target was checked to be read in that module | git tests, hiding/test_hidden_gitignored.py, helpers/git.py | FR-GIT-01, -07, -08, NFR-LIMIT-GIT-02 |
+
+- **FR/NFR re-verified (plan §8 row S4c):** FR-GIT-01…08 and FR-HIDE-17 (Code column now names
+  `git/*.py` symbols); FR-CHANGES-12, -13 (server side: /api/git/file and /api/git/status answers
+  unchanged, their tests pass); NFR-LIMIT-GIT-01…08, NFR-LIMIT-DUP-11, NFR-SEC-17, NFR-REL-11,
+  NFR-COMPAT-07 (same values, now in `git/constants.py`). No line numbers added.
+- **Checks:** pytest 461 passed, 1 skipped (test_pdf needs Chrome and a UI build, as before); 462
+  collected before and after. check-ruff within the baseline (the `git.py` entry dropped, no new
+  pair); check-sizes with the `git.py` entry dropped (hidden.py kept at 339 lines); check-test-imports
+  ok. Web: `npm test` 357 passed, lint 177 warnings (0 errors), `next typegen` and `tsc --noEmit`
+  clean. Desktop: `npm test` 27 passed, typecheck clean.
+- **V-pkg self-check:** the wheel has `deltadeck/git/{__init__,constants,exe,process,repo,status,blob,
+  blame,link,routes}.py` and no `git.py` / `git_routes.py`. Installed in a fresh venv: `--self-check`
+  passes, and a server started from the wheel on this worktree reports `git_enabled: true`, answers
+  `/api/git/status` 200 (no-store plus the security headers) and `/api/git/blame`.
+- **Perf (`SKIP_BUILD=1 PHASES=lat`, ports 9100+):** four before/after pairs, "before" from an export
+  of 69532df on `PYTHONPATH` (its server log names the export's UI path). Load average 12 to 43.
+  Untouched routes moved a lot between runs (csv-page1 83 → 177 ms, xlsx-sheet0 56 → 205 ms within
+  pair 2). Warm git-status medians (repo / root2, ms): pair 1 3.1/2.1 → 6.2/6.9 (load rising, every
+  route slower), pair 2 6.9/6.4 → 5.6/5.1, pair 3 (quietest) 3.0/3.3 → 2.5/2.8, pair 4 4.4/5.8 →
+  16.2/15.2 (load 12 → 34). Warm calls are served from the 1.5 s status cache, so they run none of
+  the moved code. To check the git path itself, an in-process loop timed uncached
+  `GitRepo._status()`, `file()` and `blame()` on this worktree, 15 calls each, base and new taking
+  turns over 5 rounds. Medians of the round medians, in ms: status 202 → 178, file 304 → 200,
+  blame 205 → 178. Verdict: noise, no regression. Response bytes were the same in every pair.
