@@ -5,8 +5,6 @@ import { FileIcon, FolderIcon, RotateCcwIcon, Trash2Icon, Undo2Icon } from "luci
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonStack } from "@/components/common/states";
@@ -15,7 +13,10 @@ import { errorMessage, hasStatus, HTTP } from "@/lib/api";
 import { formatBytes, formatWhen, pluralSuffix, whenMs } from "@/lib/files/format";
 import { useReturnFocus } from "@/lib/layout/return-focus";
 import { editApi, type AuditEntry, type TrashItem } from "@/lib/edit/edit-api";
-import { validatePath, type NameRules } from "@/lib/edit/name-rules";
+import { TRASH_AUDIT_LIMIT } from "@/lib/edit/constants";
+import { restoredName } from "@/lib/edit/file-ops-plan";
+import type { NameRules } from "@/lib/edit/name-rules";
+import { RestoreDialog, type RestoreTarget } from "./restore-dialog";
 
 type Confirm = { kind: "purge"; item: TrashItem } | { kind: "empty" };
 
@@ -39,7 +40,7 @@ export function TrashSheet({
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
-  const [restoreTo, setRestoreTo] = useState<{ item: TrashItem; value: string } | null>(null);
+  const [restoreTo, setRestoreTo] = useState<RestoreTarget | null>(null);
   const [tab, setTab] = useState("trash");
   const returnFocus = useReturnFocus(open);
 
@@ -57,7 +58,7 @@ export function TrashSheet({
         if ((e as Error).name !== "AbortError") setError(errorMessage(e));
       });
     editApi
-      .audit(100, ctrl.signal)
+      .audit(TRASH_AUDIT_LIMIT, ctrl.signal)
       .then((list) => setAudit([...list].sort((a, b) => (whenMs(b.ts) || 0) - (whenMs(a.ts) || 0))))
       .catch(() => setAudit([]));
     return () => ctrl.abort();
@@ -75,7 +76,7 @@ export function TrashSheet({
         toast.error("Something already exists at the original location", {
           description: "Use \"Restore to...\" to pick another path.",
         });
-        setRestoreTo({ item, value: suggestAlt(item.original_path) });
+        setRestoreTo({ item, value: restoredName(item.original_path) });
       } else toast.error("Could not restore", { description: errorMessage(e) });
       return false;
     }
@@ -90,8 +91,6 @@ export function TrashSheet({
       toast.error("Could not delete", { description: errorMessage(e) });
     }
   };
-
-  const restoreToError = restoreTo ? validatePath(restoreTo.value.trim(), rules) : null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -212,48 +211,7 @@ export function TrashSheet({
         onAction={() => confirm && void purge(confirm)}
       />
 
-      <Dialog open={!!restoreTo} onOpenChange={(o) => !o && setRestoreTo(null)}>
-        <DialogContent>
-          <form
-            className="grid gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!restoreTo || restoreToError) return;
-              void restore(restoreTo.item, restoreTo.value.trim()).then((ok) => ok && setRestoreTo(null));
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>Restore to...</DialogTitle>
-              <DialogDescription>Path relative to the docs root. The parent folder must exist.</DialogDescription>
-            </DialogHeader>
-            <Input
-              autoFocus
-              value={restoreTo?.value ?? ""}
-              onChange={(e) => setRestoreTo((r) => (r ? { ...r, value: e.target.value } : r))}
-              aria-invalid={!!restoreToError}
-              aria-label="Restore to path"
-              className="font-mono text-xs"
-            />
-            {restoreToError ? <p className="text-xs text-destructive">{restoreToError}</p> : null}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setRestoreTo(null)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={!!restoreToError}>
-                Restore
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <RestoreDialog target={restoreTo} setTarget={setRestoreTo} rules={rules} onRestore={restore} />
     </Sheet>
   );
-}
-
-function suggestAlt(path: string): string {
-  const slash = path.lastIndexOf("/");
-  const dir = slash >= 0 ? path.slice(0, slash + 1) : "";
-  const name = path.slice(slash + 1);
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? `${dir}${name.slice(0, dot)} (restored)${name.slice(dot)}` : `${dir}${name} (restored)`;
 }

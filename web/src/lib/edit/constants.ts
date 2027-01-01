@@ -14,3 +14,5 @@ export const LIVE_TEXT_DEBOUNCE_MS = 300;
 export const DISK_RECHECK_MS = 250;
 /** a move we started is ignored by the live "file was moved" toast this long */
 export const OWN_MOVE_TTL_MS = 10_000;
+/** audit entries shown in the Trash sheet's Activity tab */
+export const TRASH_AUDIT_LIMIT = 100;

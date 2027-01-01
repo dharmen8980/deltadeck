@@ -1,8 +1,8 @@
 // FR-TREE-13 (drag to move: no-op in the same folder, a folder never into itself)
-// and Duplicate's free-name choice.
+// plus Duplicate's free-name choice and Restore to...'s suggestion (FR-OPS-06).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropMovePlan, duplicateName, joinPath, stemSplit } from "../../src/lib/edit/file-ops-plan.ts";
+import { dropMovePlan, duplicateName, joinPath, restoredName, stemSplit } from "../../src/lib/edit/file-ops-plan.ts";
 
 test("joinPath and stemSplit", () => {
   assert.equal(joinPath("", "a.md"), "a.md");
@@ -43,4 +43,12 @@ test("duplicate picks the first free 'copy' name in the same folder", () => {
 
 test("duplicate gives up after 99 tries", () => {
   assert.equal(duplicateName("a.md", () => true), "a copy 99.md");
+});
+
+test("restore suggests '(restored)' before the extension, in the same folder", () => {
+  assert.equal(restoredName("docs/a.md"), "docs/a (restored).md");
+  assert.equal(restoredName("a.tar.gz"), "a.tar (restored).gz");
+  assert.equal(restoredName("docs/Makefile"), "docs/Makefile (restored)");
+  assert.equal(restoredName(".env"), ".env (restored)");
+  assert.equal(restoredName("docs/sub"), "docs/sub (restored)");
 });
