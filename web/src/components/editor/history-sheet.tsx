@@ -10,10 +10,11 @@ import { SkeletonStack } from "@/components/common/states";
 import { errorMessage } from "@/lib/api";
 import { editApi, type HistoryVersion } from "@/lib/edit/edit-api";
 import { loadEditable } from "@/lib/edit/load-for-edit";
-import { formatBytes, formatWhen, whenMs } from "@/lib/files/format";
+import { formatWhen, whenMs } from "@/lib/files/format";
 import { useReturnFocus } from "@/lib/layout/return-focus";
-import { cn } from "@/lib/utils";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { DiffView } from "@/components/diff/diff-view";
+import { VersionList } from "./version-list";
 
 export function HistorySheet({
   path,
@@ -120,28 +121,7 @@ export function HistorySheet({
             ) : versions.length === 0 ? (
               <p className="p-3 text-xs text-muted-foreground">No earlier versions yet. One is kept every time the file is overwritten.</p>
             ) : (
-              <ul className="p-1" role="listbox" aria-label="Versions">
-                {versions.map((v) => (
-                  <li key={v.id}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={v.id === selected}
-                      onClick={() => setSelected(v.id)}
-                      className={cn(
-                        "w-full rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                        v.id === selected && "bg-muted",
-                      )}
-                    >
-                      <div className="font-medium">{formatWhen(v.saved_at)}</div>
-                      <div className="text-muted-foreground">
-                        {formatBytes(v.size)}
-                        {v.reason ? ` · ${v.reason}` : ""}
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <VersionList versions={versions} selected={selected} onSelect={setSelected} />
             )}
           </div>
           <div className="flex min-h-0 flex-col gap-2 overflow-auto p-3">
@@ -161,7 +141,7 @@ export function HistorySheet({
                 </div>
                 {shown === null ? (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Loader2Icon className="size-3.5 animate-spin" /> Loading...
+                    <Loader2Icon className="size-3.5 animate-spin" /> {COMMON_MESSAGES.loading}
                   </div>
                 ) : view === "diff" ? (
                   current === null ? (
