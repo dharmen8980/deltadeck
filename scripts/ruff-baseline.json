@@ -59,10 +59,6 @@
     "ISC004": 1,
     "PLR2004": 1
   },
-  "server/deltadeck/readers.py": {
-    "PLR1730": 1,
-    "PLR2004": 2
-  },
   "server/deltadeck/reconcile.py": {
     "BLE001": 1,
     "PLR2004": 1,

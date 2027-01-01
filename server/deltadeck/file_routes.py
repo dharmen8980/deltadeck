@@ -34,14 +34,10 @@ from .core.units import MB
 from .docx import DOCX_MAX, convert_cached
 from .paths import INLINE_MIME, PathGuard, ext_of, kind_of, mime_of
 from .pdf import ORIENTATIONS, PAPERS, PdfJob
-from .readers import (
-    CONTENT_MAX,
-    PAGE_OFFSET_MAX,
-    read_content,
-    read_csv,
-    read_xlsx,
-    text_chunks,
-)
+from .readers.delimited import read_csv
+from .readers.table import PAGE_OFFSET_MAX
+from .readers.text import CONTENT_MAX, read_content, text_chunks
+from .readers.xlsx import read_xlsx
 
 log = logging.getLogger("deltadeck")
 

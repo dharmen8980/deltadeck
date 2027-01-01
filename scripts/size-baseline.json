@@ -6,7 +6,6 @@
   "server/deltadeck/hiding.py": 706,
   "server/deltadeck/paths.py": 514,
   "server/deltadeck/pdf.py": 316,
-  "server/deltadeck/readers.py": 342,
   "server/deltadeck/reconcile.py": 383,
   "server/deltadeck/roots.py": 304,
   "server/deltadeck/search.py": 1123,

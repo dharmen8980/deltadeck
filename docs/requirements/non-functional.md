@@ -151,7 +151,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts (BLOCK_CACHE_MAX_ENTRIES, BLOCK_CACHE_MAX_BYTES, LINES_CACHE_MAX_ENTRIES, LINES_CACHE_MAX_BYTES); web/src/lib/highlight/render.ts (blockCache, linesCache); components/viewers/mermaid-viewer.tsx (rendered) | files/cache/lru-cache.test.ts (LruCache) |
 | NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/cache.ts (LruCache); outline/constants.ts OUTLINE_CACHE_MAX | outline/cache.test.ts::cache… |
 | NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx.py (CACHE_ENTRIES, CACHE_BYTES) | documents/test_docx_cache.py::test_cache_is_bounded |
-| NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers.py (CSV_CHECKPOINTS_MAX, CSV_INDEX_FILES) | UNTESTED |
+| NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers/delimited.py (CSV_CHECKPOINTS_MAX); readers/table.py (CSV_INDEX_FILES) | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search.py (CACHE_KIB) | UNTESTED |
 | NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | store.py (Store.subscribe) | UNTESTED |
 | NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
@@ -164,20 +164,20 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-SRV-01 | `/api/content` max (413 above) | 2 MB | readers.py (CONTENT_MAX) | api/test_large.py::test_content_413_and_small_file_whole |
-| NFR-LIMIT-SRV-02 | Whole file as one segment | ≤256 KB | readers.py (SMALL_TEXT) | api/test_large.py::test_content_413_and_small_file_whole |
-| NFR-LIMIT-SRV-03 | Initial head and tail | 128 KB each | readers.py (HEAD_TAIL) | api/test_large.py::test_initial_head_and_tail |
-| NFR-LIMIT-SRV-04 | Max chunk length | 1 MB | readers.py (CHUNK_MAX) | api/test_large.py::test_chunk_capped_and_aligned |
-| NFR-LIMIT-SRV-05 | Line-lookup window | 256 KB | readers.py (LINE_WINDOW) | api/test_large.py::test_line_lookup |
-| NFR-LIMIT-SRV-06 | CSV rows per page | 5000 | readers.py (CSV_MAX_ROWS) | api/test_security_and_api.py::test_csv_truncation |
-| NFR-LIMIT-SRV-07 | xlsx rows per page | 1000 | readers.py (XLSX_MAX_ROWS) | api/test_security_and_api.py::test_csv_xlsx |
-| NFR-LIMIT-SRV-08 | Table cells per page | 60,000 | readers.py (TABLE_MAX_CELLS) | documents/test_table_paging.py::test_csv_page_size_estimated_for_wide_last_page |
-| NFR-LIMIT-SRV-09 | Table columns | 200 | readers.py (TABLE_MAX_COLS) | api/test_security_and_api.py::test_csv_wide_and_long_cells_capped |
-| NFR-LIMIT-SRV-10 | Chars per cell (cut with …) | 1000 | readers.py (TABLE_CELL_MAX) | api/test_security_and_api.py::test_csv_wide_and_long_cells_capped |
-| NFR-LIMIT-SRV-11 | Cell text per page | 4 MB | readers.py (TABLE_MAX_CHARS) | UNTESTED |
-| NFR-LIMIT-SRV-12 | CSV rows counted up to, estimated past | 64 MB | readers.py (CSV_COUNT_MAX) | api/test_security_and_api.py::test_csv_huge_file_row_count_estimated |
-| NFR-LIMIT-SRV-13 | CSV checkpoint interval | every 1000 rows | readers.py (CSV_CHECKPOINT) | documents/test_table_paging.py (fixture small_pages) |
-| NFR-LIMIT-SRV-16 | Largest page offset | 10^12 | readers.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | layout/table-pager.test.ts::pager: go to row and shrunken files |
+| NFR-LIMIT-SRV-01 | `/api/content` max (413 above) | 2 MB | readers/text.py (CONTENT_MAX) | api/test_large.py::test_content_413_and_small_file_whole |
+| NFR-LIMIT-SRV-02 | Whole file as one segment | ≤256 KB | readers/text.py (SMALL_TEXT) | api/test_large.py::test_content_413_and_small_file_whole |
+| NFR-LIMIT-SRV-03 | Initial head and tail | 128 KB each | readers/text.py (HEAD_TAIL) | api/test_large.py::test_initial_head_and_tail |
+| NFR-LIMIT-SRV-04 | Max chunk length | 1 MB | readers/text.py (CHUNK_MAX) | api/test_large.py::test_chunk_capped_and_aligned |
+| NFR-LIMIT-SRV-05 | Line-lookup window | 256 KB | readers/text.py (LINE_WINDOW) | api/test_large.py::test_line_lookup |
+| NFR-LIMIT-SRV-06 | CSV rows per page | 5000 | readers/delimited.py (CSV_MAX_ROWS) | api/test_security_and_api.py::test_csv_truncation |
+| NFR-LIMIT-SRV-07 | xlsx rows per page | 1000 | readers/xlsx.py (XLSX_MAX_ROWS) | api/test_security_and_api.py::test_csv_xlsx |
+| NFR-LIMIT-SRV-08 | Table cells per page | 60,000 | readers/table.py (TABLE_MAX_CELLS) | documents/test_table_paging.py::test_csv_page_size_estimated_for_wide_last_page |
+| NFR-LIMIT-SRV-09 | Table columns | 200 | readers/table.py (TABLE_MAX_COLS) | api/test_security_and_api.py::test_csv_wide_and_long_cells_capped |
+| NFR-LIMIT-SRV-10 | Chars per cell (cut with …) | 1000 | readers/table.py (TABLE_CELL_MAX) | api/test_security_and_api.py::test_csv_wide_and_long_cells_capped |
+| NFR-LIMIT-SRV-11 | Cell text per page | 4 MB | readers/table.py (TABLE_MAX_CHARS) | UNTESTED |
+| NFR-LIMIT-SRV-12 | CSV rows counted up to, estimated past | 64 MB | readers/delimited.py (CSV_COUNT_MAX) | api/test_security_and_api.py::test_csv_huge_file_row_count_estimated |
+| NFR-LIMIT-SRV-13 | CSV checkpoint interval | every 1000 rows | readers/delimited.py (CSV_CHECKPOINT) | documents/test_table_paging.py (fixture small_pages) |
+| NFR-LIMIT-SRV-16 | Largest page offset | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | layout/table-pager.test.ts::pager: go to row and shrunken files |
 | NFR-LIMIT-SRV-27 | Longest root-relative path | 4096 | paths.py (PATH_MAX) | UNTESTED |
 
 ### Editing and uploads
@@ -350,16 +350,16 @@ No shared source and no test that the copies agree. Change both sides together.
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers.py (CONTENT_MAX); web/src/lib/changes/change-rules.ts (CONTENT_MAX) | changes/change-rules.test.ts (client copy only) |
+| NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers/text.py (CONTENT_MAX); web/src/lib/changes/change-rules.ts (CONTENT_MAX) | changes/change-rules.test.ts (client copy only) |
 | NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | changes/change-rules.test.ts (client copy only) |
 | NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config.py (EDIT_MAX_BYTES); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | UNTESTED |
-| NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | UNTESTED |
+| NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | UNTESTED |
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
 | NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf.py (MARGINS_MM); web/src/components/print-document.tsx (PAPER) | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding.py (MAX_ADD); web/src/components/hidden-files-dialog.tsx (ADD_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding_routes.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
-| NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers.py (CHUNK_MAX); web/src/components/viewers/text-viewer.tsx (MAX_CHUNK) | UNTESTED |
+| NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers/text.py (CHUNK_MAX); web/src/components/viewers/text-viewer.tsx (MAX_CHUNK) | UNTESTED |
 | NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git.py (BLAME_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | UNTESTED |
 | NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/shared/contract.ts = web/src/lib/desktop/contract.ts (byte-identical); web listeners (FR-DESK-NAV-02) | contract.test.js::FR-DESK-NAV-02; desktop-contract.test.ts::FR-DESK-NAV-02; shared/page-events.test.js |
 
