@@ -129,7 +129,8 @@ test("preprocess is linear: 8x the SCSS / LESS takes about 8x the time, not 64x"
     const bigSteps = new StepCounter();
     preprocess(small, variant, smallSteps);
     preprocess(big, variant, bigSteps);
-    assert.equal(bigSteps.steps, smallSteps.steps * FACTOR, `${name}: steps do not grow ${FACTOR}x`);
+    const stepGrowth = bigSteps.steps / smallSteps.steps;
+    assert.equal(stepGrowth, FACTOR, `${name}: ${FACTOR}x the input took ${stepGrowth}x the steps`);
     fastestMs(small, variant, 1); // warm up the JIT before timing
     let growth = Infinity;
     for (let a = 0; a < ATTEMPTS && growth >= MAX_GROWTH; a++) {
