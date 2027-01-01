@@ -239,3 +239,30 @@ def test_static_ui_mounted_after_api(tmp_path, root):
         assert r.status_code == 404 and r.headers["content-type"].startswith("application/json")
         assert "zqindex" not in r.text
         assert c.post("/").status_code == 405
+
+
+def test_no_openapi_or_docs(tmp_path, root):
+    """FastAPI's /docs, /redoc and /openapi.json are off on the per-folder app and on the folder
+    switcher in front of it (with and without a folder): nothing describes the API to a page."""
+    from deltadeck.app import create_app
+    from deltadeck.config import Settings
+    from deltadeck.roots import RootSwitcher
+    from fastapi.testclient import TestClient
+
+    ui = tmp_path / "out"
+    write(ui / "index.html", "<html>zqindex</html>")
+    paths = ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect")
+
+    def check(c):
+        for p in paths:
+            r = c.get(p)
+            assert r.status_code == 404, p
+            assert "swagger" not in r.text.lower() and '"openapi"' not in r.text and "redoc" not in r.text.lower(), p
+
+    app = create_app(Settings.make(str(root), watch=False, reconcile_interval=0, ui_dir=str(ui)))
+    with TestClient(app, base_url="http://127.0.0.1") as c:
+        check(c)
+    for folder in (str(root), None):
+        s = Settings.make(folder, watch=False, reconcile_interval=0, ui_dir=str(ui), data_dir=str(tmp_path / "d"))
+        with TestClient(RootSwitcher(s), base_url="http://127.0.0.1") as c:
+            check(c)

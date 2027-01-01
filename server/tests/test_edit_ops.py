@@ -245,3 +245,28 @@ def test_upload(tree, data_dir):
         assert r.json()["paths"] == ["top.txt"]
         assert c.post("/api/edit/upload", files={"dir": (None, "sub")}).status_code == 400
         assert no_temp_files(tree)
+
+
+def test_history_content_headers_and_truncation(tree, data_dir, monkeypatch):
+    """history/content answers no-store text with the version's full sha256 and size; past the text
+    cap (2 MB, lowered here) the body is cut and X-History-Truncated says so."""
+    monkeypatch.setattr("deltadeck.edit.HISTORY_TEXT_MAX", 8)
+    with editing(tree, data_dir) as c:
+        base = c.get("/api/content?path=doc.md").json()["sha256"]
+        base = save(c, "doc.md", "short\n", base).json()["sha256"]
+        save(c, "doc.md", "final\n", base)
+        old, short = c.get("/api/edit/history?path=doc.md").json()["versions"][::-1]
+        r = c.get(f"/api/edit/history/content?path=doc.md&id={short['id']}")
+        assert r.text == "short\n" and r.headers["cache-control"] == "no-store"
+        assert r.headers["content-type"].startswith("text/plain")
+        assert r.headers["x-history-truncated"] == "0"
+        assert r.headers["x-history-sha256"] == sha(b"short\n") and r.headers["x-history-size"] == "6"
+        assert old["sha256"] == sha(b"v0\n")
+    write(tree / "long.md", "0123456789abcdef\n")
+    with editing(tree, data_dir) as c:
+        base = c.get("/api/content?path=long.md").json()["sha256"]
+        save(c, "long.md", "new\n", base)
+        (v,) = c.get("/api/edit/history?path=long.md").json()["versions"]
+        r = c.get(f"/api/edit/history/content?path=long.md&id={v['id']}")
+        assert r.text == "01234567" and r.headers["x-history-truncated"] == "1"
+        assert r.headers["x-history-sha256"] == sha(b"0123456789abcdef\n") and r.headers["x-history-size"] == "17"

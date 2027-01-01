@@ -43,3 +43,14 @@ def test_data_dir_when_installed_is_per_user(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
     site = tmp_path / "site-packages"  # an installed package: no pyproject.toml above it
     assert default_data_dir(site) == str(tmp_path / "xdg" / "deltadeck")
+
+
+def test_ui_dir_flag(tmp_path):
+    """--ui-dir overrides where the built UI is served from; without it the found default is used."""
+    from deltadeck.config import DEFAULT_UI_DIR, settings_from_args
+
+    ui = tmp_path / "my-ui"
+    s = settings_from_args(["--root", str(tmp_path), "--ui-dir", str(ui), "--data-dir", str(tmp_path / "d")], env={})
+    assert s.ui_dir == str(ui)
+    s = settings_from_args(["--root", str(tmp_path), "--data-dir", str(tmp_path / "d")], env={})
+    assert s.ui_dir == DEFAULT_UI_DIR
