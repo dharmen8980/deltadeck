@@ -153,7 +153,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx/limits.py (CACHE_ENTRIES, CACHE_BYTES) | documents/test_docx_cache.py::test_cache_is_bounded |
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers/delimited.py (CSV_CHECKPOINTS_MAX); readers/table.py (CSV_INDEX_FILES) | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search/constants.py (CACHE_KIB) | UNTESTED |
-| NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | store.py (Store.subscribe) | UNTESTED |
+| NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | tree/pubsub.py (STREAM_QUEUE_MAX, Broadcaster.subscribe) | UNTESTED |
 | NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen/constants.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
 | NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx (OVERSCAN) | highlight/code-window.test.ts; layout/virtual-rows.test.ts |
 | NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots.py (RootSwitcher._start, RootSwitcher.startup, RootSwitcher.shutdown, RootSwitcher.switch_to) | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
@@ -294,8 +294,8 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WATCH-07 | Watcher restart backoff | 1, 2, 4 … 600 s | reconcile.py (WATCH_RETRY_MAX_S, watch_loop) | UNTESTED |
 | NFR-LIMIT-WATCH-08 | watchfiles debounce / step | 400 / 100 ms | reconcile.py (WATCH_STEP_MS, watch_loop) | UNTESTED |
 | NFR-LIMIT-WATCH-09 | Big batch; then dir / full pass; full-pass gap | 2000 paths; 2 s / 10 s; 60 s | reconcile.py (BIG_BATCH, BIG_BATCH_DELAY_S, BIG_BATCH_FULL_DELAY_S, BIG_BATCH_FULL_GAP_S) | watch/test_watch_loop.py::test_large_batch_requests_a_directory_pass_then_a_full_one |
-| NFR-LIMIT-WATCH-10 | Untrusted recent dir / clock skew | 3 s / 60 s | store.py (RACY_NS, FUTURE_SKEW_NS) | watch/test_reconciler.py::test_dir_sig_racy_window |
-| NFR-LIMIT-WATCH-11 | Pass pacing | 2 ms sleep every 512 stats | store.py (PACE_EVERY, PACE_SLEEP_S) | watch/test_reconciler.py::test_large_directory_pass_with_one_create_is_cheap |
+| NFR-LIMIT-WATCH-10 | Untrusted recent dir / clock skew | 3 s / 60 s | tree/entries.py (RACY_NS, FUTURE_SKEW_NS) | watch/test_reconciler.py::test_dir_sig_racy_window |
+| NFR-LIMIT-WATCH-11 | Pass pacing | 2 ms sleep every 512 stats | tree/entries.py (PACE_EVERY, PACE_SLEEP_S) | watch/test_reconciler.py::test_large_directory_pass_with_one_create_is_cheap |
 | NFR-LIMIT-WATCH-12 | SSE ping / shutdown grace | 15 s / 1 s | events.py (GET /api/events) | UNTESTED |
 
 ### Process lifecycle
@@ -406,13 +406,13 @@ not weaken.
 | NFR-REL-04 | Recoverable deletes and overwrites | history (50/file), trash, audit; cross-device copy + fsync + remove | fsops.py (move_any, tree_stats) | edit/test_edit_ops.py::test_delete_restore_purge; edit/test_edit_integrity.py::test_recovery_store_is_per_root |
 | NFR-REL-05 | State and settings JSON atomic | | core/atomic.py write_json_atomic; config.py save_state; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
 | NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py (_state_path, load_state, save_state); core/atomic.py read_json_dict; hiding/prefs.py (hiding_disabled_reason … save_prefs); desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
-| NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; store.py (Store.full_scan … Store.bind_loop) | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
+| NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; tree/backstop.py (TreeBackstop) | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search/constants.py (RETRY_INTERVAL, TEMP_PREFIX); search/db.py (IndexDb._begin … IndexDb._write_failed); search/maintenance.py (IndexMaintenance._read) | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
 | NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx (Shell.onBeforeUnload); desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
 | NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop/server.py (_stdin_eof, start_stdin_watchdog); desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
 | NFR-REL-11 | Git timeouts are errors, not crashes | | git/process.py (run_git); core/proc.py run_capped | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx/limits.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
-| NFR-REL-13 | A stale upsert never drops a fresh row | | store.py | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
+| NFR-REL-13 | A stale upsert never drops a fresh row | | tree/entries.py (Entry) | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
 | NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen/db.py (SeenDB); seen/digest.py (text_if_digest, docx_text_if_digest); core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
 | NFR-REL-15 | Hung PDF renderer cannot wedge export | crashed and destroyed before Python's deadline | desktop/src/bridge/within.ts; desktop/src/bridge/pdf-render.ts renderOne (finally) | bridge/within.test.js::within…; E2E-dev (hung page) |
 
