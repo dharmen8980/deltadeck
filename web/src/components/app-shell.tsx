@@ -55,7 +55,7 @@ import { clearOptimistic, pruneOptimistic, useOptimisticHidden } from "@/lib/hid
 import { setHidingState } from "@/lib/hiding/state-store";
 import { setGitIgnored } from "@/lib/hiding/git-ignored";
 import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
-import { useTree } from "@/hooks/use-tree";
+import { useTree } from "@/hooks/tree/use-tree";
 import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
 import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, rememberFileInfo, startOpening } from "@/lib/files/file-cache";
 import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/changes/change-rules";
