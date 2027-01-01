@@ -87,18 +87,34 @@ test("less: &:extend() is not merged into the next selector", () => {
   ]);
 });
 
-test("preprocess is linear: about 1 MB of SCSS / LESS in well under a second", () => {
+/** Fastest of a few runs of `preprocess` on `text`, in ms (the minimum filters out load spikes). */
+function fastestMs(text: string, variant: "scss" | "less", runs = 3): number {
+  let best = Infinity;
+  for (let i = 0; i < runs; i++) {
+    const start = performance.now();
+    const out = preprocess(text, variant);
+    best = Math.min(best, performance.now() - start);
+    assert.equal(out.length, text.length);
+  }
+  return best;
+}
+
+test("preprocess is linear: 8x the SCSS / LESS takes about 8x the time, not 64x", () => {
+  // was quadratic (0.5-2 s for 1 MB). Timing a small and an 8x larger input on the same machine
+  // compares the growth rather than a wall-clock budget, so a loaded machine does not fail it:
+  // linear work grows about 8x, quadratic about 64x; the bound sits well between the two.
+  const SMALL = 250_000;
+  const FACTOR = 8;
+  const MAX_GROWTH = 24;
   for (const [name, variant] of [
     ["sample.scss", "scss"],
     ["sample.less", "less"],
   ] as const) {
     const one = fixture(name);
-    const big = one.repeat(Math.ceil(1_000_000 / one.length));
-    const start = performance.now();
-    const out = preprocess(big, variant);
-    const ms = performance.now() - start;
-    assert.equal(out.length, big.length);
-    // was 0.5-2 s (quadratic); now about 20 ms. Generous for slow CI machines.
-    assert.ok(ms < 400, `${name}: ${Math.round(ms)} ms`);
+    const small = one.repeat(Math.ceil(SMALL / one.length));
+    const big = small.repeat(FACTOR);
+    fastestMs(small, variant, 1); // warm up the JIT before timing
+    const growth = fastestMs(big, variant) / Math.max(fastestMs(small, variant), 0.5);
+    assert.ok(growth < MAX_GROWTH, `${name}: ${FACTOR}x the input took ${growth.toFixed(1)}x the time`);
   }
 });
