@@ -81,12 +81,16 @@ uninstalling are covered in [Installing](https://github.com/dharmen8980/deltadec
 - **Viewers** for markdown (GFM, table of contents, mermaid, shiki
   highlighting, relative links and images), `.mmd` diagrams, source code with
   line anchors and a [code outline](https://github.com/dharmen8980/deltadeck/blob/main/docs/outline.md), JSON as a tree, CSV and
-  xlsx as sortable tables, Word [`.docx`](https://github.com/dharmen8980/deltadeck/blob/main/docs/docx.md) (view-only), images,
+  xlsx as sortable tables paged through in the browser, Word [`.docx`](https://github.com/dharmen8980/deltadeck/blob/main/docs/docx.md) (view-only), images,
   PDFs, and large logs loaded in chunks.
 - **Full-text search** across the folder (SQLite FTS5) with folder and type
   filters, plus [find in the file](https://github.com/dharmen8980/deltadeck/blob/main/docs/find.md) with case, whole-word and regex.
-- **Deep links** (`/?p=<path>#<heading>` or `#L<line>`), light and dark themes,
+- **Deep links** (`/?p=<path>#<heading>` or `#L<line>`), back / forward,
+  light and dark themes with a code theme (Default, Dracula, Dark+),
+  [keyboard shortcuts](https://github.com/dharmen8980/deltadeck/blob/main/docs/layout.md#keyboard-shortcuts),
   resizable panels and a reading-width menu.
+- **Big files stay quick:** tables and code render only the rows and lines on
+  screen, and recently opened files reopen from memory.
 - **Download PDF** for markdown, `.mmd` and `.docx`, rendered by headless
   Google Chrome (see [PDF export](https://github.com/dharmen8980/deltadeck/blob/main/docs/pdf-export.md)).
 - **Folders** come from `--root` / `DELTADECK_ROOT`, or are picked with the
@@ -125,7 +129,7 @@ See [Development](https://github.com/dharmen8980/deltadeck/blob/main/docs/develo
 | [Git](https://github.com/dharmen8980/deltadeck/blob/main/docs/git.md)                     | Read-only git views: since last commit, the Uncommitted list, blame; which git is used; `/api/git/*`                      |
 | [Find in the file](https://github.com/dharmen8980/deltadeck/blob/main/docs/find.md)       | Cmd/Ctrl+F: shortcuts, what each viewer searches, the editor's search panel, limits                                       |
 | [Code outline](https://github.com/dharmen8980/deltadeck/blob/main/docs/outline.md)        | The symbols panel for source code: languages, what is listed, how and when it is computed, bundle size                    |
-| [Layout](https://github.com/dharmen8980/deltadeck/blob/main/docs/layout.md)               | Resizing the sidebar and the contents / outline panel, keyboard shortcuts, back / forward, reading width, where it is saved |
+| [Layout](https://github.com/dharmen8980/deltadeck/blob/main/docs/layout.md)               | Resizing the sidebar and the contents / outline panel, code theme, keyboard shortcuts, back / forward, reading width, where it is saved |
 | [Word documents](https://github.com/dharmen8980/deltadeck/blob/main/docs/docx.md)         | How `.docx` files are converted and shown, `/api/docx`, its limits                                                        |
 | [PDF export](https://github.com/dharmen8980/deltadeck/blob/main/docs/pdf-export.md)       | How **Download PDF** renders markdown, mermaid and `.docx`                                                                |
 | [Desktop app](https://github.com/dharmen8980/deltadeck/blob/main/docs/desktop.md)         | Installing, first launch, data and logs, building the app, desktop mode                                                   |

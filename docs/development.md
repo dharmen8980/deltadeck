@@ -5,7 +5,7 @@ Running from source, the dev server, and the tests.
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/). It provides Python 3.13 (sqlite with FTS5).
-- Node.js and npm. Built and tested with Node 26 and Next.js 16.4.
+- Node.js and npm. Built and tested with Node 26 and Next.js 16.5.
 - Google Chrome, only for PDF export. The system install is used
   (`/Applications/Google Chrome.app` or `~/Applications/...` on macOS,
   `google-chrome` on Linux, or the `DELTADECK_CHROME` env var pointing at the
@@ -201,7 +201,17 @@ the git blob cache, corrupt, non-zip and OLE files, image limits, truncation at
 a block, `/api/docx` (formats, 400/403/404/413/422), cache invalidation and
 bounds, search indexing and reindexing on change, the seen digest of the
 markdown, view-only (415 on save and create), `/api/pdf` accepting `.docx`
-and git's last-commit version as markdown.
+and git's last-commit version as markdown, and a markdown and an HTML request
+for the same document sharing one conversion.
+`test_table_paging.py` covers the CSV / xlsx pages (`/api/csv?offset=`,
+`/api/xlsx?sheet=&offset=`): first, middle, last and past-the-end pages,
+offsets off a checkpoint, the byte-offset checkpoints being recorded, reused
+and reset when the file changes, quoted multi-line fields across pages, invalid
+UTF-8 and CR lines, TSV, the estimated total of a huge file and its exact value
+once the end is read, the page size of a wide last page, xlsx sheets (names,
+row counts, the first row as header, a clamped sheet index, cached counts) and
+422 for a bad offset or sheet. `test_security_and_api.py` also checks that
+`/api/raw` answers 304 to a matching `If-None-Match`.
 `test_desktop.py` covers desktop mode against a fake bridge: picker success,
 cancel, 409, timeout and token refusal; PDF success, the payload (same-origin
 `/print` URL and query, templates, margins, timeouts) and every error-status
@@ -220,7 +230,8 @@ the markdown change marks (`src/lib/rehype-change-marks.ts`), the `.docx`
 tree and its client-side sanitizing (`src/lib/docx-hast.ts`, including
 bookmark targets) and the
 server-backed history client (`src/lib/seen-store.ts`, against a fake
-`fetch`: the keepalive cap and the digest fallback, clear) and the git views'
+`fetch`: the keepalive cap and the digest fallback, clear, snapshot requests
+for one path sharing a fetch) and the git views'
 pure parts (`src/lib/git.ts`: Uncommitted rows and details, blame grouping
 and chunk merging), the search dialog's coverage notice
 (`src/lib/search-coverage.ts`), and the code outline (`src/lib/outline/`: one test file
@@ -238,6 +249,27 @@ whitespace-only summary with its line counts.
 The panel sizes (`src/lib/panel-size.ts`, `test/panel-size.test.ts`): clamping
 to the limits and to a share of the window, drag direction per edge, the
 keyboard steps, Home / End / Enter, and parsing saved widths and the reading width.
+The tables (`test/table-pager.test.ts`, `virtual-rows.test.ts`,
+`tsv.test.ts`): the pager's first, middle, last and estimated pages, Go to row
+and a file that shrank; the rows in view plus overscan, scrolling a row to the
+middle, the spacers and the column-width sample; TSV quoting and padding.
+The code view (`code-window.test.ts`, `highlight-plan.test.ts`,
+`render-cache.test.ts`): which lines reach the viewport (also of different
+heights), filling and emptying lines as they come into and leave view (pinned
+lines kept), tab columns, a selection's text taken from the source; the first
+highlighted chunk and the later ones scaled to the time budget; the LRU of
+highlighted lines and mermaid diagrams. The open-file cache (`file-cache-core.test.ts`):
+values used only for the exact version read, the path and byte limits,
+forgetting a path or a folder, shared requests (aborted only when every
+caller gave up, errors passed to all, detached ones) and the prefetch queue.
+Shortcuts and history (`app-keys.test.ts`, `history-index.test.ts`):
+Cmd/Ctrl+I and Cmd/Ctrl+[ / ] per platform and on other keyboard layouts,
+Shift / Alt never counting, the desktop menu's commands and their echo filter,
+the labels; back / forward positions from the history state or the Navigation
+API. Code themes (`code-theme.test.ts`, `semantic-tokens.test.ts`): each
+option's light and dark shiki themes, the saved value, the colour replacements;
+Dark+'s semantic colours (identifier classes, context across tokens, only
+default-foreground text recoloured, code grammars only).
 Find in the file (`src/lib/find/`, `test/find.test.ts`) is covered too: query
 compiling (match case, whole word, regex and its errors), the match cap and
 time budget, the worker's hard timeout, offsets to lines and to table cells,
@@ -246,6 +278,20 @@ search-term seeds, the desktop menu's echo filter and the viewer registry.
 The worker itself (`worker.ts`) only runs in a browser; the tests use the
 main-thread fallback. CI runs them
 in the desktop-release workflow (`package.json` declares `engines.node >=23.6`).
+
+## Viewer memory and open time
+
+Measured in a Chrome tab (its memory with the file open), before and after
+rendering only the rows and lines near the screen:
+
+| File | Before | After |
+|---|---|---|
+| CSV page of 25,000 rows | 434-941 MB | 128-172 MB |
+| Code file of 5,000 lines | 256 MB | 156 MB |
+
+First open of a 993-line TSX file, until its text shows: 358 ms before, 63 ms
+after (plain text first, highlighting after). Reopening it, or going Back to
+it, renders from the in-memory cache.
 
 ## Search index memory
 

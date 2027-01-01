@@ -20,8 +20,8 @@ CHUNK_MAX = 1 * MB  # hard server-side cap on any requested length
 LINE_WINDOW = 256 * KB
 CSV_MAX_ROWS = 5000
 XLSX_MAX_ROWS = 1000
-# A table preview is rendered whole (every cell in the DOM, for find), so it is capped by its
-# cells too: a wide or long-celled file would otherwise freeze the page.
+# A table page is held whole in the browser (find, sort and copy cover every cell; printing renders
+# every row), so it is capped by its cells too: a wide or long-celled file would otherwise freeze the page.
 TABLE_MAX_CELLS = 60_000
 TABLE_MAX_COLS = 200
 TABLE_CELL_MAX = 1000  # chars; longer cells are cut and end with "…"

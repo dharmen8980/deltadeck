@@ -349,6 +349,11 @@ function Features() {
             JSON, CSV and xlsx tables, images, PDFs and large logs. Markdown and
             .docx export to PDF.
           </p>
+          <p className="mt-2">
+            Big tables and files stay quick: tables page through every row and
+            only what is on screen is drawn. Code themes (Default, Dracula,
+            Dark+), back / forward and keyboard shortcuts.
+          </p>
         </li>
       </ul>
     </Section>

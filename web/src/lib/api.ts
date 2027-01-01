@@ -218,8 +218,10 @@ export interface TextResponse {
   gaps: TextGap[];
 }
 
-/** A table preview is capped by rows, cells and text (long cells are cut, ending with "…"). */
-/** One page of a CSV / xlsx preview: the header and data rows from `offset` (header excluded). */
+/**
+ * One page of a CSV / xlsx preview: the header and data rows from `offset` (header excluded). A
+ * page is capped by rows, cells and text (long cells are cut, ending with "…").
+ */
 export interface TablePageResponse {
   header: string[];
   rows: string[][];
@@ -227,7 +229,7 @@ export interface TablePageResponse {
   offset: number;
   /** data rows in all (header excluded) */
   total_rows: number;
-  /** not every row is shown */
+  /** this page does not hold every data row */
   truncated: boolean;
   /** rows follow this page */
   has_more: boolean;

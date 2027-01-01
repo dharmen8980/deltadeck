@@ -41,7 +41,9 @@
   - `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`.
 - **`/api/raw`.** Only images and PDFs are served inline. SVGs get
   `Content-Security-Policy: sandbox; default-src 'none'; ...`. Everything else
-  is sent as an `application/octet-stream` attachment.
+  is sent as an `application/octet-stream` attachment. Responses carry an
+  ETag and `Cache-Control: no-cache`; a request whose `If-None-Match` matches
+  gets a 304 without the bytes.
 - **Markdown.**
   - Rendered through `rehype-sanitize` (default schema).
   - External images are never loaded; a placeholder is shown instead.
@@ -80,7 +82,9 @@
   only by `/api/file` (metadata), `/api/content` and `/api/text`. The request
   must be same-site (the `Sec-Fetch-Site` and `Origin` checks used for
   `/api/pdf`), and the response is `Cache-Control: no-store`. The loopback host
-  rules apply as everywhere. Each such read is logged.
+  rules apply as everywhere. Each such read is logged. The viewer's in-memory
+  cache of recently opened files never keeps them: their text is read only
+  with `reveal=1`, which bypasses it.
 - **Editing an existing `.env` file.** With editing and reveal on, `PUT
   /api/edit/file` saves an existing file matched by the built-in `.env` /
   `.env.*` patterns, with the usual token and version (`base_sha256`) checks.

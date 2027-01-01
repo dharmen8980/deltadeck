@@ -40,7 +40,25 @@ file sidebar's.
 
 ## Code theme
 
-The header's sun/moon menu also picks the **Code theme** (saved per browser, applied without a reload): Default (GitHub), Dracula (dark mode) or Dark+ (VS Code).
+The header's sun/moon menu also picks the **Code theme** for the code viewer,
+markdown code blocks and the editor (saved per browser, applied without a
+reload):
+
+| Theme | Light mode | Dark mode |
+|---|---|---|
+| Default | GitHub Light | GitHub Dark |
+| Dracula | GitHub Light | Dracula |
+| Dark+ | Light+ (VS Code) | Dark+ (VS Code) |
+
+Dark+ draws code as VS Code on macOS does (Menlo, the system's font
+smoothing) and, in the viewer, also colours function calls, types, constants
+and variables the way VS Code's semantic highlighting would, for common
+programming languages.
+
+Code sits on its own background, a shade off the page, whichever theme is
+picked. Code is highlighted for the mode shown; switching light / dark
+highlights it again. Printing from the browser in dark mode prints code in
+plain text colours; light mode and **Download PDF** print it coloured.
 
 ## Hidden files
 
@@ -111,7 +129,7 @@ asks first, whichever way you leave.
 ## Where it is saved
 
 In the browser's `localStorage` (the desktop app has its own), under
-`viewer.sidebarWidth`, `viewer.tocWidth` and `viewer.readingWidth`. A
+`viewer.sidebarWidth`, `viewer.tocWidth`, `viewer.readingWidth` and `viewer.codeTheme`. A
 default value removes the key. Hide rules, the items you show or hide and the
 dotfile and git-ignored choices are per folder, stored by the server in its data dir
 (`roots/<key>/hiding.json`), shared by every browser on that server.

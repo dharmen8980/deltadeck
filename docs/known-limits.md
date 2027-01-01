@@ -28,11 +28,16 @@
   - If a rename is split across two batches, it shows up as a delete plus an
     add. The UI then shows a "deleted or moved" notice.
 - `/api/content` refuses files over 2 MB with 413; viewers fall back to the
-  chunked text viewer. Code highlighting is limited to files under 300 KB.
+  chunked text viewer. Code highlighting is limited to files under 300 KB:
+  a larger code file opens in the chunked text viewer.
 - The code view gives only the lines near the screen their text (unwrapped), so
   the browser's own page search does not see the others; the find bar searches
   the whole file. Copying a selection that runs past those lines, or Cmd/Ctrl+A,
-  copies just the code, taken from the file. Printing renders every line.
+  copies just the code, taken from the file. Printing and wrap mode render
+  every line, so a long file takes more memory wrapped.
+- The CSV / xlsx table keeps only the rows near the screen in the page, so the
+  browser's own page search misses the others; the find bar and **Go to row**
+  reach them. Printing renders every row of the page.
 - Chunks snap to line boundaries. With very long lines (one line in
   `runtime.log` is about 107 KB), a head or tail chunk can be much smaller than
   128 KB.
@@ -59,6 +64,10 @@
   keep 70-170 MB more resident memory than after a restart: the allocator
   (macOS especially) holds on to freed memory. It does not grow with the
   folder.
+- Each browser tab keeps up to 40 recently opened files (at most 30 MB, a
+  file over 4 MB is not kept) in memory, so reopening one or going Back shows
+  it at once; a kept file is checked against the server's size and mtime
+  before it is shown. Protected files are never kept.
 - CSV previews show 5000 rows a page, and xlsx 1000 rows a page per sheet,
   with values stringified; the pager under the table loads the others (one
   page at a time) or jumps to a row. Wide or long-celled tables get fewer rows

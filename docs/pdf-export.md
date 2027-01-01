@@ -11,7 +11,10 @@ flowcharts and sequence diagrams go landscape); the response header
 and saves the result through an object URL; errors appear as a toast. If a
 diagram failed or an image was missing, the toast says so (the response carries
 `X-PDF-Mermaid-Errors` / `X-PDF-Image-Errors`). The existing Print button
-(browser print dialog) is still there.
+(browser print dialog) is still there. Code in a PDF is coloured with the
+Default code theme's light colours (GitHub Light). The browser's print dialog
+prints code in the chosen code theme's light colours from light mode, and in
+plain text colours from dark mode (the printout is always light).
 
 How it works:
 
