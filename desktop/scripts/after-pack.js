@@ -16,13 +16,17 @@ const FUSES = {
   [FuseV1Options.GrantFileProtocolExtraPrivileges]: false, // the app never loads file:
 };
 
+// Mach-O thin (32/64-bit) and universal (fat) headers, both byte orders.
+const MACHO_MAGICS = [0xfeedfacf, 0xcffaedfe, 0xcafebabe, 0xbebafeca, 0xfeedface, 0xcefaedfe];
+const CODESIGN_BATCH = 200; // files per codesign call, keeps argv under the OS limit
+
 const isMachO = (f) => {
   const fd = fs.openSync(f, "r");
   try {
     const b = Buffer.alloc(4);
     if (fs.readSync(fd, b, 0, 4, 0) < 4) return false;
     const m = b.readUInt32BE(0);
-    return [0xfeedfacf, 0xcffaedfe, 0xcafebabe, 0xbebafeca, 0xfeedface, 0xcefaedfe].includes(m);
+    return MACHO_MAGICS.includes(m);
   } finally {
     fs.closeSync(fd);
   }
@@ -50,7 +54,7 @@ exports.default = async function afterPack(ctx) {
   const server = path.join(app, "Contents", "Resources", "server", "deltadeck-server");
   const exe = path.join(server, "deltadeck-server");
   const libs = [...walk(server)].filter((f) => f !== exe && isMachO(f));
-  for (let i = 0; i < libs.length; i += 200) sign(libs.slice(i, i + 200));
+  for (let i = 0; i < libs.length; i += CODESIGN_BATCH) sign(libs.slice(i, i + CODESIGN_BATCH));
   sign([exe]);
   // 2. Electron's frameworks, helpers and the main executable
   sign(["--deep", app]);

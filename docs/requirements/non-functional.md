@@ -437,7 +437,7 @@ not weaken.
 | NFR-COMPAT-03 | Server dependencies | fastapi ≥0.115, uvicorn ≥0.30, sse-starlette ≥2.1, watchfiles ≥0.24, openpyxl ≥3.1, playwright ≥1.64.0, python-multipart ≥0.0.32, mammoth ≥1.8 | pyproject.toml:26-33 | CI |
 | NFR-COMPAT-04 | Node | ≥23.6 (CI 24) | web/package.json:6; workflows | CI |
 | NFR-COMPAT-05 | Next / React | 16.5.3 / 19.3.0, static export to web/out | web/package.json:43, 46 | test_packaging.py::test_ui_bundled_in_package_wins |
-| NFR-COMPAT-06 | Electron / electron-builder | ^45.1.0 / ^26.18.0 | desktop/package.json:28-29 | CI desktop-release |
+| NFR-COMPAT-06 | Electron / electron-builder | ^45.1.0 / ^26.18.0 | desktop/package.json:31-32 | CI desktop-release |
 | NFR-COMPAT-07 | git | ≥2.32; 2.40 adds GIT_ATTR_SOURCE; 2.45 adds GIT_NO_LAZY_FETCH (older git refuses partial clones) | git.py:49-51 | test_git.py |
 | NFR-COMPAT-08 | SQLite | FTS5 required; contentless_delete from 3.43, else tombstone rebuilds | search.py:67 | test_search_index.py::test_tombstones_rebuilt_when_too_many; `--self-check` |
 | NFR-COMPAT-09 | macOS app | dmg per arch (arm64, x64), min macOS 12, ad-hoc signed, no hardened runtime | desktop/electron-builder.yml:25-38; desktop/scripts/after-pack.js | CI desktop-release + E2E-pkg |
