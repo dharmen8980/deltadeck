@@ -146,7 +146,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-01 | Open-file cache | 40 files / 30 MB / 4 MB per item | web/src/lib/file-cache.ts:27 | file-cache-core.test.ts::FileStore drops the least recently used paths beyond its limits |
 | NFR-MEM-CAP-02 | File info entries cached | 200 | web/src/lib/file-cache.ts:30 | UNTESTED |
 | NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts:5-9; web/src/lib/highlight/render.ts:45, 74-78; components/viewers/mermaid-viewer.tsx:47 | render-cache.test.ts (LruCache) |
-| NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/index.ts:144 (LruCache) | outline-index.test.ts::cache… |
+| NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/cache.ts (LruCache); outline/constants.ts OUTLINE_CACHE_MAX | outline/cache.test.ts::cache… |
 | NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx.py:50-51 | documents/test_docx_cache.py::test_cache_is_bounded |
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers.py:31-32 | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search.py:53 | UNTESTED |
@@ -323,7 +323,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff/constants.ts:6-10, 15, 24 | diff/line-diff.test.ts::maxEditLength gives up; diff/line-marks.test.ts::huge diffs… |
 | NFR-LIMIT-WEB-16 | Removed lines kept inline | 500 | web/src/lib/diff/constants.ts:27 | diff/line-marks.test.ts::removed lines kept for the inline view are capped |
 | NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/changes/change-rules.ts:87, 90 | changes/change-rules.test.ts::tracked kinds… |
-| NFR-LIMIT-WEB-18 | Outline max bytes / budget / worker idle | 2 MB / 1500 ms / 30 s | web/src/lib/outline/index.ts:26-28; web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | outline-index.test.ts |
+| NFR-LIMIT-WEB-18 | Outline max bytes / budget / worker idle | 2 MB / 1500 ms / 30 s | web/src/lib/outline/constants.ts (OUTLINE_MAX_BYTES, OUTLINE_BUDGET_MS); web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | outline/worker-client.test.ts |
 | NFR-LIMIT-WEB-19 | Completion name limit | 50 | web/src/lib/edit/complete.ts:204 | edit/complete.test.ts::NameCache does not narrow a result cut by the limit |
 | NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/changes/constants.ts:28 | changes/seen-store.test.ts::keepalive… |
 | NFR-LIMIT-WEB-21 | Basket lines per item | 60 | web/src/lib/review/basket-item.ts:8 | review/basket-item.test.ts::clipLines… |
