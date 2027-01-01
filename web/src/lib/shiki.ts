@@ -1,7 +1,7 @@
 // Fine-grained shiki bundle: core + JavaScript regex engine (no WASM, so no
 // 'wasm-unsafe-eval' in the CSP) + only the grammars we need.
 import type { GrammarState, HighlighterCore, ShikiTransformer } from "shiki/core";
-import { idle } from "@/lib/after-paint";
+import { afterNextPaint, idle, yieldToPage } from "@/lib/util/scheduling";
 import { COLOR_REPLACEMENTS, shikiThemes, type CodeTheme, type ColorScheme, type ShikiThemeName } from "@/lib/code-theme";
 import { codeThemePref } from "@/lib/code-theme-pref";
 import type { LineSpan } from "@/lib/code-window";
@@ -179,30 +179,6 @@ function optionsFor(lang: ShikiLang, theme: CodeTheme, scheme: ColorScheme) {
 }
 
 const cacheKey = (text: string, lang: ShikiLang, theme: CodeTheme, scheme: ColorScheme) => `${scheme}:${theme}:${lang}:${text}`;
-
-/** Resolves after the page has painted (or soon, where frames do not run: a hidden window). */
-function afterNextPaint(): Promise<void> {
-  return new Promise((resolve) => {
-    const t = setTimeout(resolve, 100);
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        clearTimeout(t);
-        resolve();
-      }, 0),
-    );
-  });
-}
-
-/** Gives the page a turn (input, rendering) between slices of work. */
-function yieldToPage(): Promise<void> {
-  const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
-  if (s?.yield) return s.yield();
-  return new Promise((resolve) => {
-    const ch = new MessageChannel();
-    ch.port1.onmessage = () => resolve();
-    ch.port2.postMessage(null);
-  });
-}
 
 /** Highlighted code blocks (markdown fences): by text, language, theme and scheme. */
 const blockCache = new LruCache<string, string>(300, 4_000_000, (html) => html.length);

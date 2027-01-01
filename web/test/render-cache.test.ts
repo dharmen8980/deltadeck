@@ -37,3 +37,31 @@ test("LruCache delete forgets a value", () => {
   assert.equal(c.get("a"), undefined);
   assert.equal(c.size, 0);
 });
+
+test("LruCache ttl: an old value reads as missing but keeps its place until evicted", () => {
+  let now = 1000;
+  const c = new LruCache<string, number>(2, Infinity, undefined, { ttlMs: 100, now: () => now });
+  c.set("a", 1);
+  now += 100;
+  assert.equal(c.get("a"), 1); // exactly ttl old: still live
+  now += 1;
+  assert.equal(c.get("a"), undefined);
+  assert.equal(c.peek("a"), undefined);
+  assert.equal(c.has("a"), false);
+  assert.equal(c.size, 1);
+  c.set("a", 2); // set again: fresh
+  assert.equal(c.get("a"), 2);
+});
+
+test("LruCache peek / has leave the eviction order alone; get refreshes it", () => {
+  const c = new LruCache<string, number>(2);
+  c.set("a", 1);
+  c.set("b", 2);
+  assert.equal(c.peek("a"), 1);
+  assert.ok(c.has("a"));
+  c.set("c", 3); // "a" is still the oldest
+  assert.equal(c.has("a"), false);
+  c.get("b");
+  c.set("d", 4); // "b" was refreshed: "c" goes
+  assert.deepEqual([c.has("b"), c.has("c"), c.has("d")], [true, false, true]);
+});

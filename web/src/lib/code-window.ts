@@ -2,6 +2,9 @@
 // anchors, change marks and the review basket find any line, but only the lines near the screen
 // hold their text and highlighted tokens. No `@/` imports: unit tested with node --test.
 
+import { lowerBoundBy } from "./util/binary-search.ts";
+import { TAB_COLUMN_WIDTH } from "./util/indent.ts";
+
 /** Lines 0-based, `start` to `end` inclusive; null when none. */
 export interface LineSpan {
   start: number;
@@ -9,16 +12,7 @@ export interface LineSpan {
 }
 
 /** The first index in [0, count) for which `pred` is false (`pred` is true then false), or count. */
-export function lowerBound(count: number, pred: (i: number) => boolean): number {
-  let lo = 0;
-  let hi = count;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (pred(mid)) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
+export const lowerBound = lowerBoundBy;
 
 /**
  * The lines (in document order, so their tops increase) that reach into [from, to): `rect(i)`
@@ -58,7 +52,7 @@ export function planWindow(
 }
 
 /** Columns a line takes in a monospace font (tabs to the next multiple of `tab`). */
-export function lineColumns(line: string, tab = 8): number {
+export function lineColumns(line: string, tab = TAB_COLUMN_WIDTH): number {
   if (line.indexOf("\t") < 0) return line.length;
   let col = 0;
   for (let i = 0; i < line.length; i++) col = line.charCodeAt(i) === 9 ? col + tab - (col % tab) : col + 1;
@@ -66,7 +60,7 @@ export function lineColumns(line: string, tab = 8): number {
 }
 
 /** The widest line's columns: the code is that wide even while that line has no text. */
-export function maxColumns(lines: readonly string[], tab = 8): number {
+export function maxColumns(lines: readonly string[], tab = TAB_COLUMN_WIDTH): number {
   let max = 0;
   for (const l of lines) if (l.length > max || (l.length * tab > max && l.includes("\t"))) max = Math.max(max, lineColumns(l, tab));
   return max;

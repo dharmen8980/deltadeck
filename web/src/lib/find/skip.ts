@@ -2,6 +2,7 @@
 // the reader's page starts). Kept apart from dom.ts so that loads only with the find bar.
 
 import { CHANGE_UI } from "../code-marks-dom.ts";
+import { lowerBoundBy } from "../util/binary-search.ts";
 
 /** Never searched: the marks UI (labels, removed lines), scripts, styles, hidden parts, and anything marked `.no-find`. */
 export const FIND_SKIP = `script,style,template,noscript,[hidden],.no-find,.${CHANGE_UI},.sr-only,.mermaid-print`;
@@ -24,12 +25,5 @@ export function topInset(bar = true): number {
 export function lineAtViewportTop(root: Element, sel: string): Element | null {
   const els = root.querySelectorAll(sel);
   const y = topInset(false);
-  let lo = 0;
-  let hi = els.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (els[mid].getBoundingClientRect().bottom <= y) lo = mid + 1;
-    else hi = mid;
-  }
-  return els[lo] ?? null;
+  return els[lowerBoundBy(els.length, (i) => els[i].getBoundingClientRect().bottom <= y)] ?? null;
 }

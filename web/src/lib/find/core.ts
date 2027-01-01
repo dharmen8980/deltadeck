@@ -8,6 +8,8 @@
 // not overlap ("aa" finds 2 in "aaaa"). At most `max` matches are kept (the counter then says
 // "5,000+"), and the search stops after `budgetMs` (checked between matches and lines).
 
+import { lowerBound } from "../util/binary-search.ts";
+
 export interface FindOptions {
   caseSensitive: boolean;
   wholeWord: boolean;
@@ -211,17 +213,7 @@ export function lineStarts(text: string): number[] {
   return out;
 }
 
-/** First index i with sorted[i] >= value (sorted.length when none). */
-export function lowerBound(sorted: ArrayLike<number>, value: number): number {
-  let lo = 0;
-  let hi = sorted.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (sorted[mid] < value) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
+export { lowerBound };
 
 /** The 1-based line holding `offset`. */
 export function lineAt(starts: ArrayLike<number>, offset: number): number {

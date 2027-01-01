@@ -3,6 +3,8 @@
 // `node --test` (and could run in a worker or an agent tool later).
 
 import type { Parser, Tree } from "@lezer/common";
+import { throwIfAborted } from "../util/abort.ts";
+import { upperBound } from "../util/binary-search.ts";
 
 export type SymbolKind =
   | "package"
@@ -81,15 +83,8 @@ export class LineIndex {
     for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) this.starts.push(i + 1);
   }
   line(offset: number): number {
-    const s = this.starts;
-    let lo = 0;
-    let hi = s.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (s[mid] <= offset) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo + 1;
+    // the last start at or before `offset` (starts[0] is 0), 1-based
+    return Math.max(1, upperBound(this.starts, offset));
   }
 }
 
@@ -134,7 +129,7 @@ export async function parseCooperative(
     if (tree) return { tree, workMs: work };
     if (work > maxWorkMs) throw new OutlineTimeout();
     await yieldFn();
-    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    throwIfAborted(signal);
   }
 }
 

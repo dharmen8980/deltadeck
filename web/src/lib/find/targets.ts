@@ -17,6 +17,7 @@ import {
 } from "./dom.ts";
 import type { CellsSource, DomSource, FindQuery, FindSource, LinesSource } from "./registry.ts";
 import { runFind, type FindOutcome } from "./run.ts";
+import { lowerBoundBy } from "../util/binary-search.ts";
 
 export interface FindStatus {
   total: number;
@@ -259,13 +260,7 @@ class LinesTarget implements FindTarget {
     const root = this.src.root();
     const n = root ? this.src.lineAtTop(root) : null;
     if (n === null || !this.matches.length) return 0;
-    let lo = 0;
-    let hi = this.matches.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (this.matches[mid].line < n) lo = mid + 1;
-      else hi = mid;
-    }
+    const lo = lowerBoundBy(this.matches.length, (i) => this.matches[i].line < n);
     return lo < this.matches.length ? lo : 0;
   }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { diffLineRows, normalizeText, SYNC_MAX_CHARS, SYNC_TIMEOUT_MS, type LineDiff } from "@/lib/diff";
-import { afterPaint } from "@/lib/after-paint";
+import { afterPaint } from "@/lib/util/scheduling";
 import { lineMarks, type LineMarks } from "@/lib/line-marks";
 import { useFileChange } from "./changes-context";
 

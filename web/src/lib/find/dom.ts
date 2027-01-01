@@ -5,6 +5,7 @@
 
 import { clearHighlight, hasHighlight, highlightsSupported, setHighlight } from "../highlights.ts";
 import { FIND_SKIP, topInset } from "./skip.ts";
+import { lowerBoundBy } from "../util/binary-search.ts";
 
 export { DOC_SKIP, FIND_SKIP, lineAtViewportTop, topInset } from "./skip.ts";
 
@@ -225,14 +226,9 @@ export function firstVisibleRange(ranges: readonly (Range | null)[]): number {
   // at the top of the page nothing is above what the reader sees (a title under the toolbar)
   if (window.scrollY <= 0) return 0;
   const inset = topInset(false);
-  let lo = 0;
-  let hi = ranges.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    const r = ranges[mid];
-    const top = r ? r.getBoundingClientRect().top : -Infinity;
-    if (top < inset) lo = mid + 1;
-    else hi = mid;
-  }
+  const lo = lowerBoundBy(ranges.length, (i) => {
+    const r = ranges[i];
+    return (r ? r.getBoundingClientRect().top : -Infinity) < inset;
+  });
   return lo < ranges.length ? lo : 0;
 }

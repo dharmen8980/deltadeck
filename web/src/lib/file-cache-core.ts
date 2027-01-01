@@ -2,6 +2,8 @@
 // node --test can check them: a byte-bounded LRU of recently opened files, request sharing
 // and a small prefetch queue.
 
+import { abortError } from "./util/abort.ts";
+
 /** The version of a file a cached value was read from: its mtime and size on the server. */
 export interface Stamp {
   mtime: number;
@@ -116,12 +118,6 @@ export class FileStore {
     this.paths.delete(path);
     for (const s of slots.values()) this.total -= s.bytes;
   }
-}
-
-function abortError(): Error {
-  const e = new Error("The operation was aborted.");
-  e.name = "AbortError";
-  return e;
 }
 
 interface Flight {
