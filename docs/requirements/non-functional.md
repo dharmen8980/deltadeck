@@ -265,7 +265,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-GIT-09 | Ignored-file query timeout full / scoped | 10 s / 5 s | hiding/limits.py (IGNORED_TIMEOUT, SCOPED_TIMEOUT) | UNTESTED |
 | NFR-LIMIT-GIT-10 | Scopes before one full query | 200 | hiding/limits.py (SCOPED_MAX) | UNTESTED |
 | NFR-LIMIT-GIT-11 | Tracked paths kept / timeout / refresh gap | 200,000 / 10 s / 5 s | hiding/limits.py (TRACKED_MAX, TRACKED_TIMEOUT, TRACKED_EVERY_S) | hiding/test_tracked.py::test_new_commit_shows_after_pass |
-| NFR-LIMIT-GIT-12 | Wait after `.git/index` write | 1.0 s | reconcile.py (INDEX_SETTLE_S) | hiding/test_misc_regressions.py::test_index_change_refreshes_tracked |
+| NFR-LIMIT-GIT-12 | Wait after `.git/index` write | 1.0 s | watch/watcher.py (INDEX_SETTLE_S) | hiding/test_misc_regressions.py::test_index_change_refreshes_tracked |
 
 ### Hidden files
 
@@ -285,15 +285,15 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-WATCH-01 | Directory / full pass, local | 300 s / 1800 s | reconcile.py (DEFAULT_RESCAN_S, DEFAULT_FULL_RESCAN_S) | watch/test_intervals_mounts.py::test_backstop_intervals_defaults_and_remote |
-| NFR-LIMIT-WATCH-02 | Directory / full pass, network volume | 60 s / 600 s | reconcile.py (REMOTE_RESCAN_S, REMOTE_FULL_RESCAN_S, REMOTE_FS) | watch/test_intervals_mounts.py::test_backstop_intervals_defaults_and_remote |
-| NFR-LIMIT-WATCH-03 | Directory / full pass, watcher down | 30 s / 300 s | reconcile.py (DEGRADED_RESCAN_S, DEGRADED_FULL_RESCAN_S) | watch/test_watch_loop.py::test_watcher_down_shortens_the_directory_pass |
-| NFR-LIMIT-WATCH-04 | Wake check / clock jump | 60 s / 30 s | reconcile.py (WAKE_CHECK_S, WAKE_JUMP_S) | watch/test_intervals_mounts.py::test_wake_or_clock_jump_triggers_a_pass |
-| NFR-LIMIT-WATCH-05 | Idle pause after last request | 600 s | reconcile.py (ACTIVE_WINDOW_S) | watch/test_intervals_mounts.py::test_timers_pause_without_clients_and_resume |
-| NFR-LIMIT-WATCH-06 | Full pass after watcher start | 3 s | reconcile.py (WATCH_SETTLE_S) | watch/test_watch_loop.py::test_watcher_that_stays_up_keeps_its_full_pass_request |
-| NFR-LIMIT-WATCH-07 | Watcher restart backoff | 1, 2, 4 … 600 s | reconcile.py (WATCH_RETRY_MAX_S, watch_loop) | UNTESTED |
-| NFR-LIMIT-WATCH-08 | watchfiles debounce / step | 400 / 100 ms | reconcile.py (WATCH_STEP_MS, watch_loop) | UNTESTED |
-| NFR-LIMIT-WATCH-09 | Big batch; then dir / full pass; full-pass gap | 2000 paths; 2 s / 10 s; 60 s | reconcile.py (BIG_BATCH, BIG_BATCH_DELAY_S, BIG_BATCH_FULL_DELAY_S, BIG_BATCH_FULL_GAP_S) | watch/test_watch_loop.py::test_large_batch_requests_a_directory_pass_then_a_full_one |
+| NFR-LIMIT-WATCH-01 | Directory / full pass, local | 300 s / 1800 s | watch/mounts.py (DEFAULT_RESCAN_S, DEFAULT_FULL_RESCAN_S) | watch/test_intervals_mounts.py::test_backstop_intervals_defaults_and_remote |
+| NFR-LIMIT-WATCH-02 | Directory / full pass, network volume | 60 s / 600 s | watch/mounts.py (REMOTE_RESCAN_S, REMOTE_FULL_RESCAN_S, REMOTE_FS, MOUNT_CMD, MOUNT_TIMEOUT_S, mount_type) | watch/test_intervals_mounts.py::test_backstop_intervals_defaults_and_remote |
+| NFR-LIMIT-WATCH-03 | Directory / full pass, watcher down | 30 s / 300 s | watch/reconciler.py (DEGRADED_RESCAN_S, DEGRADED_FULL_RESCAN_S) | watch/test_watch_loop.py::test_watcher_down_shortens_the_directory_pass |
+| NFR-LIMIT-WATCH-04 | Wake check / clock jump | 60 s / 30 s | watch/reconciler.py (WAKE_CHECK_S, WAKE_JUMP_S) | watch/test_intervals_mounts.py::test_wake_or_clock_jump_triggers_a_pass |
+| NFR-LIMIT-WATCH-05 | Idle pause after last request | 600 s | watch/reconciler.py (ACTIVE_WINDOW_S) | watch/test_intervals_mounts.py::test_timers_pause_without_clients_and_resume |
+| NFR-LIMIT-WATCH-06 | Full pass after watcher start | 3 s | watch/watcher.py (WATCH_SETTLE_S) | watch/test_watch_loop.py::test_watcher_that_stays_up_keeps_its_full_pass_request |
+| NFR-LIMIT-WATCH-07 | Watcher restart backoff | 1, 2, 4 … 600 s | watch/watcher.py (WATCH_RETRY_MAX_S, watch_loop) | UNTESTED |
+| NFR-LIMIT-WATCH-08 | watchfiles debounce / step | 400 / 100 ms | watch/watcher.py (WATCH_STEP_MS, watch_loop) | UNTESTED |
+| NFR-LIMIT-WATCH-09 | Big batch; then dir / full pass; full-pass gap | 2000 paths; 2 s / 10 s; 60 s | watch/watcher.py (BIG_BATCH, BIG_BATCH_DELAY_S); watch/reconciler.py (BIG_BATCH_FULL_DELAY_S, BIG_BATCH_FULL_GAP_S, Reconciler.request_full_after_burst) | watch/test_watch_loop.py::test_large_batch_requests_a_directory_pass_then_a_full_one |
 | NFR-LIMIT-WATCH-10 | Untrusted recent dir / clock skew | 3 s / 60 s | tree/entries.py (RACY_NS, FUTURE_SKEW_NS) | watch/test_reconciler.py::test_dir_sig_racy_window |
 | NFR-LIMIT-WATCH-11 | Pass pacing | 2 ms sleep every 512 stats | tree/entries.py (PACE_EVERY, PACE_SLEEP_S) | watch/test_reconciler.py::test_large_directory_pass_with_one_create_is_cheap |
 | NFR-LIMIT-WATCH-12 | SSE ping / shutdown grace | 15 s / 1 s | events.py (GET /api/events) | UNTESTED |
@@ -406,7 +406,7 @@ not weaken.
 | NFR-REL-04 | Recoverable deletes and overwrites | history (50/file), trash, audit; cross-device copy + fsync + remove | fsops.py (move_any, tree_stats) | edit/test_edit_ops.py::test_delete_restore_purge; edit/test_edit_integrity.py::test_recovery_store_is_per_root |
 | NFR-REL-05 | State and settings JSON atomic | | core/atomic.py write_json_atomic; config.py save_state; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
 | NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py (_state_path, load_state, save_state); core/atomic.py read_json_dict; hiding/prefs.py (hiding_disabled_reason … save_prefs); desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
-| NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; tree/backstop.py (TreeBackstop) | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
+| NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | watch/watcher.py (watch_loop); watch/reconciler.py (Reconciler); tree/backstop.py (TreeBackstop) | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search/constants.py (RETRY_INTERVAL, TEMP_PREFIX); search/db.py (IndexDb._begin … IndexDb._write_failed); search/maintenance.py (IndexMaintenance._read) | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
 | NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx (Shell.onBeforeUnload); desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
 | NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop/server.py (_stdin_eof, start_stdin_watchdog); desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
