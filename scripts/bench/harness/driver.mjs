@@ -115,7 +115,7 @@ if (phase === "repo") {
   await settle(2000);
 
   await go("server/deltadeck/hiding/update.py");
-  await page.waitForFunction(() => document.body.innerText.includes("Per-folder hidden-file"), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.body.innerText.includes("Hiding.update (HidingUpdater)"), null, { timeout: 30000 });
   await settle();
   await measure("S2c-hiding.py-viewer");
   await page.getByRole("button", { name: /^Edit$/ }).first().click();
@@ -151,7 +151,7 @@ if (phase === "repo") {
   await settle(10000);
   await measure("S1-idle-headed");
   await go("server/deltadeck/hiding/update.py");
-  await page.waitForFunction(() => document.body.innerText.includes("Per-folder hidden-file"), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.body.innerText.includes("Hiding.update (HidingUpdater)"), null, { timeout: 30000 });
   await settle();
   await measure("S2c-hiding.py-viewer-headed");
 } else if (phase === "leak") {
