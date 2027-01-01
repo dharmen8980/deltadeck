@@ -1006,9 +1006,8 @@ between files; W4 splits them).
 
 The Hidden files dialog (`hidden-files-dialog.tsx`, 1003 code lines) split in three layers: pure
 builders in `lib/hiding` (tested), one hook for the changes plus one per fetch in `hooks/hiding`, and
-presentational pieces in `components/hiding`. The button and the Hide menu item moved beside them.
-`protected-file.tsx` stays where it is (it belongs to the viewer path in app-shell, which track (a)
-owns); moving it is left for the shell rebase.
+presentational pieces in `components/hiding`. The button, the Hide menu item and
+`protected-file.tsx` moved beside them (the plan's target tree).
 
 | Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
 |---|---|---|---|---|---|
@@ -1022,6 +1021,8 @@ owns); moving it is left for the shell rebase.
 | W4C | hidden-files-dialog.tsx:Check, RowTree, GroupSection, Body footer form, Body | split into components/hiding/hidden-check.tsx (HiddenCheck), row-tree.tsx, group-section.tsx, add-pattern-form.tsx (AddPatternForm, owns its input state), hidden-files-body.tsx (HiddenFilesBody); the dialog shell stays in hidden-files-dialog.tsx | Files ≤ 250 lines; the eye's click and Space share nextVisible (it was written out twice) | hidden-files-button | FR-HIDDEN-01, -03, -05; NFR-A11Y-03 |
 | W4C | components/hidden-files-button.tsx, hide-menu.tsx | moved to components/hiding/ | Feature folder. 99 in the badge named BADGE_MAX | app-shell.tsx, file-tree.tsx (one import line each) | FR-TREE-10, FR-HIDDEN-07 |
 | W4C | "Could not change the hidden files" (dialog and Hide menu) | merged into lib/messages/hiding.ts (HIDING_MESSAGES.changeFailed), with the dialog's Empty / truncated / nothing-hidden lines | DRY; same strings | hide-menu, hidden-tree, hidden-files-body | FR-HIDDEN-06, -07 |
+| W4C (review) | lib/hiding/hidden-tree.ts:plural (copied from the dialog) | removed; builtinNode and userNode use lib/files/format.ts plural | Is it really needed: no, files/format.ts already has `plural(n, word)` with the same output for the words used here ("item", "file", "folder"); the `many` parameter was never passed. Its two asserts went with it (format.test.ts covers plural) | hidden-tree | FR-HIDDEN-01 |
+| W4C (review) | components/protected-file.tsx | moved to components/hiding/protected-file.tsx (git mv, no edits) | Feature folder, as the plan's W4 row lists it. Its only importer is app-shell, whose import line sits next to the HiddenFilesButton line this track changes already, so the merge hunk stays one | app-shell.tsx | FR-HIDDEN-08, -09 |
 | W4C | scripts/size-baseline.json: hidden-files-dialog.tsx (1003) | removed | The largest new file is lib/hiding/hidden-tree.ts (under 250 code lines) | — | NFR-SIZE-* |
 
 **Verification (W4C).**
