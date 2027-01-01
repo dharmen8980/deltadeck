@@ -49,11 +49,6 @@
   "server/deltadeck/paths.py": {
     "PIE810": 1
   },
-  "server/deltadeck/pdf.py": {
-    "BLE001": 1,
-    "ISC004": 1,
-    "PLR2004": 1
-  },
   "server/deltadeck/reconcile.py": {
     "BLE001": 1,
     "PLR2004": 1,

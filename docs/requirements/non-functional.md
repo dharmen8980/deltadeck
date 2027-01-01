@@ -243,10 +243,10 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-PDF-01 | Page-ready / navigation timeouts | 45 s / 20 s | pdf.py (READY_TIMEOUT_MS, NAV_TIMEOUT_MS) | desktop/test_pdf_via_bridge.py::test_pdf_error_mapping (indirect) |
-| NFR-LIMIT-PDF-02 | Headless Chrome idle close | 60 s | pdf.py (IDLE_CLOSE_S) | documents/test_pdf.py::test_idle_closer_closes_at_the_idle_deadline |
-| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/components/print-document.tsx (PAPER); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
-| NFR-LIMIT-PDF-04 | Stale Chrome profile swept after | 600 s | pdf.py (STALE_PROFILE_S) | documents/test_pdf.py::test_sweep_stale_profiles |
+| NFR-LIMIT-PDF-01 | Page-ready / navigation timeouts | 45 s / 20 s | pdf/renderer.py (READY_TIMEOUT_MS, NAV_TIMEOUT_MS) | desktop/test_pdf_via_bridge.py::test_pdf_error_mapping (indirect) |
+| NFR-LIMIT-PDF-02 | Headless Chrome idle close | 60 s | pdf/renderer.py (IDLE_CLOSE_S) | documents/test_pdf.py::test_idle_closer_closes_at_the_idle_deadline |
+| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf/job.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/components/print-document.tsx (PAPER); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
+| NFR-LIMIT-PDF-04 | Stale Chrome profile swept after | 600 s | pdf/chrome.py (STALE_PROFILE_S) | documents/test_pdf.py::test_sweep_stale_profiles |
 | NFR-LIMIT-PDF-05 | Bridge request / response | 1 MB / 512 MB | desktop.py (REQUEST_MAX, RESPONSE_MAX); desktop/src/constants/bridge.ts BODY_MAX | desktop/test_bridge_client.py::test_check_bridge; bridge/http.test.js::bridge refuses bad requests |
 | NFR-LIMIT-PDF-06 | Extra time for the bridge PDF round trip | 60 s Python; 30 s Electron (shorter on purpose) | desktop.py (PDF_SLACK_S); desktop/src/constants/pdf.ts PRINT_SLACK_MS | bridge/within.test.js::within: settles, times out, never leaks |
 
@@ -355,8 +355,8 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config.py (EDIT_MAX_BYTES); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | UNTESTED |
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
-| NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf.py (MARGINS_MM); web/src/components/print-document.tsx (PAPER) | UNTESTED |
-| NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
+| NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/components/print-document.tsx (PAPER) | UNTESTED |
+| NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf/job.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding.py (MAX_ADD); web/src/components/hidden-files-dialog.tsx (ADD_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding_routes.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers/text.py (CHUNK_MAX); web/src/components/viewers/text-viewer.tsx (MAX_CHUNK) | UNTESTED |
@@ -386,7 +386,7 @@ not weaken.
 | NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit.py (_DISGUISE, _UNSAFE_UPLOAD) | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
 | NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py (Settings.data_dir_overlaps_root … Settings.validate); edit.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
 | NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen.py (SeenDB._conn); search.py (_try_lock, SearchIndex._open_data, SearchIndex._connect); recovery.py (History.__init__, History.save); desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
-| NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py (create_app); pdf.py (CHROME_ARGS, make_route_guard) | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
+| NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py (create_app); pdf/chrome.py (CHROME_ARGS); pdf/guards.py (make_route_guard) | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git.py (GIT_MIN_VERSION … _base_env) | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
 | NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx/package.py (_DECL); docx/sanitize.py (BLOCK_TAGS … _CTRL); web/src/lib/markdown/docx-hast.ts (DATA_IMAGE, SAFE_HREF, DOCX_SCHEMA) | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; markdown/docx-hast.test.ts |
 | NFR-SEC-19 | Markdown raw HTML sanitised; external images never fetched | rehype-sanitize default schema | web/src/components/viewers/markdown-viewer.tsx (MdImage, MarkdownMarkup) | UNTESTED |

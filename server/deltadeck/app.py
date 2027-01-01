@@ -36,7 +36,7 @@ from .hidden import GitIgnored, list_hidden_dir
 from .hiding import Hiding, HidingPrefs, load_prefs
 from .names import NAME_MAX
 from .paths import PathGuard
-from .pdf import PdfRenderer
+from .pdf.renderer import PdfRenderer
 from .reconcile import Reconciler, backstop_intervals, watch_loop
 from .search import MAX_COMPLETE, MAX_FILES, SearchIndex
 from .store import Change, Store

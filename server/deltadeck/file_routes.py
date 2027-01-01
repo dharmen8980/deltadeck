@@ -34,7 +34,7 @@ from .core.units import MB
 from .docx import limits as docx_limits
 from .docx.cache import convert_cached
 from .paths import INLINE_MIME, PathGuard, ext_of, kind_of, mime_of
-from .pdf import ORIENTATIONS, PAPERS, PdfJob
+from .pdf.job import ORIENTATIONS, PAPERS, PdfJob
 from .readers.delimited import read_csv
 from .readers.table import PAGE_OFFSET_MAX
 from .readers.text import CONTENT_MAX, read_content, text_chunks

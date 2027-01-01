@@ -1,4 +1,4 @@
-// HTTP statuses the bridge answers with (bridge/) and the PDF job reports (the same ones as pdf.py).
+// HTTP statuses the bridge answers with (bridge/) and the PDF job reports (the same ones as the server's pdf/renderer.py).
 
 export const HTTP_STATUS = {
   OK: 200,
