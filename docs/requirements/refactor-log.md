@@ -886,3 +886,67 @@ reconcile names through `store_mod`, and they now import `deltadeck.reconcile`. 
     code. The new folder's tree is 7 % larger (131.6 against 122.6 KB; 922 against 859 indexable files).
     X gave 7.7 and 29.2, and Y gave 8.2 and 22.1.
   - Verdict: no regression.
+
+
+## S5 (4/4): watch/ package
+
+`reconcile.py` (444 lines) is now the `watch/` package: `mounts` (65 lines: the backstop interval
+defaults, `REMOTE_FS`, `is_remote_fs`, `mount_type`, `backstop_intervals`), `reconciler` (269: the
+degraded, wake, idle and burst constants, `_lower_priority`, `_wait_any`, `Reconciler`) and `watcher`
+(135: the watcher constants, `INDEX_SETTLE_S`, `_index_changed`, `_apply_batch`, `watch_loop`). Each
+constant sits in the module that reads it, so a test patch has only one possible target. The barrel
+exports `Reconciler`, `backstop_intervals` and `watch_loop`, which are the names app imports.
+`reconcile.py` is deleted with no shim. Its importers were app and 6 test files, and all of them were
+updated. The store `__getattr__` shim was already deleted in step 3 (its row is there). Nothing in
+the server, scripts, desktop or packaging names `deltadeck.reconcile` any more. Dependencies still go
+one way: watch imports tree, and nothing under tree or hiding imports watch.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S5 | `reconcile.py` (whole module) | split into `watch/{mounts,reconciler,watcher}.py`; deleted, no shim | Plan §2.1 (`reconcile→watch`). Every importer was updated, so a shim would have no user | app; helpers/store, helpers/watch, watch/test_watch_loop, watch/test_intervals_mounts, hiding/test_misc_regressions, hiding/test_hidden_gitignored | FR-LIVE-03…06, FR-HIDE-05, -07, -18, NFR-LIMIT-WATCH-01…09, NFR-LIMIT-GIT-12, NFR-REL-07 |
+| S5 | `mount_type` literals `"/sbin/mount"`, `timeout=5`, `"/proc/self/mounts"`, `>= 3` | `mounts.MOUNT_CMD`, `MOUNT_TIMEOUT_S`, `PROC_MOUNTS`, `MOUNTS_MIN_FIELDS` (values unchanged) | §1.3. This is the 5 s timeout that S2 deferred. It covers ruff's PLR2004 finding | ruff baseline | NFR-LIMIT-WATCH-02 |
+| S5 | `subprocess.run([...], timeout=5)` with no `check` | `check=False` | ruff PLW1510. `False` is already the default | — | — |
+| S5 | `check_clock`: `if jump: if kind != "full": ...` | one `if jump and kind != "full":` | ruff SIM102. Same order of evaluation and the same branches | — | FR-LIVE-06 |
+| S5 | `_index_changed`: `except Exception` | kept, marked `# noqa: BLE001 - never break the watcher` | It is a deliberate catch-all. Its comment already said why | — | NFR-LIMIT-GIT-12 |
+| S5 | `log = logging.getLogger("deltadeck.store")` | `reconciler.LOG_NAME`, with one `log` per logging module (reconciler, watcher) | Both modules log, and the logger name stays the same. A logger imported from another module hides the `exc_info` logging from ruff's BLE001 check on `watch_loop`, so each module builds its own | — | — |
+| S5 | ruff baseline `reconcile.py` (BLE001, PLR2004, PLW1510, SIM102); size baseline `reconcile.py` 383 | removed (`--update`) | File gone. No watch module has a finding, and none is over the 250-line warning | — | — |
+| S5 | comments and docs naming `reconcile.py` / `deltadeck.reconcile` | cli.py (the watchfiles comment), tree/store.py and tree/backstop.py docstrings; Code columns of FR-HIDE-05, -07, -18, FR-LIVE-03, -04, -05, -06, NFR-LIMIT-GIT-12, NFR-LIMIT-WATCH-01…09, NFR-REL-07 | Symbol references follow the move | — | the rows named |
+
+| S5 | bench: driver.mjs waited for `"Per-folder hidden-file"` (the old hiding.py docstring) after opening `hiding/update.py` | waits for `"Hiding.update (HidingUpdater)"`, the first line of update.py's docstring | Found in review: since step 2 every "after" `mem` run timed out at S2c and silently dropped S2c, S2d and the S5 navigation scenarios (steps 2 and 3 ran `start lat` only, so nothing showed it). Labels are unchanged | — | NFR-MEM-TAB-03, NFR-MEM-SRV-01 |
+
+- **Monkeypatches retargeted to the module that reads the value, each proven live** (broken on its own with
+  bytecode caches cleared, the test run, then restored):
+  - `watcher_mod.INDEX_SETTLE_S` (read by `_index_changed`'s task): set to 30.0,
+    test_index_change_refreshes_tracked went from 0.13 s to 31 s, so the value is read at call time.
+  - `watcher_mod.WATCH_SETTLE_S` (read by `watch_loop`): set to 30.0, a test_watch_loop test failed.
+  - `mounts_mod.mount_type` (read by `backstop_intervals`): the `"smbfs"` stub changed to `"apfs"`, the
+    intervals test failed.
+  - The other `reconcile_mod.*` uses were reads of constants, now `reconciler_mod.*`, `watcher_mod.*` or
+    `mounts_mod.*` (the module that defines each).
+- **Import cycles:** every one of the 135 `deltadeck` modules (`pkgutil.walk_packages`) imports alone in a
+  fresh interpreter, and `self_check` passes. app imports tree, watch and hiding eagerly, so `self_check`
+  covers them without extra imports. Direction: watch → tree → hiding/fs; fs.guard → hiding.rules →
+  fs.pathnames (a leaf that imports only core). hiding.rules imports nothing from the guard side of fs,
+  which is what the plan's "no fs import" meant when `fold` still lived in config (base hiding.py already
+  imported `fs.pathnames`); moving `fold` out of fs would undo S2.
+- **Review of S5 as a whole** (steps 1–4): string literals of the old modules against the new packages
+  differ only in docstrings, the removed `__getattr__` shim and `__slots__` names; no message, status,
+  header, key or limit changed. No shims were added (no importer of an old path is left). Baselines only
+  shrank (ruff: hidden, hiding, hiding_routes, paths, reconcile, store entries removed; sizes: the same
+  five files removed). Requirement Code columns name the new files and symbols; every `file.py (symbol)`
+  added in S5 was checked to exist in that file. The conftest `SETTLE_WAIT_S` patch (24 hiding tests fail
+  at 0.0) and `entries_mod.RACY_NS` (2 reconciler tests fail without it) were re-proven live.
+- **Checks:** pytest 462 passed; check-ruff within baseline (25 findings in 13 files); check-sizes ok (16
+  baselined, 5 warnings, none in fs/, hiding/, tree/ or watch/); check-test-imports ok; web 357 tests,
+  lint 0 errors and 177 warnings, typegen, tsc and build ok; desktop 27 tests and typecheck ok.
+- **Perf (`start lat mem`, ports 9300/9310, before = worktree at 0834109):** B A A B for `start lat mem`,
+  then `mem` alone A B B A after the driver fix. Load average 1.7 to 3.6.
+  - cold big index 3.83/3.75 and 3.80/3.64 s before, 4.07/4.12 (A1) and 3.74/3.66 s (A2) after; A1 ran
+    with a slow first start (379 ms) too, and A2 matches before.
+  - warm big 497/479 ms before, 481/488 after; cold start 307–337 ms both; tree-big 142.5/141.4 before,
+    148.4/139.1 after; search-big 30.9/30.3 before, 31.0/30.4 after.
+  - tree-repo (7.5–7.7 against 7.9–8.9 ms) and search-repo-render (28–29 against 22–23 ms) follow the
+    folder (925 indexable files here, 859 in the before worktree), as in steps 1–3.
+  - Memory: server footprint 70/76/58–60 MB idle (repo/big/root2) on both sides; S2c/S2d server 59–71 MB
+    and tab 144–171 MB on both sides; S5 after-2-min-gc tab 197–204 MB before, 198–200 after.
+  - Verdict: no regression.
