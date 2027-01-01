@@ -68,9 +68,6 @@
   "server/deltadeck/recovery.py": {
     "SIM117": 1
   },
-  "server/deltadeck/search.py": {
-    "PLR2004": 2
-  },
   "server/deltadeck/seen.py": {
     "I001": 1,
     "PLR2004": 1,

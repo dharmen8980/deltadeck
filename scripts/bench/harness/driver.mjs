@@ -127,7 +127,7 @@ if (phase === "repo") {
 
   // S5: ~2 minutes of navigation
   const files = ["README.md", "server/deltadeck/app.py", "web/src/components/app-shell.tsx", "web/package-lock.json",
-    "server/deltadeck/search.py", "desktop/src/main.ts", "web/src/hooks/use-route.ts", "server/deltadeck/hiding.py",
+    "server/deltadeck/search/maintenance.py", "desktop/src/main.ts", "web/src/hooks/use-route.ts", "server/deltadeck/hiding.py",
     "web/package.json", "LICENSE", "web/src/components/file-header.tsx", "server/deltadeck/edit.py"];
   const docs = execFileSync("bash", ["-c", "git ls-files '*.md' | grep -v node_modules | head -15"], { cwd: REPO, encoding: "utf8" }).split("\n").filter(Boolean);
   const all = [...files, ...docs];
@@ -158,7 +158,7 @@ if (phase === "repo") {
   await settle(5000);
   await measure("L0-idle-gc", { gc: true });
   const files = ["README.md", "server/deltadeck/app.py", "web/src/components/app-shell.tsx", "web/package-lock.json",
-    "server/deltadeck/search.py", "desktop/src/main.ts", "web/src/hooks/use-route.ts", "server/deltadeck/hiding.py",
+    "server/deltadeck/search/maintenance.py", "desktop/src/main.ts", "web/src/hooks/use-route.ts", "server/deltadeck/hiding.py",
     "web/package.json", "LICENSE", "web/src/components/file-header.tsx", "server/deltadeck/edit.py", "AGENTS.md", "web/README.md", "server/deltadeck/readers.py"];
   for (let c = 1; c <= 5; c++) {
     for (const f of files) { await go(f); await sleep(1200); }

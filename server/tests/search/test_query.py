@@ -3,8 +3,7 @@ following changed and deleted files, path-guarded, from the docx cache within a 
 
 import os
 
-from deltadeck import search as searchmod
-from deltadeck.search import match_lines, needles_for
+from deltadeck.search import match_lines, needles_for, querying
 from helpers.fs import write
 from helpers.search import bump, make_index, paths
 
@@ -94,7 +93,7 @@ def test_docx_snippets_from_cache_and_budget(root, idir, monkeypatch):
         h = idx.search("zqdocxsnip")["content"]
         assert h[0]["path"] == "r.docx" and h[0]["matches"][0]["text"] == "zqdocxsnip line"
         docxmod.cache_clear()
-        monkeypatch.setattr(searchmod, "SNIPPET_BUDGET", -1.0)  # no time to convert: listed without lines
+        monkeypatch.setattr(querying, "SNIPPET_BUDGET", -1.0)  # no time to convert: listed without lines
         h = idx.search("zqdocxsnip")["content"]
         assert h == [{"path": "r.docx", "kind": "docx", "score": h[0]["score"], "matches": [], "match_count": 0}]
     finally:

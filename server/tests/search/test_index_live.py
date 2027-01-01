@@ -5,14 +5,14 @@ import os
 import sqlite3
 
 import pytest
-from deltadeck import search as searchmod
+from deltadeck.search import CONTENTLESS_DELETE, maintenance
 from helpers.fs import write
 from helpers.search import bump, make_index, paths, rescan
 
 
 @pytest.mark.parametrize("delete_mode", [True, False], ids=["contentless_delete", "tombstone"])
 def test_insert_update_delete_rename(root, idir, delete_mode):
-    if delete_mode and not searchmod.CONTENTLESS_DELETE:
+    if delete_mode and not CONTENTLESS_DELETE:
         pytest.skip("SQLite < 3.43")
     write(root / "a.md", "# A\nzqalpha here\n")
     write(root / "sub/b.py", "x = 'zqbeta'\n")
@@ -42,7 +42,7 @@ def test_insert_update_delete_rename(root, idir, delete_mode):
 
 
 def test_tombstones_rebuilt_when_too_many(root, idir, monkeypatch):
-    monkeypatch.setattr(searchmod, "TOMBSTONE_REBUILD_MIN", 2)
+    monkeypatch.setattr(maintenance, "TOMBSTONE_REBUILD_MIN", 2)
     for i in range(3):
         write(root / f"f{i}.md", f"zqdead{i}\n")
     write(root / "keep.md", "zqkeep\n")
@@ -58,7 +58,7 @@ def test_tombstones_rebuilt_when_too_many(root, idir, monkeypatch):
 
 
 def test_failed_write_is_retried_on_a_later_change(root, idir, monkeypatch):
-    monkeypatch.setattr(searchmod, "RETRY_INTERVAL", 0.0)
+    monkeypatch.setattr(maintenance, "RETRY_INTERVAL", 0.0)
     write(root / "a.md", "zqretry\n")
     idx = make_index(root, idir)
     try:
@@ -72,7 +72,7 @@ def test_failed_write_is_retried_on_a_later_change(root, idir, monkeypatch):
 
 
 def test_tombstones_rebuilt_by_bytes_in_the_background(root, idir, monkeypatch):
-    monkeypatch.setattr(searchmod, "TOMBSTONE_REBUILD_BYTES", 1000)
+    monkeypatch.setattr(maintenance, "TOMBSTONE_REBUILD_BYTES", 1000)
     write(root / "keep.md", "zqkeep\n")
     write(root / "big.md", "zqbig " + "y" * 600 + "\n")
     idx = make_index(root, idir, contentless_delete=False)

@@ -6,9 +6,9 @@ import os
 import sqlite3
 
 import pytest
-from deltadeck import search as searchmod
 from deltadeck.fs import names as namesmod
 from deltadeck.fs.names import extract
+from deltadeck.search import CONTENTLESS_DELETE, querying, words
 from helpers.fs import write
 from helpers.search import bump, make_index, rescan
 from helpers.server import running
@@ -98,7 +98,7 @@ def test_extract_caps_per_file(monkeypatch):
 
 @pytest.mark.parametrize("delete_mode", [True, False], ids=["contentless_delete", "tombstone"])
 def test_names_follow_files(root, tmp_path, delete_mode):
-    if delete_mode and not searchmod.CONTENTLESS_DELETE:
+    if delete_mode and not CONTENTLESS_DELETE:
         pytest.skip("SQLite < 3.43")
     write(root / "a.py", "def zqAlpha(): pass\n")
     write(root / "sub/b.js", "const zqBeta = 1\n")
@@ -165,7 +165,7 @@ def test_complete_ranking(root, tmp_path):
 def test_complete_scan_cap(root, tmp_path, monkeypatch):
     # more uses in the prefix range than one query reads: the definitions further on still come
     # back (their own index), and the answer says it was capped so the client asks again
-    monkeypatch.setattr(searchmod, "COMPLETE_SCAN", 5)
+    monkeypatch.setattr(querying, "COMPLETE_SCAN", 5)
     write(root / "a.js", " ".join(f"zqa{i:02d} zqa{i:02d}" for i in range(10)) + "\nfunction zqzLate() {}\n")
     idx = make_index(root, tmp_path / "d")
     try:
@@ -179,7 +179,7 @@ def test_complete_scan_cap(root, tmp_path, monkeypatch):
 
 def test_names_storage(root, tmp_path):
     keys = [0, 1, 127, 128, 300, 2 ** 21, 2 ** 40]
-    assert searchmod._unpack(searchmod._pack(reversed(keys))) == keys and searchmod._pack([]) == b""
+    assert words.unpack(words.pack(reversed(keys))) == keys and words.pack([]) == b""
     write(root / "a.py", "def zqKept(): pass\n")
     write(root / "b.py", "def zqOther(): pass\n")
     idx = make_index(root, tmp_path / "d")

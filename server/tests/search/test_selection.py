@@ -4,9 +4,14 @@ coverage, a full disk, unreadable or failed files, and cheap changes without a f
 import os
 import sqlite3
 
-from deltadeck import search as searchmod
 from deltadeck.config import settings_from_args
-from deltadeck.search import SearchIndex, index_file, plan_selection, selection_key
+from deltadeck.search import (
+    SearchIndex,
+    builder,
+    index_file,
+    plan_selection,
+    selection_key,
+)
 from deltadeck.store import Entry
 from helpers.fs import write
 from helpers.search import MB, bump, make_index, paths, rescan
@@ -214,7 +219,7 @@ def test_room_under_a_byte_cap_is_used_without_a_replan(root, idir):
 def test_replans_are_throttled_and_off_the_change_handler(root, idir, monkeypatch):
     import threading
 
-    monkeypatch.setattr(searchmod, "REPLAN_INTERVAL", 0.3)
+    monkeypatch.setattr(builder, "REPLAN_INTERVAL", 0.3)
     write(root / "a.md", "zqthr\n")
     write(root / "b.md", "zqthr\n")
     idx = make_index(root, idir, max_files=1)
