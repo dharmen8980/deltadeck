@@ -22,6 +22,7 @@ mkdir -p "$OUT" "$WORK"
 cd "$REPO"
 
 export UV_PROJECT_ENVIRONMENT="$DESKTOP/build/pyenv"
+# --name: the app runs resources/server/deltadeck-server/deltadeck-server (src/constants/paths.ts SERVER_*)
 uv run --managed-python --python "$PY" --no-dev --group build --locked \
   pyinstaller server/deltadeck/__main__.py \
     --name deltadeck-server --onedir --noconfirm --clean --console \

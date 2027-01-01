@@ -154,7 +154,7 @@ async function dev() {
         ready_timeout_ms: 2000, nav_timeout_ms: 20000 });
       await new Promise((res) => setTimeout(res, 300));
       return { r, ms: Date.now() - started, windows: BrowserWindow.getAllWindows().length };
-    }, [new URL(win.url()).origin, path.join(desktop, "dist", "pdf.js")]);
+    }, [new URL(win.url()).origin, path.join(desktop, "dist", "bridge", "pdf-render.js")]);
     assert.equal(hang.r.error?.status, 504, JSON.stringify(hang.r));
     assert.ok(hang.ms < 15_000, `hung render took ${hang.ms} ms`);
     assert.equal(hang.windows, 1, "hidden PDF window left behind");

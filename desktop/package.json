@@ -8,12 +8,15 @@
   "author": "dharmen8980",
   "homepage": "https://github.com/dharmen8980/deltadeck",
   "main": "dist/main.js",
+  "engines": {
+    "node": ">=23.6"
+  },
   "scripts": {
     "build": "tsc -p .",
     "typecheck": "tsc -p . --noEmit",
     "lint": "tsc -p . --noEmit",
     "start": "npm run build && electron .",
-    "test": "npm run build && node --test \"test/*.test.js\"",
+    "test": "npm run build && node --test \"test/**/*.test.js\"",
     "icon": "electron scripts/make-icon.js",
     "build:server": "bash scripts/build-server.sh",
     "dist": "node scripts/dist.mjs",

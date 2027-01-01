@@ -1,98 +1,44 @@
 // DeltaDeck desktop shell: starts the bridge, spawns the Python viewer server (--desktop) on
-// a loopback port, and shows it in one hardened window. See bridge.ts for the Python <-> Electron
-// contract and security.ts for the renderer lockdown.
+// a loopback port, and shows it in one hardened window. See bridge/http.ts for the Python <->
+// Electron contract, security/ for the renderer lockdown and app/ for the window, menu and dialogs.
 
 import fs from "node:fs";
-import path from "node:path";
-import { app, BrowserWindow, dialog, nativeImage, session, shell } from "electron";
-import { Bridge, startBridge } from "./bridge";
-import { buildMenu, HOMEPAGE } from "./menu";
-import { commandScript, findScript, pickFolderScript, type Command } from "./page-events";
-import { hardenAppEarly, hardenSession, hardenWebContents, SECURE_PREFS, setViewerOrigin } from "./security";
-import { dataDir, freePort, logFile, logsDir, ServerProcess } from "./server-process";
-import { loadSettings, saveSettings, Settings } from "./settings";
-import { promptBeforeUnload } from "./unload-prompt";
-import { userDataDir } from "./user-data";
-import { loadWindowState, trackWindowState } from "./window-state";
+import { app, nativeImage, session } from "electron";
+import { confirmAllowEdit, failureDialog, pickFolder } from "./app/dialogs";
+import { buildMenu } from "./app/menu";
+import { openDataFolder, showLogs } from "./app/shell-actions";
+import { devIconPath, loadViewer, runCommand, runInPage, setViewerUrl, showWindow } from "./app/window";
+import { Bridge, startBridge } from "./bridge/http";
+import { APP_NAME, COPYRIGHT, HOMEPAGE } from "./constants/app";
+import { USER_DATA_DIR_ENV } from "./constants/env";
+import { SERVER_FAILURE } from "./constants/messages";
+import { LOOPBACK_HOST } from "./constants/net";
+import { hardenAppEarly, hardenSession, hardenWebContents } from "./security/hardening";
+import { setViewerOrigin } from "./security/origin";
+import { freePort } from "./server/free-port";
+import { ServerProcess } from "./server/server-process";
+import { findScript, pickFolderScript } from "./shared/page-events";
+import { logFile } from "./storage/paths";
+import { loadSettings, saveSettings, Settings } from "./storage/settings";
+import { userDataDir } from "./storage/user-data";
 
-app.setName("DeltaDeck");
-app.setPath("userData", userDataDir(app.getPath("appData"), process.env.DELTADECK_USER_DATA_DIR));
+app.setName(APP_NAME);
+app.setPath("userData", userDataDir(app.getPath("appData"), process.env[USER_DATA_DIR_ENV]));
 hardenAppEarly();
 hardenWebContents();
 
 let settings: Settings;
 let bridge: Bridge | null = null;
-let mainWindow: BrowserWindow | null = null;
-let viewerUrl: string | null = null;
-let skipUnloadPrompt = false;
 let quitDone = false;
 const server = new ServerProcess();
 
-const iconPath = () => app.isPackaged ? null : path.join(__dirname, "..", "build", "icon.png");
-
-function createWindow(): BrowserWindow {
-  const state = loadWindowState();
-  const icon = iconPath();
-  const win = new BrowserWindow({
-    ...state,
-    minWidth: 480,
-    minHeight: 360,
-    show: false,
-    title: "DeltaDeck",
-    backgroundColor: "#ffffff",
-    ...(icon && process.platform === "linux" && fs.existsSync(icon) ? { icon } : {}),
-    webPreferences: { ...SECURE_PREFS, plugins: true /* inline PDFs */, devTools: !app.isPackaged },
-  });
-  if (state.maximized) win.maximize();
-  trackWindowState(win);
-  // Mouse back / forward buttons (Windows, Linux) and three-finger swipes (macOS) go back / forward.
-  win.on("app-command", (_e, cmd) => {
-    if (cmd === "browser-backward") runCommand("back");
-    else if (cmd === "browser-forward") runCommand("forward");
-  });
-  win.on("swipe", (_e, direction) => {
-    if (direction === "left") runCommand("back");
-    else if (direction === "right") runCommand("forward");
-  });
-  win.once("ready-to-show", () => win.show());
-  win.on("closed", () => {
-    if (mainWindow === win) mainWindow = null;
-  });
-  promptBeforeUnload(win, () => skipUnloadPrompt);
-  if (viewerUrl) void win.loadURL(viewerUrl);
-  mainWindow = win;
-  return win;
-}
-
-function showWindow(): void {
-  const win = mainWindow ?? (viewerUrl ? createWindow() : null);
-  if (!win) return;
-  if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
-}
-
-/** Bridge /pick: a folder sheet on the main window, brought to the front. */
-async function pickFolder(prompt: string): Promise<string | null> {
-  showWindow();
-  if (process.platform === "darwin") app.focus({ steal: true });
-  const opts: Electron.OpenDialogOptions = { title: prompt, message: prompt, properties: ["openDirectory", "createDirectory"] };
-  const r = mainWindow ? await dialog.showOpenDialog(mainWindow, opts) : await dialog.showOpenDialog(opts);
-  return r.canceled ? null : r.filePaths[0] ?? null;
-}
-
-const showLogs = () => {
-  if (fs.existsSync(logFile())) shell.showItemInFolder(logFile());
-  else void shell.openPath(logsDir());
-};
-
 async function startServer(): Promise<void> {
   const port = await freePort(settings.port);
-  setViewerOrigin(`http://127.0.0.1:${port}`);
-  viewerUrl = await server.start({
+  setViewerOrigin(`http://${LOOPBACK_HOST}:${port}`);
+  setViewerUrl(await server.start({
     port, allowEdit: settings.allowEdit, bridgeUrl: bridge!.url, bridgeToken: bridge!.token,
     onExit: (code, signal) => void serverDied(`exit code ${code ?? signal}`),
-  });
+  }));
   if (settings.port !== port) saveSettings((settings = { ...settings, port }));
 }
 
@@ -102,51 +48,29 @@ async function launch(): Promise<void> {
     try {
       await server.stop();
       await startServer();
-      if (mainWindow) {
-        skipUnloadPrompt = true;
-        await mainWindow.loadURL(viewerUrl!).catch(() => undefined);
-        skipUnloadPrompt = false;
-      } else createWindow();
+      await loadViewer();
       return;
     } catch (e) {
-      const choice = await failureDialog("The viewer server could not start.", `${(e as Error).message}\n\nLog: ${logFile()}`, "Retry");
+      const detail = `${(e as Error).message}\n\nLog: ${logFile()}`;
+      const choice = await failureDialog(SERVER_FAILURE.startFailed, detail, SERVER_FAILURE.retry);
       if (choice !== "retry") return;
     }
   }
 }
 
-async function failureDialog(message: string, detail: string, retry: string): Promise<"retry" | "quit"> {
-  for (;;) {
-    const opts = { type: "error" as const, buttons: [retry, "Show Logs", "Quit"], defaultId: 0, cancelId: 2, message, detail };
-    const { response } = mainWindow ? await dialog.showMessageBox(mainWindow, opts) : await dialog.showMessageBox(opts);
-    if (response === 1) {
-      showLogs();
-      continue;
-    }
-    if (response === 2) app.quit();
-    return response === 0 ? "retry" : "quit";
-  }
-}
-
 async function serverDied(why: string): Promise<void> {
-  const choice = await failureDialog("The viewer server stopped unexpectedly.", `${why}\n\nLog: ${logFile()}`, "Restart");
+  const choice = await failureDialog(SERVER_FAILURE.stopped, `${why}\n\nLog: ${logFile()}`, SERVER_FAILURE.restart);
   if (choice === "retry") await launch();
 }
 
 async function setAllowEdit(on: boolean): Promise<void> {
-  const opts = {
-    type: "question" as const, buttons: ["Restart", "Cancel"], defaultId: 0, cancelId: 1,
-    message: on ? "Allow editing?" : "Turn off editing?",
-    detail: (on ? "Editing lets this app change, move and delete files in the open folder (deleted files go to the Trash). "
-      : "") + "The viewer restarts; unsaved changes in the editor are lost.",
-  };
-  const { response } = mainWindow ? await dialog.showMessageBox(mainWindow, opts) : await dialog.showMessageBox(opts);
-  if (response === 0) {
+  const restart = await confirmAllowEdit(on);
+  if (restart) {
     settings = { ...settings, allowEdit: on };
     saveSettings(settings);
   }
   menu();
-  if (response === 0) await launch();
+  if (restart) await launch();
 }
 
 function menu(): void {
@@ -154,27 +78,18 @@ function menu(): void {
     allowEdit: settings.allowEdit,
     setAllowEdit: (on) => void setAllowEdit(on),
     showLogs,
-    openDataFolder: () => {
-      fs.mkdirSync(dataDir(), { recursive: true, mode: 0o700 });
-      void shell.openPath(dataDir());
-    },
+    openDataFolder,
     // The page runs its own "Choose folder..." flow (token, unsaved-changes prompt, reload);
     // the server then asks the bridge for the dialog.
     openFolder: () => {
       showWindow();
-      void mainWindow?.webContents.executeJavaScript(pickFolderScript()).catch(() => undefined);
+      runInPage(pickFolderScript());
     },
     // Find in the open file: the page's find bar (or the editor's search panel) handles it.
-    find: (action) => {
-      void mainWindow?.webContents.executeJavaScript(findScript(action)).catch(() => undefined);
-    },
+    find: (action) => runInPage(findScript(action)),
     // Edit File / Done Editing / Back / Forward: the page acts (unsaved-changes prompt included).
     command: runCommand,
   });
-}
-
-function runCommand(command: Command): void {
-  void mainWindow?.webContents.executeJavaScript(commandScript(command)).catch(() => undefined);
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -199,9 +114,9 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     settings = loadSettings();
     hardenSession(session.defaultSession, { pdf: false });
-    app.setAboutPanelOptions({ applicationName: "DeltaDeck", applicationVersion: app.getVersion(),
-      copyright: "MIT License", website: HOMEPAGE });
-    const icon = iconPath();
+    app.setAboutPanelOptions({ applicationName: APP_NAME, applicationVersion: app.getVersion(),
+      copyright: COPYRIGHT, website: HOMEPAGE });
+    const icon = devIconPath();
     if (icon && process.platform === "darwin" && fs.existsSync(icon)) app.dock?.setIcon(nativeImage.createFromPath(icon));
     menu();
     bridge = await startBridge(pickFolder);
