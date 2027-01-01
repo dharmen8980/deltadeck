@@ -1,133 +1,21 @@
 "use client";
 
-import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRightIcon, ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRoute } from "@/hooks/use-route";
 import { errorMessage, hasStatus, HTTP } from "@/lib/api";
 import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
-import { cn } from "@/lib/utils";
 import { useFileChange } from "@/components/changes/changes-context";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
-import { CodeLines } from "./code/code-lines";
 import { useAsync } from "@/hooks/use-async";
-import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
-import { TextViewer } from "./text/text-viewer";
-
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
-
-const PAGE = 100;
-const ExpandCtx = createContext<{ mode: "default" | "all" | "none" }>({ mode: "default" });
-
-function Primitive({ value }: { value: Json }) {
-  if (value === null) return <span className="text-muted-foreground italic">null</span>;
-  if (typeof value === "boolean") return <span className="text-violet-600 dark:text-violet-400">{String(value)}</span>;
-  if (typeof value === "number") return <span className="text-sky-700 dark:text-sky-400">{String(value)}</span>;
-  return (
-    <span className="break-all whitespace-pre-wrap text-emerald-700 dark:text-emerald-400">
-      &quot;{value as string}&quot;
-    </span>
-  );
-}
-
-const JsonNode = memo(function JsonNode({
-  name,
-  value,
-  depth,
-  last,
-}: {
-  name: string | number | null;
-  value: Json;
-  depth: number;
-  last: boolean;
-}) {
-  const { mode } = useContext(ExpandCtx);
-  const isObj = value !== null && typeof value === "object";
-  const [open, setOpen] = useState(mode === "all" ? true : mode === "none" ? depth === 0 : depth < 2);
-  const [shown, setShown] = useState(PAGE);
-
-  const label =
-    name === null ? null : (
-      <span className="text-rose-700 dark:text-rose-300">
-        {typeof name === "number" ? name : `"${name}"`}
-        <span className="text-muted-foreground">: </span>
-      </span>
-    );
-
-  if (!isObj) {
-    return (
-      <div className="pl-5">
-        {label}
-        <Primitive value={value} />
-        {last ? null : <span className="text-muted-foreground">,</span>}
-      </div>
-    );
-  }
-
-  const isArr = Array.isArray(value);
-  const entries: [string | number, Json][] = isArr
-    ? (value as Json[]).map((v, i) => [i, v])
-    : Object.entries(value as Record<string, Json>);
-  const [openB, closeB] = isArr ? ["[", "]"] : ["{", "}"];
-
-  return (
-    <div className={depth === 0 ? "" : "pl-5"}>
-      <div className="-ml-5 flex items-start">
-        <button
-          type="button"
-          className="mt-0.5 mr-1 flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted"
-          onClick={() => setOpen((o) => !o)}
-          aria-label={open ? "Collapse" : "Expand"}
-          disabled={entries.length === 0}
-        >
-          {entries.length ? <ChevronRightIcon className={cn("size-3.5 transition-transform", open && "rotate-90")} /> : null}
-        </button>
-        <span>
-          {label}
-          <span className="text-muted-foreground">{openB}</span>
-          {!open || entries.length === 0 ? (
-            <>
-              {entries.length ? (
-                <button
-                  type="button"
-                  className="mx-1 rounded bg-muted px-1 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={() => setOpen(true)}
-                >
-                  {entries.length} {isArr ? (entries.length === 1 ? "item" : "items") : entries.length === 1 ? "key" : "keys"}
-                </button>
-              ) : null}
-              <span className="text-muted-foreground">
-                {closeB}
-                {last ? "" : ","}
-              </span>
-            </>
-          ) : null}
-        </span>
-      </div>
-      {open && entries.length ? (
-        <>
-          {entries.slice(0, shown).map(([k, v], i) => (
-            <JsonNode key={k} name={isArr ? (k as number) : k} value={v} depth={depth + 1} last={i === entries.length - 1} />
-          ))}
-          {entries.length > shown ? (
-            <div className="pl-5">
-              <Button size="xs" variant="outline" className="my-1" onClick={() => setShown((s) => s + PAGE)}>
-                Show {Math.min(PAGE, entries.length - shown)} more ({entries.length - shown} hidden)
-              </Button>
-            </div>
-          ) : null}
-          <div className="text-muted-foreground">
-            {closeB}
-            {last ? "" : ","}
-          </div>
-        </>
-      ) : null}
-    </div>
-  );
-});
+import { ViewerError, ViewerLoading, type ViewerProps } from "../common";
+import { CodeLines } from "../code/code-lines";
+import { TextViewer } from "../text/text-viewer";
+import { ExpandCtx, JsonNode, type Json } from "./json-node";
 
 export function JsonViewer({ file, reloadKey }: ViewerProps) {
   const { hash } = useRoute();

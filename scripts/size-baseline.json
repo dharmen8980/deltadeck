@@ -1,6 +1,6 @@
 {
   "server/deltadeck/roots.py": 304,
-  "web/src/components/app-shell.tsx": 920,
+  "web/src/components/app-shell.tsx": 897,
   "web/src/components/changes/whats-new.tsx": 393,
   "web/src/components/edit/code-editor.tsx": 599,
   "web/src/components/edit/editor-pane.tsx": 712,

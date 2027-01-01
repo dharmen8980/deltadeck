@@ -35,19 +35,9 @@ import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed 
 import { FolderView, HomeView } from "@/components/folder-view";
 import { MenuFolderPick, NoRootView, reloadHome, RootSwitcher } from "@/components/root-switcher";
 import { SearchDialog, type SearchTarget } from "@/components/search-dialog";
-import { BinaryViewer } from "@/components/viewers/binary-viewer";
-import { CodeViewer } from "@/components/viewers/code/code-viewer";
-import { ViewerError, ViewerLoading, type ViewerProps } from "@/components/viewers/common";
+import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { useAsync, type AsyncState } from "@/hooks/use-async";
-import { CsvViewer } from "@/components/viewers/table/csv-viewer";
-import { DocxViewer } from "@/components/viewers/docx-viewer";
-import { ImageViewer } from "@/components/viewers/image-viewer";
-import { JsonViewer } from "@/components/viewers/json-viewer";
-import { MarkdownViewer } from "@/components/viewers/markdown/markdown-viewer";
-import { MermaidViewer } from "@/components/viewers/diagrams/mermaid-viewer";
-import { PdfViewer } from "@/components/viewers/pdf-viewer";
-import { TextViewer } from "@/components/viewers/text/text-viewer";
-import { XlsxViewer } from "@/components/viewers/table/xlsx-viewer";
+import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { useChangeTracker } from "@/hooks/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
 import { emitHiddenChanged } from "@/lib/hiding/events";
@@ -93,20 +83,6 @@ const changedOnlyPref = createPref<boolean>(STORAGE_KEYS.changedOnly, (raw) => r
 
 // The editor (and CodeMirror) is only downloaded when someone actually edits.
 const EditorPane = lazy(() => import("@/components/edit/editor-pane").then((m) => ({ default: m.EditorPane })));
-
-const VIEWERS: Record<FileKind, React.ComponentType<ViewerProps>> = {
-  markdown: MarkdownViewer,
-  mermaid: MermaidViewer,
-  image: ImageViewer,
-  pdf: PdfViewer,
-  json: JsonViewer,
-  csv: CsvViewer,
-  xlsx: XlsxViewer,
-  docx: DocxViewer,
-  code: CodeViewer,
-  text: TextViewer,
-  binary: BinaryViewer,
-};
 
 /** A dialog or menu is open: the app's shortcuts and menu commands leave it alone. */
 const modalOpen = () =>
@@ -200,7 +176,7 @@ function FileView({
     return loading ? <ViewerLoading /> : null;
   }
   if (hidden === "deny") return <ProtectedFileView file={file} reloadKey={reloadKey} />;
-  const Viewer = VIEWERS[file.kind] ?? TextViewer;
+  const Viewer = VIEWERS[file.kind] ?? FALLBACK_VIEWER;
   const blame = mode === "blame";
   const shown = blame ? null : (gfc ?? fc);
   const diffing = Boolean(shown?.changed && shown.showDiff);
