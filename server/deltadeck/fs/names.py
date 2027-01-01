@@ -13,7 +13,9 @@ from __future__ import annotations
 import re
 
 MAX_PER_FILE = 500
+NAME_MIN = 2  # shorter definitions are left out
 NAME_MAX = 64
+MIN_USES = 2  # a non-definition identifier used fewer times in the file is left out
 WORD_MAX = 40  # longer non-definition tokens are left out (generated, base64...)
 
 # extension -> language family: completion ranks names from the same family higher
@@ -62,7 +64,7 @@ _JS_WORD = re.compile(r"(?<![\w$])[A-Za-z_$][A-Za-z0-9_$]{2,63}(?![\w$])", re.AS
 
 _HEXLIKE = re.compile(r"(?=\D*\d)[0-9a-fA-F]{8,}", re.ASCII)  # a hash or id: deadbeef01, a3f9c2d1
 
-KEYWORDS = frozenset("""
+_KEYWORDS_TEXT = """
 and as assert async await break case catch class const continue debugger def default del delete do
 elif else enum except export extends false finally for from function global goto if implements
 import in instanceof interface is lambda let new nonlocal none not null of or package pass private
@@ -73,7 +75,8 @@ ushort internal override virtual sealed readonly ref out params namespace using 
 event operator implicit explicit checked unchecked fixed unsafe lock base foreach then fi esac done
 local echo elif declare export readonly unset shift function select from where insert update into
 values create table drop alter index view order group by having join left right inner outer limit
-""".split())
+"""
+KEYWORDS = frozenset(_KEYWORDS_TEXT.split())
 
 
 def extract(text: str, ext: str) -> list[tuple[str, bool, int]]:
@@ -90,10 +93,10 @@ def extract(text: str, ext: str) -> list[tuple[str, bool, int]]:
     for rx in DEFS.get(fam, ()):
         for m in rx.finditer(text):
             n = m.group(1)
-            if 2 <= len(n) <= NAME_MAX and n not in KEYWORDS:
+            if NAME_MIN <= len(n) <= NAME_MAX and n not in KEYWORDS:
                 defs.add(n)
                 counts.setdefault(n, 1)
     kept = [(n, c) for n, c in counts.items()
-            if n in defs or (c >= 2 and len(n) <= WORD_MAX and not _HEXLIKE.fullmatch(n))]
+            if n in defs or (c >= MIN_USES and len(n) <= WORD_MAX and not _HEXLIKE.fullmatch(n))]
     kept.sort(key=lambda kv: (kv[0] not in defs, -kv[1], kv[0]))
     return [(n, n in defs, c) for n, c in kept[:MAX_PER_FILE]]

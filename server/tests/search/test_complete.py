@@ -1,4 +1,4 @@
-"""Editor completion from the search index: identifier extraction (deltadeck.names), the names tables
+"""Editor completion from the search index: identifier extraction (deltadeck.fs.names), the names tables
 kept in step with the indexed files, the schema bump that rebuilds old indexes, and /api/complete
 (ranking, validation)."""
 
@@ -6,9 +6,9 @@ import os
 import sqlite3
 
 import pytest
-from deltadeck import names as namesmod
 from deltadeck import search as searchmod
-from deltadeck.names import extract
+from deltadeck.fs import names as namesmod
+from deltadeck.fs.names import extract
 from helpers.fs import write
 from helpers.search import bump, make_index, rescan
 from helpers.server import running

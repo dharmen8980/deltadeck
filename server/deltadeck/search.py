@@ -5,7 +5,7 @@ highlights are made at query time by reading the few files returned (a .docx thr
 markdown conversion). It lives in <data_dir>/search/<root key>.sqlite3 and survives restarts:
 on start only files whose (size, mtime) changed are read again. Totals are capped (files and
 bytes); over a cap the files that get indexed are chosen deterministically (`selection_key`).
-Code files also leave their identifiers (deltadeck.names) in the `words` / `uses` / `file_words`
+Code files also leave their identifiers (deltadeck.fs.names) in the `words` / `uses` / `file_words`
 tables, for editor completion (`complete`).
 
 Where the database goes (`SearchIndex(index_dir=...)`): the data dir unless it overlaps the root
@@ -32,8 +32,8 @@ from .config import DEFAULT_SEARCH_MAX_FILES, DEFAULT_SEARCH_MAX_TOTAL_MB
 from .core.sqlite import is_disk_full, open_db, use_wal
 from .core.units import MB
 from .docx import DOCX_MAX, DocxError, convert_cached
+from .fs.names import NAME_MAX, extract, family_exts
 from .fs.pathnames import path_within, root_key
-from .names import NAME_MAX, extract, family_exts
 from .paths import PathError, check_rel, ext_of
 from .store import Entry, Store
 
@@ -552,7 +552,7 @@ class SearchIndex:
                     " size INTEGER NOT NULL, mtime_ns INTEGER NOT NULL, ext TEXT NOT NULL);"
                     "CREATE TABLE skipped (path TEXT PRIMARY KEY, size INTEGER NOT NULL, mtime_ns INTEGER NOT NULL);"
                     f"CREATE VIRTUAL TABLE docs USING fts5(body, content=''{opts}, tokenize='{TOKENIZE}');"
-                    # identifiers of code files (deltadeck.names), for editor completion. Each
+                    # identifiers of code files (deltadeck.fs.names), for editor completion. Each
                     # distinct name once (prefix lookups in any case: NOCASE, identifiers are
                     # ASCII), its uses keyed by (name, definition or not, file) so definitions
                     # are read first, and per file the packed list of its use keys (_pack) so

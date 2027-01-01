@@ -214,7 +214,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-SRCH-03 | Total indexed size | 2048 MB | config.py (DEFAULT_SEARCH_MAX_TOTAL_MB) | search/test_selection.py::test_room_under_a_byte_cap_is_used_without_a_replan |
 | NFR-LIMIT-SRCH-04 | Results: files / names / lines per file / chars per line | 50 / 20 / 5 / 300 | search.py (MAX_FILES … LINE_CHARS) | api/test_security_and_api.py::test_search_features (partial) |
 | NFR-LIMIT-SRCH-05 | Completion results / rows scanned | 50 / 20,000 | search.py (MAX_COMPLETE, COMPLETE_SCAN) | search/test_complete.py::test_complete_scan_cap |
-| NFR-LIMIT-SRCH-06 | Names per file / name length / word length | 500 / 64 / 40 | names.py (MAX_PER_FILE, NAME_MAX, WORD_MAX) | search/test_complete.py::test_extract_caps_per_file |
+| NFR-LIMIT-SRCH-06 | Names per file / name length / word length | 500 / 64 / 40 | fs/names.py (MAX_PER_FILE, NAME_MAX, WORD_MAX) | search/test_complete.py::test_extract_caps_per_file |
 | NFR-LIMIT-SRCH-08 | Build commit interval | 500 files / 4 MB | search.py (BATCH_FILES, BATCH_BYTES) | UNTESTED |
 | NFR-LIMIT-SRCH-09 | docx snippet budget per query | 2.0 s | search.py (SNIPPET_BUDGET) | search/test_query.py::test_docx_snippets_from_cache_and_budget |
 | NFR-LIMIT-SRCH-10 | Tombstone rebuild threshold | 5000 rows / 64 MB | search.py (TOMBSTONE_REBUILD_MIN, TOMBSTONE_REBUILD_BYTES) | search/test_index_live.py::test_tombstones_rebuilt_when_too_many, ::test_tombstones_rebuilt_by_bytes_in_the_background |
