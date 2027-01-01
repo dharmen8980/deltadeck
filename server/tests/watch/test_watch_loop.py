@@ -6,8 +6,8 @@ import os
 import time
 
 from deltadeck import reconcile as reconcile_mod
-from deltadeck import store as store_mod
-from deltadeck.store import _apply_batch, watch_loop
+from deltadeck.reconcile import _apply_batch, watch_loop
+from deltadeck.tree import scopes as scopes_mod
 from helpers.fs import write
 from helpers.server import running, wait_until
 from helpers.store import make_store
@@ -113,15 +113,15 @@ def test_watcher_down_shortens_the_directory_pass():
     r, st = rec_for(clock, watching=True)
     r.watcher_up = False
     r.last_activity = clock.t
-    clock.advance(store_mod.DEGRADED_RESCAN_S)
+    clock.advance(reconcile_mod.DEGRADED_RESCAN_S)
     step(r)
     assert st.calls == ["quick"]
     r.watcher_up = True
-    clock.advance(store_mod.DEGRADED_RESCAN_S)
+    clock.advance(reconcile_mod.DEGRADED_RESCAN_S)
     step(r)
     assert st.calls == ["quick"]  # watcher back: the normal 300 s timer
     r.watcher_up = False
-    clock.advance(store_mod.DEGRADED_FULL_RESCAN_S - store_mod.DEGRADED_RESCAN_S)
+    clock.advance(reconcile_mod.DEGRADED_FULL_RESCAN_S - reconcile_mod.DEGRADED_RESCAN_S)
     step(r)
     assert st.calls == ["quick", "full"]  # in-place edits too, every 5 min while down
 
@@ -130,19 +130,19 @@ def test_large_batch_requests_a_directory_pass_then_a_full_one(root):
     s = make_store(root)
     clock = Clock()
     r, _ = rec_for(clock, store=s)
-    batch = {(1, str(root / f"f{i}.md")) for i in range(store_mod.BIG_BATCH)}
+    batch = {(1, str(root / f"f{i}.md")) for i in range(reconcile_mod.BIG_BATCH)}
     asyncio.run(_apply_batch(s, noop, batch, r))
-    assert r._requests["quick"] == (clock.t + store_mod.BIG_BATCH_DELAY_S, "large batch")
+    assert r._requests["quick"] == (clock.t + reconcile_mod.BIG_BATCH_DELAY_S, "large batch")
     # the watcher may have dropped events (overflow): in-place edits need a full pass. The startup
     # scan was just now, so it waits out the minimum gap between such passes.
-    assert r._requests["full"] == (clock.t + store_mod.BIG_BATCH_FULL_GAP_S, "large batch")
+    assert r._requests["full"] == (clock.t + reconcile_mod.BIG_BATCH_FULL_GAP_S, "large batch")
     r._requests.clear()
     clock.advance(1000)
     asyncio.run(_apply_batch(s, noop, batch, r))
-    assert r._requests["full"] == (clock.t + store_mod.BIG_BATCH_FULL_DELAY_S, "large batch")
+    assert r._requests["full"] == (clock.t + reconcile_mod.BIG_BATCH_FULL_DELAY_S, "large batch")
     clock.advance(5)
     asyncio.run(_apply_batch(s, noop, batch, r))  # the same burst: still the first request
-    assert r._requests["full"][0] == clock.t - 5 + store_mod.BIG_BATCH_FULL_DELAY_S
+    assert r._requests["full"][0] == clock.t - 5 + reconcile_mod.BIG_BATCH_FULL_DELAY_S
 
 
 def test_small_batch_does_not_resolve_every_path(root, monkeypatch):
@@ -150,7 +150,7 @@ def test_small_batch_does_not_resolve_every_path(root, monkeypatch):
     r, _ = rec_for(Clock(), store=s)
     calls = []
     real = os.path.realpath
-    monkeypatch.setattr(store_mod.os.path, "realpath", lambda p, **kw: (calls.append(p), real(p, **kw))[1])
+    monkeypatch.setattr(scopes_mod.os.path, "realpath", lambda p, **kw: (calls.append(p), real(p, **kw))[1])
     batch = {(1, str(root / f"f{i}.md")) for i in range(50)}
     asyncio.run(_apply_batch(s, noop, batch, r))
     assert not [p for p in calls if p.endswith(".md")]

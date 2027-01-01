@@ -1,5 +1,5 @@
 """Change detection around the Store: the file watcher and the Reconciler that schedules backstop
-passes (deltadeck.store runs them).
+passes (deltadeck.tree runs them).
 
 The file watcher (watchfiles: FSEvents on macOS, inotify on Linux) reports changes as they happen.
 The tree is scanned in full on startup; after that a Reconciler runs backstop passes only when
@@ -20,7 +20,7 @@ import sys
 import threading
 import time
 
-from .store import Change, Store, _pacer
+from .tree import Change, Store, pacer
 
 log = logging.getLogger("deltadeck.store")
 
@@ -276,7 +276,7 @@ class Reconciler:
         if kind == "full":
             self._requests.pop("quick", None)
         fn = self.store.sweep if kind == "full" else self.store.quick_check
-        pace = _pacer(cancel=self._cancel) if self.pace else _pacer(pause=0, cancel=self._cancel)
+        pace = pacer(cancel=self._cancel) if self.pace else pacer(pause=0, cancel=self._cancel)
         t0 = time.monotonic()
         if getattr(self.store, "ignored", None) is not None:
             # what git ignores, again: a .gitignore above the root, global excludes, git found late

@@ -135,7 +135,7 @@ def test_dotfile_verdicts(tmp_path, root):
 def test_dotfiles_tree_and_hide_dot_off(tmp_path, root):
     from deltadeck.config import Settings
     from deltadeck.fs.guard import PathGuard
-    from deltadeck.store import Store
+    from deltadeck.tree import Store
 
     write(root / ".config" / "deep" / "a.md", "a\n")
     write(root / "src" / ".prettierrc", "{}\n")

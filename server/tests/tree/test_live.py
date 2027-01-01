@@ -59,7 +59,7 @@ def test_reconcile_catches_changes_without_watcher(root):
 
 def test_rename_inference(root):
     from deltadeck.fs.guard import PathGuard
-    from deltadeck.store import Store
+    from deltadeck.tree import Store
 
     write(root / "d1" / "x.md", "same\n")
     write(root / "y.md", "other\n")
@@ -75,7 +75,7 @@ def test_rename_inference(root):
 
 def test_in_place_file_rename_inferred(root):
     from deltadeck.fs.guard import PathGuard
-    from deltadeck.store import Store
+    from deltadeck.tree import Store
 
     write(root / "d" / "x.md", "same\n")
     store = Store(PathGuard(Settings.make(str(root))))

@@ -20,9 +20,6 @@
     "PLW1510": 1,
     "SIM102": 1
   },
-  "server/deltadeck/store.py": {
-    "PLR2004": 2
-  },
   "server/tests/desktop/test_ready_and_shutdown.py": {
     "PLW1510": 3
   },

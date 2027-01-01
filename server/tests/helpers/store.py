@@ -7,7 +7,7 @@ from pathlib import Path
 from deltadeck.config import Settings, canonical_path
 from deltadeck.fs.guard import PathGuard
 from deltadeck.reconcile import _apply_batch
-from deltadeck.store import Store
+from deltadeck.tree import Store
 
 from helpers.server import running
 

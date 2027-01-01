@@ -25,7 +25,7 @@ from ..fsops import (
     parent_fd,
     rename_noreplace,
 )
-from ..store import Store
+from ..tree import Store
 from .constants import TMP_NAME_TRIES
 from .errors import EditError
 from .guard import Loc, WriteGuard

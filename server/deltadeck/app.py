@@ -38,7 +38,7 @@ from .hiding import GitIgnored, Hiding, HidingPrefs, list_hidden_dir, load_prefs
 from .pdf.renderer import PdfRenderer
 from .reconcile import Reconciler, backstop_intervals, watch_loop
 from .search import MAX_COMPLETE, MAX_FILES, SearchIndex
-from .store import Change, Store
+from .tree import Change, Store
 
 log = logging.getLogger("deltadeck")
 
@@ -166,11 +166,10 @@ def create_app(settings: Settings) -> FastAPI:
     quick_s, full_s, remote = backstop_intervals(settings)
     reconciler = Reconciler(store, on_change, quick_interval=quick_s, full_interval=full_s,
                             watching=settings.watch, pause_idle=not settings.rescan_when_idle, remote=remote)
-    store.on_subscribe = reconciler.client_connected
+    store.bus.on_subscribe = reconciler.client_connected
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
-        store.bind_loop(asyncio.get_running_loop())
         # files git tracks in ignore-list folders stay visible (a committed node_modules/patched.js)
         await asyncio.to_thread(hiding.refresh_tracked, True)
         # (also while the folder shows them, the default: the tree dims them)

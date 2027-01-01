@@ -250,7 +250,7 @@ def test_seen_event_on_the_sse_stream(tmp_path, two):
         lt.start()
         assert connected.wait(10)
         tok = httpx.get(f"{base}/api/config").json()["root_token"]
-        wait_until(lambda: sw.app.state.store._subscribers, timeout=5)
+        wait_until(lambda: sw.app.state.store.subscriber_count(), timeout=5)
         r = httpx.post(f"{base}/api/seen/commit", headers={"X-Root-Token": tok},
                        json={"root": canon(a), "path": "a.md", "mtime": 1, "size": 1, "client": "c9"})
         assert r.status_code == 200

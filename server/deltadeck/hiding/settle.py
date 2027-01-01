@@ -11,7 +11,7 @@ from . import limits
 from .limits import APPLIED_MAX, SETTLE_WAIT_ITEMS
 
 if TYPE_CHECKING:
-    from ..store import Change
+    from ..tree import Change
 
 log = logging.getLogger("deltadeck")
 

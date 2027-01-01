@@ -12,7 +12,7 @@ from ..docx import DOCX_MAX, DocxError, convert_cached
 from ..fs.filetypes import ext_of
 from ..fs.names import NAME_MAX, family_exts
 from ..fs.relpath import PathError, check_rel
-from ..store import Entry
+from ..tree import Entry
 from .constants import (
     COMPLETE_SCAN,
     MAX_COMPLETE,

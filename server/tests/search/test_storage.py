@@ -11,7 +11,7 @@ from deltadeck.config import Settings, canonical_path
 from deltadeck.fs.guard import PathGuard
 from deltadeck.fs.pathnames import root_key
 from deltadeck.search import SearchIndex, index_file, prune_indexes, storage
-from deltadeck.store import Store
+from deltadeck.tree import Store
 from helpers.fs import write
 from helpers.search import bump, make_index, paths, rescan
 from helpers.store import make_store

@@ -6,9 +6,10 @@ import os
 import time
 
 import pytest
-from deltadeck import store as store_mod
 from deltadeck.config import Settings
 from deltadeck.fs.guard import PathGuard
+from deltadeck.tree import entries as entries_mod
+from deltadeck.tree import scan as scan_mod
 from helpers.fs import case_insensitive, write
 from helpers.store import make_store
 from helpers.watch import store_tree
@@ -16,7 +17,7 @@ from helpers.watch import store_tree
 
 @pytest.fixture
 def trusted_sigs(monkeypatch):
-    monkeypatch.setattr(store_mod, "RACY_NS", 0)  # trust fresh directories (tests run fast)
+    monkeypatch.setattr(entries_mod, "RACY_NS", 0)  # trust fresh directories (tests run fast)
 
 
 def test_directory_pass_catches_create_delete_rename_and_moves(root, trusted_sigs):
@@ -62,7 +63,7 @@ def test_directory_pass_relists_only_changed_directories(root, trusted_sigs, mon
     write(root / "d7" / "g.md", "g")
     listed = []
     real = os.scandir
-    monkeypatch.setattr(store_mod.os, "scandir", lambda p: (listed.append(p), real(p))[1])
+    monkeypatch.setattr(scan_mod.os, "scandir", lambda p: (listed.append(p), real(p))[1])
     ch = s.quick_check()
     assert ch.added == ["d7/g.md"]
     assert listed == [str(root / "d7")]
@@ -83,11 +84,11 @@ def test_dir_sig_racy_window():
     from types import SimpleNamespace
 
     st = SimpleNamespace(st_mtime_ns=10 ** 9 * 100, st_ctime_ns=10 ** 9 * 100, st_ino=7)
-    assert store_mod._dir_sig(st, 10 ** 9 * 101) is None
-    assert store_mod._dir_sig(st, 10 ** 9 * 104) == (10 ** 9 * 100, 10 ** 9 * 100, 7)
-    assert store_mod._dir_sig(st, 10 ** 9 * 99) is None  # a little ahead (clock skew): still racy
+    assert entries_mod.dir_sig(st, 10 ** 9 * 101) is None
+    assert entries_mod.dir_sig(st, 10 ** 9 * 104) == (10 ** 9 * 100, 10 ** 9 * 100, 7)
+    assert entries_mod.dir_sig(st, 10 ** 9 * 99) is None  # a little ahead (clock skew): still racy
     # far in the future (a file server's clock runs ahead): trusted, not re-listed on every pass
-    assert store_mod._dir_sig(st, 10 ** 9 * 20) == (10 ** 9 * 100, 10 ** 9 * 100, 7)
+    assert entries_mod.dir_sig(st, 10 ** 9 * 20) == (10 ** 9 * 100, 10 ** 9 * 100, 7)
 
 
 def test_directory_pass_respects_deny_and_ignore(root, trusted_sigs):
@@ -175,7 +176,7 @@ def test_cancelled_pass_commits_nothing(root):
         write(root / f"n{i}.md", "n")
     cancel = threading.Event()
     cancel.set()
-    pace = store_mod._pacer(pause=0, cancel=cancel)
+    pace = entries_mod.pacer(pause=0, cancel=cancel)
     assert s.sweep(pace) is None
     assert store_tree(s)[0] == {"a.md"}
     assert s.sweep() is not None  # not cancelled: the new files show

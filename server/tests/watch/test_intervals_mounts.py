@@ -5,9 +5,8 @@ import os
 
 import pytest
 from deltadeck import reconcile as reconcile_mod
-from deltadeck import store as store_mod
 from deltadeck.config import Settings, settings_from_args
-from deltadeck.store import backstop_intervals
+from deltadeck.reconcile import backstop_intervals
 from helpers.server import running
 from helpers.watch import Clock, FakeStore, rec_for, step
 
@@ -36,7 +35,7 @@ def test_zero_intervals_turn_the_timers_off():
     clock.advance(10 ** 6, wall=10 ** 6)
     step(r)
     assert st.calls == []
-    assert r.next_wait() == store_mod.WAKE_CHECK_S  # only the wake check left
+    assert r.next_wait() == reconcile_mod.WAKE_CHECK_S  # only the wake check left
 
 
 def test_requests_run_when_due():
@@ -72,7 +71,7 @@ def test_wake_or_clock_jump_triggers_a_pass():
 def test_wake_while_idle_runs_when_a_client_returns():
     clock = Clock()
     r, st = rec_for(clock, quick=300, full=1800, remote=True)
-    clock.advance(store_mod.ACTIVE_WINDOW_S + 1)
+    clock.advance(reconcile_mod.ACTIVE_WINDOW_S + 1)
     step(r)
     clock.advance(1, wall=7200)
     step(r)
@@ -105,14 +104,14 @@ def test_root_volume_gone_and_back_triggers_passes(tmp_path):
 def test_timers_pause_without_clients_and_resume():
     clock = Clock()
     r, st = rec_for(clock, quick=300, full=1800)
-    clock.advance(store_mod.ACTIVE_WINDOW_S + 400)
+    clock.advance(reconcile_mod.ACTIVE_WINDOW_S + 400)
     step(r)
     assert st.calls == []  # idle: paused
-    assert r.next_wait() == store_mod.WAKE_CHECK_S
+    assert r.next_wait() == reconcile_mod.WAKE_CHECK_S
     r.touch()  # an HTTP request
     step(r)
     assert st.calls == ["quick"]
-    clock.advance(store_mod.ACTIVE_WINDOW_S + 400)
+    clock.advance(reconcile_mod.ACTIVE_WINDOW_S + 400)
     st.subscribers = 1  # an open live-update stream also counts
     step(r)
     assert st.calls == ["quick", "full"]  # the full timer fell due meanwhile
@@ -121,7 +120,7 @@ def test_timers_pause_without_clients_and_resume():
 def test_no_pause_when_configured():
     clock = Clock()
     r, st = rec_for(clock, quick=300, full=0, pause_idle=False)
-    clock.advance(store_mod.ACTIVE_WINDOW_S + 400)
+    clock.advance(reconcile_mod.ACTIVE_WINDOW_S + 400)
     step(r)
     assert st.calls == ["quick"]
 
@@ -140,9 +139,9 @@ def test_http_requests_count_as_activity(root):
 def test_backstop_intervals_defaults_and_remote(monkeypatch, root):
     monkeypatch.setattr(reconcile_mod, "mount_type", lambda p: "apfs")
     s = Settings.make(str(root))
-    assert backstop_intervals(s) == (store_mod.DEFAULT_RESCAN_S, store_mod.DEFAULT_FULL_RESCAN_S, False)
+    assert backstop_intervals(s) == (reconcile_mod.DEFAULT_RESCAN_S, reconcile_mod.DEFAULT_FULL_RESCAN_S, False)
     monkeypatch.setattr(reconcile_mod, "mount_type", lambda p: "smbfs")
-    assert backstop_intervals(s) == (store_mod.REMOTE_RESCAN_S, store_mod.REMOTE_FULL_RESCAN_S, True)
+    assert backstop_intervals(s) == (reconcile_mod.REMOTE_RESCAN_S, reconcile_mod.REMOTE_FULL_RESCAN_S, True)
     monkeypatch.setattr(reconcile_mod, "mount_type", lambda p: "fuse.mergerfs")  # any Linux FUSE mount
     assert backstop_intervals(s)[2] is True
     monkeypatch.setattr(reconcile_mod, "mount_type", lambda p: "fuseblk")  # ntfs-3g: a local disk
@@ -152,7 +151,7 @@ def test_backstop_intervals_defaults_and_remote(monkeypatch, root):
 
 
 def test_mount_type_of_the_root_filesystem():
-    assert store_mod.mount_type("/") not in ("", None) or os.name != "posix"
+    assert reconcile_mod.mount_type("/") not in ("", None) or os.name != "posix"
 
 
 def test_rescan_options_from_cli_and_env(tmp_path):
