@@ -150,7 +150,7 @@ export function childNodes(ctx: NodeCtx, folder: string, group: HiddenGroup, che
       key,
       icon: rowIcon(e, locked),
       name: e.name,
-      hint: locked ? "Protected" : hiddenLabel(e.reason, e.rule),
+      hint: locked ? HIDING_MESSAGES.protectedHint : hiddenLabel(e.reason, e.rule),
       title: e.path,
       check:
         checkable && !locked
@@ -175,7 +175,7 @@ export function childNodes(ctx: NodeCtx, folder: string, group: HiddenGroup, che
 function rowHint(r: HiddenRow, visible: boolean, count: HiddenCount | undefined): string | undefined {
   const why =
     r.group === "deny"
-      ? "Protected"
+      ? HIDING_MESSAGES.protectedHint
       : r.extra
         ? "from --ignore"
         : r.choice === "show"
