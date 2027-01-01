@@ -694,3 +694,54 @@ and `readers.py`. NFR-PERF-OPEN-07 measures root2's frozen `readers.py` fixture 
 the server module, so it keeps its file and its label now says so; NFR-PERF-OPEN-03 is labelled
 `fs/names.py`. Comments naming `seen.py` in `api/paths.py`, `hiding_routes.py` and
 `web/src/lib/api/routes.ts` point at `seen/routes.py`.
+
+## W3
+
+Shared components and hooks, with the duplicate call sites replaced in place (no component moved
+between files; W4 splits them).
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| W3 | AlertDialog confirm blocks in app-shell (unsaved edits), file-tree (drop move), editor-pane (invalid JSON, with its extra "Go to error" action), file-ops (delete), trash-sheet (empty), history-sheet (restore) | merged into components/common/confirm-dialog.tsx (ConfirmDialog) | Six copies of the same AlertDialog tree. Titles, descriptions, button labels and variants are passed through unchanged; the DOM is the same (headless snapshot) | those six files | FR-OPS-04, -06, -07, FR-EDITOR-07, -08, NFR-A11Y-05 |
+| W3 | components/tooltip-button.tsx (file) | moved to components/common/tooltip-button.tsx, gains `tip` and `trigger` (DropdownMenuTrigger / DialogTrigger) | Shared component. The 8 Tooltip + menu-trigger blocks (Theme, Reading width, File actions, Sort, Filter, Folder settings, Hidden files, Download PDF) and the zoom label now use it. No shim: every importer was updated | file-header, file-tree, root-switcher, hidden-files-button, pdf-menu, zoomable-svg, editor-pane, toc, search-dialog | FR-KEYS-04, FR-UI-*, NFR-A11Y-08 |
+| W3 | hand-wrapped Tooltip/TooltipTrigger around the wrap Toggle, Done / Edit and the live dot | merged into components/common/with-tooltip.tsx (WithTooltip) | Three copies; TooltipButton uses it too | code-viewer / text-viewer, file-header | NFR-A11Y-08 |
+| W3 | window keydown / custom-event effects (app-shell ×3 plus beforeunload, file-tree, editor-pane ×2, code-editor, code-outline, change-banner, find-controller, root-switcher) | merged into hooks/use-window-event.ts (useWindowEvent) and hooks/use-hotkey.ts (useHotkey) | Same listener, options and subscribe / unsubscribe timing (a new listener re-subscribes, as the effect did). Left: basket-targets (its keydown shares a cleanup with a rAF), the scroll / resize / print listeners in code-viewer, data-table and basket-targets (several listeners per effect over shared state), use-route, use-change-tracker, git-context | those files | FR-KEYS-01…03, FR-EDITOR-04, -08, -11, FR-FIND-09, NFR-REL-09 |
+| W3 | app-shell and file-tree dragenter/over/leave/drop handlers and the "Drop to upload" overlay | merged into hooks/use-file-drop.ts (useFileDrop) and components/common/drop-overlay.tsx (DropOverlay) | Two copies of the counter-based drag tracking | app-shell, file-tree | FR-OPS-05, FR-TREE-13 |
+| W3 | copy-then-toast in file-header, file-ops, file-tree, editor-pane, basket-menu, basket-targets; markdown-viewer's copied flag | merged into lib/util/clipboard.ts (copyWithToast) and hooks/use-copied.ts (useCopied, COPIED_FEEDBACK_MS) | Same messages. Left: zoomable-svg copySvg (its own success and error text, the error's description, no textarea fallback) | those files | FR-OPS-01, FR-REVIEW-* |
+| W3 | zoomable-svg and pdf-menu object-URL downloads | merged into lib/util/download.ts (saveBlob, BLOB_URL_REVOKE_MS) | The 10 s and 30 s revoke delays stay separate (R5, Q5): pdf-menu passes its own | zoomable-svg, pdf-menu | FR-PRINT-*, FR-VIEW-MMD-* |
+| W3 | components/viewers/common.tsx: useAsync, AsyncState, `export { errorMessage }` | moved to hooks/use-async.ts; the re-export removed | A hook, not a viewer component. Every importer now imports the hook, and errorMessage from @/lib/api | app-shell and the seven viewers | FR-UI-20, FR-VIEW-* |
+| W3 | inline `e instanceof ApiError && e.status === …` checks and the 403 / 404 title choice in app-shell and blame-view | merged into lib/api/errors.ts (errorStatus, errorTitle, hasStatus) | Same titles and statuses. Left: whats-new and changes-context (a non-ApiError must still be rethrown / treated apart from status 0), git-context (message, not status) | app-shell, blame-view, code-viewer, json-viewer, editor-pane, file-ops, trash-sheet | FR-UI-20, FR-GIT-* |
+| W3 | ~20 hand-rolled `n === 1 ? "" : "s"` plurals | merged into lib/files/format.ts (pluralSuffix; plural built on it) | Same strings. `r.count ?? 0` keeps "s" for a missing count, as `undefined === 1` did | the 15 files that import pluralSuffix | FR-UI-*, FR-VIEW-* |
+| W3 | toc.tsx:wordLabel | removed; calls plural directly | One-line wrapper | toc | FR-VIEW-MD-07 |
+| W3 | repeated copy ("Could not copy to clipboard", "Path copied", "Could not save", "Saving...", "Loading...", "the root folder", "Undo", "Open") | merged into lib/messages/common.ts (COMMON_MESSAGES) | Named once, values unchanged | 14 components, clipboard.ts | FR-OPS-*, FR-EDITOR-* |
+| W3 | five in-app link click handlers (file-tree, folder-view ×2, whats-new, markdown-viewer) | merged into components/common/app-link.tsx (AppLink, isPlainClick) | Same href and modifier-click rule; href is still rendered first | those files | FR-UI-*, FR-VIEW-MD-* |
+| W3 | padding wrappers, Retry lines, skeleton stacks | merged into components/common/page-body.tsx (PageBody), inline-error.tsx (InlineError), states.tsx (SkeletonStack) | Same classes and DOM | blame-view, change-banner, hidden-files-dialog, app-shell, editor-pane, history-sheet, trash-sheet, whats-new | FR-UI-20, FR-HIDDEN-* |
+| W3 | code-editor.tsx: three find useCallback wrappers | replaced by one lazily made, stable handler pair | Same identity across renders; the file is back under its size baseline | code-editor | FR-EDITOR-11 |
+| W3 | code-viewer.tsx: two print handlers | merged into one | Identical bodies | code-viewer | FR-PRINT-* |
+| W3 | test/outline/css.test.ts "preprocess is linear" | hardened | It failed at load average 45. It now counts the scanner's steps (exactly 8x for 8x the input) and re-measures the time growth up to five times, keeping the best; the bound (24x between 8x and 64x) is unchanged | — | NFR-LIMIT-WEB (outline) |
+
+**Verification (W3).**
+- **Behaviour parity:** a headless Chrome script (playwright-core) drove the before (0834109) and after
+  builds on the same fixture folder and compared the normalized outerHTML (radix ids and popper styles
+  masked) of: the header, tree and main area; the Theme, Reading width, File actions, Sort, Folder
+  settings and Hidden files menus; the Copy path tooltip; search by `/` and by Cmd/Ctrl+K; What's new
+  by `w`; the Delete confirm, the Rename dialog and the Trash sheet; Cmd+I into the editor; the invalid
+  JSON dialog after Cmd+S (title, line / column, Go to error, Save anyway). All identical apart from
+  relative times ("just now" / "1m ago"). aria-* attributes removed from call sites are all rendered
+  by TooltipButton (label → aria-label); role, sr-only, autoFocus and tabIndex counts are unchanged.
+- **Linearity test proven live:** an injected quadratic scan (`lastIndexOf` back to 0 every 1024
+  steps) fails the timing check (55.6x); injected rescans fail the step check (46.7x the steps).
+  24 concurrent copies of the test (10 cores) all passed.
+- **FR/NFR checked:** FR-OPS-*, FR-EDITOR-07, FR-KEYS-*, FR-UI-*; NFR-A11Y-02, -04, -05, -08 (live
+  regions, roles, focus return and tooltips are unchanged in the snapshots). Code columns updated where
+  a named handler became a useHotkey / useWindowEvent call (FR-VIEW-MD-07, FR-EDITOR-04, -08, -11,
+  FR-FIND-09, FR-KEYS-01…04, NFR-REL-09) and where the shared dialog or error helper now holds the
+  behaviour (FR-EDITOR-07, FR-OPS-04, -06, -07, FR-UI-20).
+- **Checks:** pytest 462 passed; check-ruff within its baseline; check-sizes passes with the baseline
+  shrunk (12 entries lower, none higher); check-test-imports ok (197 files); web 357/357 tests, lint
+  159 warnings (limit 177), typegen, tsc and build pass; desktop 27/27 tests, typecheck passes.
+- **Bundle** (`PHASES=bundle`, ports 9400 / 9410, alternating before / after, two pairs on the final
+  build; the numbers are deterministic): static JS 9,139,245 → 9,136,932 B (−2,313), first-load JS
+  2,150,313 → 2,148,139 B (−2,174, 22 files both), CSS 158,047 B both, 167 files both. An earlier
+  after-build carried +18 B of CSS: Tailwind scans the tests, and the word "grow" in a new assertion
+  message made a `.grow` rule; the message was reworded and the CSS is byte-identical again.
