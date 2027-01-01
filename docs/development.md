@@ -317,6 +317,31 @@ node scripts/check-test-imports.mjs     # modules reached from web/test import r
   "huge diffs" and `outline-css` "preprocess is linear" tests. CI does not skip
   or retry them; re-run the failed job.
 
+## Benchmarks
+
+`scripts/bench/run.sh` re-runs the measured rows of the
+[non-functional requirements](requirements/non-functional.md) (startup, index,
+API latency, bundle, open timings, code view, memory) and writes a summary.
+macOS only (`footprint`); needs `uv sync`, curl, system Chrome and
+`playwright-core`, resolved from `desktop/node_modules` (a desktop
+devDependency, so `cd desktop && npm ci` is enough; otherwise
+`npm i --no-save playwright-core` in a folder and point `PLAYWRIGHT_FROM` at
+its `package.json`).
+
+```sh
+SKIP_BUILD=1 scripts/bench/run.sh      # drop SKIP_BUILD to rebuild web/out first; about 5 min
+PHASES="lat bundle" scripts/bench/run.sh   # any of: start lat bundle open code mem
+python3 scripts/bench/harness/summarize.py scripts/bench/baseline <results dir>   # REGRESSION? over TOL=0.15
+```
+
+Fixtures and results go to `BENCH_DIR` (default `$TMPDIR/deltadeck-bench`;
+keep it outside the repo, which is itself a benchmark folder). The first run
+builds the fixtures from `scripts/bench/fixtures/` (`build.sh`: root2 with its
+git history from `root2.bundle`, coderoot, and the 20,000-file folder from a
+fixed seed). Servers run from source on ports 8780-8783
+(`BENCH_PORT_BASE` moves them) and are stopped at the end.
+`scripts/bench/baseline/` holds the raw results of the recorded baseline.
+
 ## Viewer memory and open time
 
 Measured in a Chrome tab (its memory with the file open), before and after

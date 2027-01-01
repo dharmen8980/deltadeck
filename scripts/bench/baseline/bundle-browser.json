@@ -1,0 +1,33 @@
+{
+ "firstLoad": {
+  "js": {
+   "count": 22,
+   "encoded": 2145467,
+   "decoded": 2145467
+  },
+  "css": {
+   "count": 1,
+   "encoded": 158047,
+   "decoded": 158047
+  },
+  "fonts": {
+   "count": 0,
+   "encoded": 0,
+   "decoded": 0
+  }
+ },
+ "firstCodeOpen": {
+  "codePath": "server/deltadeck/hiding.py",
+  "js": {
+   "count": 0,
+   "encoded": 0,
+   "decoded": 0
+  },
+  "css": {
+   "count": 0,
+   "encoded": 0,
+   "decoded": 0
+  },
+  "jsFiles": []
+ }
+}

@@ -1,0 +1,8 @@
+{"kind": "cold", "name": "cs-repo-1", "pid": 96160, "port": 8780, "cold_start_ms": 368.3, "index_ms": 4476.3, "indexed_files": 3661, "indexable_files": 3661}
+{"kind": "cold", "name": "cs-repo-2", "pid": 96177, "port": 8780, "cold_start_ms": 352.5, "index_ms": 4377.8, "indexed_files": 3661, "indexable_files": 3661}
+{"kind": "cold", "name": "cs-repo-3", "pid": 96193, "port": 8780, "cold_start_ms": 350.1, "index_ms": 4352.7, "indexed_files": 3661, "indexable_files": 3661}
+{"kind": "warm", "name": "ws-repo-1", "pid": 96209, "port": 8780, "cold_start_ms": 360.1, "index_ms": 364.3, "indexed_files": 3661, "indexable_files": 3661}
+{"kind": "warm", "name": "ws-repo-2", "pid": 96221, "port": 8780, "cold_start_ms": 358.4, "index_ms": 363.0, "indexed_files": 3661, "indexable_files": 3661}
+{"kind": "cold", "name": "cs-big-1", "pid": 96232, "port": 8782, "cold_start_ms": 400.2, "index_ms": 6017.4, "indexed_files": 20001, "indexable_files": 20001}
+{"kind": "cold", "name": "cs-big-2", "pid": 96239, "port": 8782, "cold_start_ms": 409.1, "index_ms": 3908.8, "indexed_files": 20001, "indexable_files": 20001}
+{"kind": "warm", "name": "ws-big-1", "pid": 96253, "port": 8782, "cold_start_ms": 422.0, "index_ms": 490.5, "indexed_files": 20001, "indexable_files": 20001}

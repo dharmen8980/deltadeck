@@ -1,0 +1,1496 @@
+[
+ {
+  "label": "cold",
+  "path": "server/deltadeck/names.py",
+  "firstContent": 48.7,
+  "firstColor": 62.7,
+  "lastMut": 83,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=server%2Fdeltadeck%2Fnames.py",
+    "start": 1.8,
+    "end": 6.6,
+    "dur": 4.8,
+    "ttfb": 4.1,
+    "size": 5340,
+    "xfer": 5640,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fnames.py",
+    "start": 16.5,
+    "end": 18.9,
+    "dur": 2.4,
+    "ttfb": 1.7,
+    "size": 138,
+    "xfer": 438,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 39.6,
+    "end": 43.6,
+    "dur": 4,
+    "ttfb": 3.5,
+    "size": 169,
+    "xfer": 469,
+    "type": "fetch"
+   }
+  ],
+  "static": [
+   {
+    "url": "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js#params=%5B%5B%22%2F_next%2Fstatic%2Fchunks%2Fturbopack-27u243h3tbor7.js%22%2C%22%2F_next%2Fstatic%2Fchunks%2Fturbopack-3u94fuse29yxv.js%22%2C%22%2F_next%2Fstatic%2Fchunks%2F1nkb4ai9z05d-.js%22%5D%2C%22%22%2C%22%2F_next%2F%22%2Cnull%2Cnull%5D",
+    "start": 51.7,
+    "end": 43.6,
+    "dur": -8.1,
+    "ttfb": 0,
+    "size": 927,
+    "xfer": 1227,
+    "type": "other"
+   }
+  ]
+ },
+ {
+  "label": "cold",
+  "path": "server/deltadeck/hiding.py",
+  "firstContent": 47.1,
+  "firstColor": 79,
+  "lastMut": 91.4,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=server%2Fdeltadeck%2Fhiding.py",
+    "start": 0.5,
+    "end": 5.8,
+    "dur": 5.3,
+    "ttfb": 4.2,
+    "size": 40067,
+    "xfer": 40367,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 14.5,
+    "end": 17.7,
+    "dur": 3.2,
+    "ttfb": 2.7,
+    "size": 169,
+    "xfer": 469,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fhiding.py",
+    "start": 17,
+    "end": 19.2,
+    "dur": 2.2,
+    "ttfb": 1.7,
+    "size": 141,
+    "xfer": 441,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=server%2Fdeltadeck%2Fhiding.py",
+    "start": 32.9,
+    "end": 35.5,
+    "dur": 2.6,
+    "ttfb": 2.1,
+    "size": 40015,
+    "xfer": 40315,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "README.md",
+  "firstContent": 65.6,
+  "firstColor": 144.8,
+  "lastMut": 135,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=README.md",
+    "start": 0.7,
+    "end": 5.6,
+    "dur": 4.9,
+    "ttfb": 3.7,
+    "size": 10647,
+    "xfer": 10947,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 16.5,
+    "end": 20.6,
+    "dur": 4.1,
+    "ttfb": 3.4,
+    "size": 172,
+    "xfer": 472,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=README.md",
+    "start": 19,
+    "end": 21.1,
+    "dur": 2.1,
+    "ttfb": 1.7,
+    "size": 130,
+    "xfer": 430,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/raw?path=site%2Fpublic%2Flogo.svg",
+    "start": 76.8,
+    "end": 83,
+    "dur": 6.2,
+    "ttfb": 3.4,
+    "size": 842,
+    "xfer": 1142,
+    "type": "img"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 78,
+    "end": 81.3,
+    "dur": 3.3,
+    "ttfb": 3,
+    "size": 154,
+    "xfer": 454,
+    "type": "fetch"
+   }
+  ],
+  "static": [
+   {
+    "url": "/_next/static/chunks/2_43l19r7x0vf.js",
+    "start": 78.2,
+    "end": 83.3,
+    "dur": 5.1,
+    "ttfb": 3,
+    "size": 41617,
+    "xfer": 41917,
+    "type": "script"
+   }
+  ]
+ },
+ {
+  "label": "cold",
+  "path": "web/package.json",
+  "firstContent": 49.3,
+  "firstColor": null,
+  "lastMut": 47.7,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=web%2Fpackage.json",
+    "start": 0.5,
+    "end": 6.1,
+    "dur": 5.6,
+    "ttfb": 4.6,
+    "size": 2604,
+    "xfer": 2904,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 14.1,
+    "end": 17.1,
+    "dur": 3,
+    "ttfb": 2.4,
+    "size": 153,
+    "xfer": 453,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fpackage.json",
+    "start": 16.5,
+    "end": 18.5,
+    "dur": 2,
+    "ttfb": 1.3,
+    "size": 141,
+    "xfer": 441,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 40.7,
+    "end": 43,
+    "dur": 2.3,
+    "ttfb": 1.9,
+    "size": 160,
+    "xfer": 460,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "docs/configuration.md",
+  "firstContent": 61.1,
+  "firstColor": 110.2,
+  "lastMut": 112.1,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=docs%2Fconfiguration.md",
+    "start": 0.6,
+    "end": 5.9,
+    "dur": 5.3,
+    "ttfb": 4,
+    "size": 21296,
+    "xfer": 21596,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 16.3,
+    "end": 19.4,
+    "dur": 3.1,
+    "ttfb": 2.7,
+    "size": 161,
+    "xfer": 461,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Fconfiguration.md",
+    "start": 18.9,
+    "end": 20.8,
+    "dur": 1.9,
+    "ttfb": 1.2,
+    "size": 150,
+    "xfer": 450,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 80.7,
+    "end": 83.5,
+    "dur": 2.8,
+    "ttfb": 2.2,
+    "size": 167,
+    "xfer": 467,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "web/src/components/app-shell.tsx",
+  "firstContent": 49.4,
+  "firstColor": 171.1,
+  "lastMut": 417.4,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=web%2Fsrc%2Fcomponents%2Fapp-shell.tsx",
+    "start": 0.6,
+    "end": 7.1,
+    "dur": 6.5,
+    "ttfb": 5.6,
+    "size": 45189,
+    "xfer": 45489,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 17.2,
+    "end": 20.4,
+    "dur": 3.2,
+    "ttfb": 2.6,
+    "size": 166,
+    "xfer": 466,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fsrc%2Fcomponents%2Fapp-shell.tsx",
+    "start": 20,
+    "end": 22.4,
+    "dur": 2.4,
+    "ttfb": 1.8,
+    "size": 151,
+    "xfer": 451,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 52.4,
+    "end": 55.7,
+    "dur": 3.3,
+    "ttfb": 2.7,
+    "size": 176,
+    "xfer": 476,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "web/src/components/viewers/code-viewer.tsx",
+  "firstContent": 36.9,
+  "firstColor": 94.3,
+  "lastMut": 103.5,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/commit",
+    "start": 13,
+    "end": 17.1,
+    "dur": 4.1,
+    "ttfb": 3.5,
+    "size": 177,
+    "xfer": 477,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fsrc%2Fcomponents%2Fviewers%2Fcode-viewer.tsx",
+    "start": 15.3,
+    "end": 17.7,
+    "dur": 2.4,
+    "ttfb": 2.1,
+    "size": 164,
+    "xfer": 464,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 39.3,
+    "end": 43.5,
+    "dur": 4.2,
+    "ttfb": 3.7,
+    "size": 187,
+    "xfer": 487,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "docs/changes.md",
+  "firstContent": 49.6,
+  "firstColor": null,
+  "lastMut": 80.6,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=docs%2Fchanges.md",
+    "start": 0.7,
+    "end": 5.9,
+    "dur": 5.2,
+    "ttfb": 4.2,
+    "size": 12927,
+    "xfer": 13227,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 15.6,
+    "end": 18.6,
+    "dur": 3,
+    "ttfb": 2.6,
+    "size": 188,
+    "xfer": 488,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Fchanges.md",
+    "start": 17.9,
+    "end": 19.9,
+    "dur": 2,
+    "ttfb": 1.6,
+    "size": 138,
+    "xfer": 438,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 57.9,
+    "end": 60.3,
+    "dur": 2.4,
+    "ttfb": 2.1,
+    "size": 160,
+    "xfer": 460,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "server/deltadeck/names.py",
+  "firstContent": 47.9,
+  "firstColor": 47.9,
+  "lastMut": 54,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=server%2Fdeltadeck%2Fnames.py",
+    "start": 19.8,
+    "end": 23.5,
+    "dur": 3.7,
+    "ttfb": 3.3,
+    "size": 5288,
+    "xfer": 5588,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 20.4,
+    "end": 25.5,
+    "dur": 5.1,
+    "ttfb": 4.6,
+    "size": 160,
+    "xfer": 460,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fnames.py",
+    "start": 22.9,
+    "end": 26.1,
+    "dur": 3.2,
+    "ttfb": 2.3,
+    "size": 138,
+    "xfer": 438,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "server/deltadeck/hiding.py",
+  "firstContent": 52.5,
+  "firstColor": 52.5,
+  "lastMut": 60.8,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=server%2Fdeltadeck%2Fhiding.py",
+    "start": 18.7,
+    "end": 22.2,
+    "dur": 3.5,
+    "ttfb": 2.8,
+    "size": 40016,
+    "xfer": 40316,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 19.1,
+    "end": 25,
+    "dur": 5.9,
+    "ttfb": 5.5,
+    "size": 169,
+    "xfer": 469,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fhiding.py",
+    "start": 21.2,
+    "end": 24.3,
+    "dur": 3.1,
+    "ttfb": 2.6,
+    "size": 141,
+    "xfer": 441,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "README.md",
+  "firstContent": 47,
+  "firstColor": 47,
+  "lastMut": 66.1,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=README.md",
+    "start": 18.1,
+    "end": 21.8,
+    "dur": 3.7,
+    "ttfb": 3,
+    "size": 10595,
+    "xfer": 10895,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 18.6,
+    "end": 23.4,
+    "dur": 4.8,
+    "ttfb": 4.2,
+    "size": 171,
+    "xfer": 471,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=README.md",
+    "start": 21.4,
+    "end": 23.8,
+    "dur": 2.4,
+    "ttfb": 1.8,
+    "size": 130,
+    "xfer": 430,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/raw?path=site%2Fpublic%2Flogo.svg",
+    "start": 54.7,
+    "end": 56.9,
+    "dur": 2.2,
+    "ttfb": 1.4,
+    "size": 842,
+    "xfer": 300,
+    "type": "img"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "web/package.json",
+  "firstContent": 44.1,
+  "firstColor": null,
+  "lastMut": 52.1,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=web%2Fpackage.json",
+    "start": 20.7,
+    "end": 23.9,
+    "dur": 3.2,
+    "ttfb": 2.5,
+    "size": 2553,
+    "xfer": 2853,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 21.4,
+    "end": 25.5,
+    "dur": 4.1,
+    "ttfb": 3.6,
+    "size": 153,
+    "xfer": 453,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fpackage.json",
+    "start": 24.1,
+    "end": 26.8,
+    "dur": 2.7,
+    "ttfb": 2.2,
+    "size": 141,
+    "xfer": 441,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "docs/configuration.md",
+  "firstContent": 53.4,
+  "firstColor": 53.4,
+  "lastMut": 92.8,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=docs%2Fconfiguration.md",
+    "start": 19.8,
+    "end": 23.1,
+    "dur": 3.3,
+    "ttfb": 2.6,
+    "size": 21244,
+    "xfer": 21544,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 20.3,
+    "end": 25.2,
+    "dur": 4.9,
+    "ttfb": 4.6,
+    "size": 160,
+    "xfer": 460,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Fconfiguration.md",
+    "start": 22.8,
+    "end": 25.5,
+    "dur": 2.7,
+    "ttfb": 2.1,
+    "size": 150,
+    "xfer": 450,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "web/src/components/app-shell.tsx",
+  "firstContent": 55.5,
+  "firstColor": 55.5,
+  "lastMut": 62.2,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=web%2Fsrc%2Fcomponents%2Fapp-shell.tsx",
+    "start": 16.2,
+    "end": 20,
+    "dur": 3.8,
+    "ttfb": 3.1,
+    "size": 45138,
+    "xfer": 45438,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 16.9,
+    "end": 21.7,
+    "dur": 4.8,
+    "ttfb": 4.3,
+    "size": 166,
+    "xfer": 466,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fsrc%2Fcomponents%2Fapp-shell.tsx",
+    "start": 19.1,
+    "end": 21.8,
+    "dur": 2.7,
+    "ttfb": 2.5,
+    "size": 151,
+    "xfer": 451,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "web/src/components/viewers/code-viewer.tsx",
+  "firstContent": 52,
+  "firstColor": 52,
+  "lastMut": 51.6,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=web%2Fsrc%2Fcomponents%2Fviewers%2Fcode-viewer.tsx",
+    "start": 17.6,
+    "end": 20.8,
+    "dur": 3.2,
+    "ttfb": 2.6,
+    "size": 17707,
+    "xfer": 18007,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 18.4,
+    "end": 23.7,
+    "dur": 5.3,
+    "ttfb": 4.9,
+    "size": 177,
+    "xfer": 477,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fsrc%2Fcomponents%2Fviewers%2Fcode-viewer.tsx",
+    "start": 20.8,
+    "end": 23.6,
+    "dur": 2.8,
+    "ttfb": 2.3,
+    "size": 164,
+    "xfer": 464,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "docs/changes.md",
+  "firstContent": 52.3,
+  "firstColor": null,
+  "lastMut": 75.3,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=docs%2Fchanges.md",
+    "start": 18.6,
+    "end": 22.2,
+    "dur": 3.6,
+    "ttfb": 3.1,
+    "size": 12875,
+    "xfer": 13175,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 19,
+    "end": 24,
+    "dur": 5,
+    "ttfb": 4.7,
+    "size": 188,
+    "xfer": 488,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Fchanges.md",
+    "start": 22.2,
+    "end": 24.3,
+    "dur": 2.1,
+    "ttfb": 1.9,
+    "size": 138,
+    "xfer": 438,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "web/src/components/viewers/code-viewer.tsx",
+  "firstContent": 59.3,
+  "firstColor": 59.4,
+  "lastMut": 59.2,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=web%2Fsrc%2Fcomponents%2Fviewers%2Fcode-viewer.tsx",
+    "start": 22.6,
+    "end": 26.3,
+    "dur": 3.7,
+    "ttfb": 3.1,
+    "size": 17707,
+    "xfer": 18007,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 23.2,
+    "end": 28.2,
+    "dur": 5,
+    "ttfb": 4.5,
+    "size": 161,
+    "xfer": 461,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fsrc%2Fcomponents%2Fviewers%2Fcode-viewer.tsx",
+    "start": 25.7,
+    "end": 28.7,
+    "dur": 3,
+    "ttfb": 2.5,
+    "size": 164,
+    "xfer": 464,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "web/src/components/app-shell.tsx",
+  "firstContent": 53.5,
+  "firstColor": 53.5,
+  "lastMut": 53.3,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=web%2Fsrc%2Fcomponents%2Fapp-shell.tsx",
+    "start": 14,
+    "end": 17.1,
+    "dur": 3.1,
+    "ttfb": 2.5,
+    "size": 45138,
+    "xfer": 45438,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 14.4,
+    "end": 19,
+    "dur": 4.6,
+    "ttfb": 4.1,
+    "size": 187,
+    "xfer": 487,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fsrc%2Fcomponents%2Fapp-shell.tsx",
+    "start": 16.2,
+    "end": 18.5,
+    "dur": 2.3,
+    "ttfb": 1.8,
+    "size": 151,
+    "xfer": 451,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=web%2Fsrc%2Fcomponents%2Fviewers%2Fcommon.tsx",
+    "start": 110.2,
+    "end": 113.4,
+    "dur": 3.2,
+    "ttfb": 2.7,
+    "size": 5524,
+    "xfer": 5824,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "docs/configuration.md",
+  "firstContent": 57.8,
+  "firstColor": 57.8,
+  "lastMut": 95.9,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=docs%2Fconfiguration.md",
+    "start": 19.8,
+    "end": 22.8,
+    "dur": 3,
+    "ttfb": 2.5,
+    "size": 21244,
+    "xfer": 21544,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 20.8,
+    "end": 24.6,
+    "dur": 3.8,
+    "ttfb": 3.4,
+    "size": 175,
+    "xfer": 475,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Fconfiguration.md",
+    "start": 23.2,
+    "end": 25.2,
+    "dur": 2,
+    "ttfb": 1.7,
+    "size": 150,
+    "xfer": 450,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "web/package.json",
+  "firstContent": 48.6,
+  "firstColor": null,
+  "lastMut": 40.6,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=web%2Fpackage.json",
+    "start": 19.5,
+    "end": 22.9,
+    "dur": 3.4,
+    "ttfb": 2.9,
+    "size": 2552,
+    "xfer": 2852,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 20.2,
+    "end": 25,
+    "dur": 4.8,
+    "ttfb": 4.4,
+    "size": 167,
+    "xfer": 467,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=web%2Fpackage.json",
+    "start": 22.5,
+    "end": 24.7,
+    "dur": 2.2,
+    "ttfb": 1.6,
+    "size": 141,
+    "xfer": 441,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=web%2Fsrc%2Fcomponents%2Ftoc.tsx",
+    "start": 116.7,
+    "end": 120.1,
+    "dur": 3.4,
+    "ttfb": 3,
+    "size": 15658,
+    "xfer": 15958,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "README.md",
+  "firstContent": 53.4,
+  "firstColor": 53.5,
+  "lastMut": 72.1,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=README.md",
+    "start": 23.5,
+    "end": 26.7,
+    "dur": 3.2,
+    "ttfb": 2.6,
+    "size": 10595,
+    "xfer": 10895,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 24,
+    "end": 28.6,
+    "dur": 4.6,
+    "ttfb": 4.1,
+    "size": 160,
+    "xfer": 460,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=README.md",
+    "start": 27.1,
+    "end": 29.3,
+    "dur": 2.2,
+    "ttfb": 1.8,
+    "size": 130,
+    "xfer": 430,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/raw?path=site%2Fpublic%2Flogo.svg",
+    "start": 60.9,
+    "end": 63.1,
+    "dur": 2.2,
+    "ttfb": 1.3,
+    "size": 842,
+    "xfer": 300,
+    "type": "img"
+   },
+   {
+    "url": "/api/content?path=web%2Feslint.config.mjs",
+    "start": 124.6,
+    "end": 127.4,
+    "dur": 2.8,
+    "ttfb": 2.4,
+    "size": 914,
+    "xfer": 1214,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "server/deltadeck/hiding.py",
+  "firstContent": 57.3,
+  "firstColor": 57.3,
+  "lastMut": 65.7,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=server%2Fdeltadeck%2Fhiding.py",
+    "start": 22.1,
+    "end": 25.7,
+    "dur": 3.6,
+    "ttfb": 3.1,
+    "size": 40015,
+    "xfer": 40315,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 22.7,
+    "end": 27.3,
+    "dur": 4.6,
+    "ttfb": 4.1,
+    "size": 153,
+    "xfer": 453,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fhiding.py",
+    "start": 25.3,
+    "end": 27.9,
+    "dur": 2.6,
+    "ttfb": 2.1,
+    "size": 141,
+    "xfer": 441,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "server/deltadeck/names.py",
+  "firstContent": 36.6,
+  "firstColor": 36.6,
+  "lastMut": 42.6,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Crepo%3E&path=server%2Fdeltadeck%2Fnames.py",
+    "start": 14.7,
+    "end": 17.9,
+    "dur": 3.2,
+    "ttfb": 2.5,
+    "size": 5288,
+    "xfer": 5588,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 15.3,
+    "end": 19.9,
+    "dur": 4.6,
+    "ttfb": 4.3,
+    "size": 172,
+    "xfer": 472,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fnames.py",
+    "start": 17.4,
+    "end": 19.3,
+    "dur": 1.9,
+    "ttfb": 1.6,
+    "size": 138,
+    "xfer": 438,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "rapid",
+  "clicks": 10,
+  "gap": 120,
+  "lastFirstContent": 39.8,
+  "sinceFirstClickToLastQuiet": 1796.2,
+  "api": [
+   {
+    "url": "/api/content?path=server%2Fdeltadeck%2Fstore.py",
+    "start": 27.5,
+    "end": 30.5,
+    "dur": 3,
+    "ttfb": 2.5,
+    "size": 46480,
+    "xfer": 46780,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 39.7,
+    "end": 43.5,
+    "dur": 3.8,
+    "ttfb": 3.3,
+    "size": 169,
+    "xfer": 469,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fstore.py",
+    "start": 41.9,
+    "end": 44.6,
+    "dur": 2.7,
+    "ttfb": 2.3,
+    "size": 139,
+    "xfer": 439,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 74,
+    "end": 77.4,
+    "dur": 3.4,
+    "ttfb": 2.9,
+    "size": 170,
+    "xfer": 470,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/git/status",
+    "start": 191.2,
+    "end": 260.2,
+    "dur": 69,
+    "ttfb": 68.4,
+    "size": 80,
+    "xfer": 380,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=server%2Fdeltadeck%2Fgit.py",
+    "start": 211.6,
+    "end": 219.2,
+    "dur": 7.6,
+    "ttfb": 7.2,
+    "size": 38890,
+    "xfer": 39190,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 222.8,
+    "end": 230.6,
+    "dur": 7.8,
+    "ttfb": 7.4,
+    "size": 170,
+    "xfer": 470,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fgit.py",
+    "start": 224.5,
+    "end": 230.4,
+    "dur": 5.9,
+    "ttfb": 5.4,
+    "size": 135,
+    "xfer": 435,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 249.9,
+    "end": 254.6,
+    "dur": 4.7,
+    "ttfb": 4.1,
+    "size": 169,
+    "xfer": 469,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=server%2Fdeltadeck%2Fseen.py",
+    "start": 394,
+    "end": 397.8,
+    "dur": 3.8,
+    "ttfb": 3.3,
+    "size": 24000,
+    "xfer": 24300,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 405.6,
+    "end": 409,
+    "dur": 3.4,
+    "ttfb": 2.8,
+    "size": 168,
+    "xfer": 468,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fseen.py",
+    "start": 407.3,
+    "end": 409.3,
+    "dur": 2,
+    "ttfb": 1.7,
+    "size": 137,
+    "xfer": 437,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 430.1,
+    "end": 432.9,
+    "dur": 2.8,
+    "ttfb": 2.3,
+    "size": 169,
+    "xfer": 469,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=docs%2Fgit.md",
+    "start": 577.8,
+    "end": 580.4,
+    "dur": 2.6,
+    "ttfb": 2.1,
+    "size": 7138,
+    "xfer": 7438,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 589.4,
+    "end": 592.9,
+    "dur": 3.5,
+    "ttfb": 2.8,
+    "size": 169,
+    "xfer": 469,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Fgit.md",
+    "start": 591.4,
+    "end": 593.5,
+    "dur": 2.1,
+    "ttfb": 1.7,
+    "size": 128,
+    "xfer": 428,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 622.4,
+    "end": 624.9,
+    "dur": 2.5,
+    "ttfb": 2,
+    "size": 154,
+    "xfer": 454,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=docs%2Ffind.md",
+    "start": 760.9,
+    "end": 764.4,
+    "dur": 3.5,
+    "ttfb": 2.9,
+    "size": 3673,
+    "xfer": 3973,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 773.6,
+    "end": 777.2,
+    "dur": 3.6,
+    "ttfb": 3,
+    "size": 154,
+    "xfer": 454,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Ffind.md",
+    "start": 775.6,
+    "end": 777.9,
+    "dur": 2.3,
+    "ttfb": 2,
+    "size": 130,
+    "xfer": 430,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 799.5,
+    "end": 801.9,
+    "dur": 2.4,
+    "ttfb": 1.9,
+    "size": 156,
+    "xfer": 456,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=server%2Fdeltadeck%2Freaders.py",
+    "start": 945.2,
+    "end": 949.2,
+    "dur": 4,
+    "ttfb": 3.2,
+    "size": 16629,
+    "xfer": 16929,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 957.6,
+    "end": 960.6,
+    "dur": 3,
+    "ttfb": 2.5,
+    "size": 156,
+    "xfer": 456,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Freaders.py",
+    "start": 959.5,
+    "end": 961.8,
+    "dur": 2.3,
+    "ttfb": 1.9,
+    "size": 142,
+    "xfer": 442,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 981.9,
+    "end": 984.5,
+    "dur": 2.6,
+    "ttfb": 2.1,
+    "size": 171,
+    "xfer": 471,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 1137.2,
+    "end": 1140.5,
+    "dur": 3.3,
+    "ttfb": 2.7,
+    "size": 171,
+    "xfer": 471,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Freview.md",
+    "start": 1138.9,
+    "end": 1140.7,
+    "dur": 1.8,
+    "ttfb": 1.5,
+    "size": 135,
+    "xfer": 435,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 1156.3,
+    "end": 1158.7,
+    "dur": 2.4,
+    "ttfb": 2,
+    "size": 159,
+    "xfer": 459,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=server%2Fdeltadeck%2Fpaths.py",
+    "start": 1310.9,
+    "end": 1315,
+    "dur": 4.1,
+    "ttfb": 3.5,
+    "size": 28794,
+    "xfer": 29094,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 1323.3,
+    "end": 1325.8,
+    "dur": 2.5,
+    "ttfb": 2,
+    "size": 159,
+    "xfer": 459,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fpaths.py",
+    "start": 1325.1,
+    "end": 1327,
+    "dur": 1.9,
+    "ttfb": 1.5,
+    "size": 139,
+    "xfer": 439,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 1348.7,
+    "end": 1351.2,
+    "dur": 2.5,
+    "ttfb": 2.1,
+    "size": 171,
+    "xfer": 471,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=docs%2Flayout.md",
+    "start": 1511.3,
+    "end": 1514.8,
+    "dur": 3.5,
+    "ttfb": 2.9,
+    "size": 7384,
+    "xfer": 7684,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 1525.9,
+    "end": 1529.7,
+    "dur": 3.8,
+    "ttfb": 3.2,
+    "size": 170,
+    "xfer": 470,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=docs%2Flayout.md",
+    "start": 1528.1,
+    "end": 1530.3,
+    "dur": 2.2,
+    "ttfb": 1.8,
+    "size": 135,
+    "xfer": 435,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 1554.1,
+    "end": 1556.5,
+    "dur": 2.4,
+    "ttfb": 1.8,
+    "size": 158,
+    "xfer": 458,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=server%2Fdeltadeck%2Fsearch.py",
+    "start": 1693.3,
+    "end": 1696.4,
+    "dur": 3.1,
+    "ttfb": 2.7,
+    "size": 60965,
+    "xfer": 61265,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 1704.6,
+    "end": 1707.8,
+    "dur": 3.2,
+    "ttfb": 2.7,
+    "size": 158,
+    "xfer": 458,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=server%2Fdeltadeck%2Fsearch.py",
+    "start": 1706.4,
+    "end": 1708.8,
+    "dur": 2.4,
+    "ttfb": 1.9,
+    "size": 141,
+    "xfer": 441,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 1735.1,
+    "end": 1738.2,
+    "dur": 3.1,
+    "ttfb": 2.4,
+    "size": 172,
+    "xfer": 472,
+    "type": "fetch"
+   }
+  ]
+ }
+]

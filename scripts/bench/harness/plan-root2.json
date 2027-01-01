@@ -1,0 +1,8 @@
+{"files":[
+ {"path":"small.csv","needle":"customer"},
+ {"path":"orders-25k.csv","needle":"customer"},
+ {"path":"sales-3500.xlsx","needle":"region"},
+ {"path":"report.docx","needle":"Section 0"},
+ {"path":"diagram.md","needle":"Intro paragraph","quiet":1500},
+ {"path":"readers.py","needle":"from"}
+]}

@@ -20,22 +20,27 @@ behaviour-neutral change keeps every value here inside its tolerance.
 ## Re-running the baseline
 
 ```sh
-SKIP_BUILD=1 ./run.sh      # drop SKIP_BUILD to rebuild web/out first; about 5 min
-python3 harness/summarize.py results/BASELINE results/<new>   # flags changes over TOL=0.15 as REGRESSION?
-PHASES="start lat bundle open code mem" ./run.sh                # any subset of phases
+SKIP_BUILD=1 scripts/bench/run.sh      # drop SKIP_BUILD to rebuild web/out first; about 5 min
+python3 scripts/bench/harness/summarize.py scripts/bench/baseline <results dir>   # flags changes over TOL=0.15 as REGRESSION?
+PHASES="start lat bundle open code mem" scripts/bench/run.sh                     # any subset of phases
 ```
 
-The harness lives outside the repo for now, in the session scratchpad
-(`scratchpad/baseline/`: `run.sh`, `harness/`, `fixtures/`, `results/`). The
-refactor moves it into the repo; update this section when it does.
+The harness is in `scripts/bench/` (`run.sh`, `harness/`, `fixtures/`, and
+`baseline/`, the raw results of the baseline below); `harness/...` paths in
+the tables are relative to it. Setup (playwright-core, system Chrome) is in
+[Development](../development.md#benchmarks).
 
 - Starts its own servers from source (`.venv/bin/python -m deltadeck
-  --data-dir <results>/data-*`) on ports 8780-8783 and stops them. Never
-  touches 8765/8766 or the desktop app; leaves `git status` clean.
-- Folders: the repo itself (3,661 indexed files incl. `web/out` and `site/`);
-  `fixtures/root2` (tables, docx, diagrams); `fixtures/coderoot` (5k-line
-  `big5000.py`, `package-lock.json`); `fixtures/big` (20,001 files, rebuilt
-  with a fixed seed by `gen-big.py`).
+  --data-dir <results>/data-*`) on ports 8780-8783 (`BENCH_PORT_BASE` moves
+  them) and stops them. Never touches 8765/8766 or the desktop app; leaves
+  `git status` clean. Fixtures and results go to `BENCH_DIR` (default
+  `$TMPDIR/deltadeck-bench`, outside the repo).
+- Folders: the repo itself (3,661 indexed files at 2d7f7d0, incl. `web/out`
+  and `site/`; the count moves with the repo); `root2` (tables, docx,
+  diagrams; git history from `fixtures/root2.bundle`); `coderoot` (5k-line
+  `big5000.py`, `package-lock.json`); `big` (20,001 files, rebuilt with a
+  fixed seed by `fixtures/gen-big.py`). `fixtures/build.sh` builds them on the
+  first run.
 - Server latencies: one first call, then the median of 10 warm calls (`curl
   -w`). UI: headless Chrome 1400×900. Memory "fp" is macOS `footprint`; JS
   heap and DOM nodes from Chrome's performance metrics.

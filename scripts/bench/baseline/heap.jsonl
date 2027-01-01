@@ -1,0 +1,17 @@
+{"label":"web:repo:S1-idle","heap":{"used":17.6,"total":38.8,"nodes":752,"listeners":471}}
+{"label":"web:repo:S1-idle-gc","heap":{"used":17.3,"total":18.1,"nodes":752,"listeners":471}}
+{"label":"web:repo:S2a-package-lock-viewer","heap":{"used":21.3,"total":31.4,"nodes":2635,"listeners":966}}
+{"label":"web:repo:S2b-package-lock-editor","heap":{"used":27,"total":43.9,"nodes":3353,"listeners":1077}}
+{"label":"web:repo:S2c-hiding.py-viewer","heap":{"used":32.8,"total":49.1,"nodes":6780,"listeners":927}}
+{"label":"web:repo:S2d-hiding.py-editor","heap":{"used":25.7,"total":28.4,"nodes":1924,"listeners":646}}
+{"label":"web:repo:S5-mid-navigation","heap":{"used":46.8,"total":70.3,"nodes":3221,"listeners":863}}
+{"label":"web:repo:S5-after-2min-README","heap":{"used":47.4,"total":51.1,"nodes":3221,"listeners":863}}
+{"label":"web:repo:S5-after-2min-README-gc","heap":{"used":47.2,"total":49.1,"nodes":3221,"listeners":863}}
+{"label":"web:big:S4-big-idle","heap":{"used":21.4,"total":42.7,"nodes":994,"listeners":547}}
+{"label":"web:big:S4-big-idle-gc","heap":{"used":18.6,"total":19.4,"nodes":994,"listeners":547}}
+{"label":"web:big:S4-big-file-open","heap":{"used":25.7,"total":39.2,"nodes":1352,"listeners":849}}
+{"label":"web:big:S3-csv-first-page","heap":{"used":38.3,"total":59.3,"nodes":2117,"listeners":1284}}
+{"label":"web:big:S3-csv-deep-page","heap":{"used":38.4,"total":44.6,"nodes":4996,"listeners":1444}}
+{"label":"web:big:S3b-xlsx-open","heap":{"used":31.6,"total":56.4,"nodes":2781,"listeners":964}}
+{"label":"web:big:S3-after-leaving-tables","heap":{"used":42.4,"total":74.9,"nodes":3603,"listeners":1705}}
+{"label":"web:big:S3-after-leaving-tables-gc","heap":{"used":29.6,"total":30.9,"nodes":2979,"listeners":1156}}

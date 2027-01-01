@@ -1,0 +1,981 @@
+[
+ {
+  "label": "cold",
+  "path": "small.csv",
+  "firstContent": 87.3,
+  "firstColor": null,
+  "lastMut": 86.1,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/csv?path=small.csv",
+    "start": 1.8,
+    "end": 8.7,
+    "dur": 6.9,
+    "ttfb": 5.9,
+    "size": 7751,
+    "xfer": 8051,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=small.csv",
+    "start": 13.4,
+    "end": 15.5,
+    "dur": 2.1,
+    "ttfb": 1.6,
+    "size": 120,
+    "xfer": 420,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=small.csv",
+    "start": 68.4,
+    "end": 70.6,
+    "dur": 2.2,
+    "ttfb": 1.8,
+    "size": 5933,
+    "xfer": 6233,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 90.8,
+    "end": 95.2,
+    "dur": 4.4,
+    "ttfb": 3.9,
+    "size": 249,
+    "xfer": 549,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "orders-25k.csv",
+  "firstContent": 82.1,
+  "firstColor": null,
+  "lastMut": 103.1,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/csv?path=orders-25k.csv",
+    "start": 0.6,
+    "end": 58.6,
+    "dur": 58,
+    "ttfb": 57.3,
+    "size": 198077,
+    "xfer": 198377,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 7.6,
+    "end": 59.8,
+    "dur": 52.2,
+    "ttfb": 51.9,
+    "size": 249,
+    "xfer": 549,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=orders-25k.csv",
+    "start": 9.3,
+    "end": 60,
+    "dur": 50.7,
+    "ttfb": 50.3,
+    "size": 133,
+    "xfer": 433,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/content?path=orders-25k.csv",
+    "start": 67.7,
+    "end": 72.3,
+    "dur": 4.6,
+    "ttfb": 3.9,
+    "size": 784652,
+    "xfer": 784952,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 90.6,
+    "end": 96.1,
+    "dur": 5.5,
+    "ttfb": 4.7,
+    "size": 254,
+    "xfer": 554,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "sales-3500.xlsx",
+  "firstContent": 55.7,
+  "firstColor": null,
+  "lastMut": 54.8,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/xlsx?path=sales-3500.xlsx",
+    "start": 0.8,
+    "end": 32,
+    "dur": 31.2,
+    "ttfb": 30.2,
+    "size": 17073,
+    "xfer": 17373,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 14.7,
+    "end": 38.7,
+    "dur": 24,
+    "ttfb": 23.1,
+    "size": 256,
+    "xfer": 556,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=sales-3500.xlsx",
+    "start": 17.2,
+    "end": 35.7,
+    "dur": 18.5,
+    "ttfb": 18.1,
+    "size": 193,
+    "xfer": 493,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 40.3,
+    "end": 42.6,
+    "dur": 2.3,
+    "ttfb": 1.8,
+    "size": 255,
+    "xfer": 555,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "report.docx",
+  "firstContent": 107.4,
+  "firstColor": null,
+  "lastMut": 134.5,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/commit",
+    "start": 9.4,
+    "end": 13.3,
+    "dur": 3.9,
+    "ttfb": 3.1,
+    "size": 256,
+    "xfer": 556,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=report.docx",
+    "start": 12.2,
+    "end": 15,
+    "dur": 2.8,
+    "ttfb": 2.3,
+    "size": 190,
+    "xfer": 490,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/docx?path=report.docx",
+    "start": 24.5,
+    "end": 28.3,
+    "dur": 3.8,
+    "ttfb": 3.2,
+    "size": 279306,
+    "xfer": 279606,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 110.6,
+    "end": 113.9,
+    "dur": 3.3,
+    "ttfb": 2.6,
+    "size": 251,
+    "xfer": 551,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "cold",
+  "path": "diagram.md",
+  "firstContent": 37.6,
+  "firstColor": 62.6,
+  "lastMut": 250.2,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=diagram.md",
+    "start": 0.4,
+    "end": 2.8,
+    "dur": 2.4,
+    "ttfb": 1.8,
+    "size": 530,
+    "xfer": 830,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 12.6,
+    "end": 16.4,
+    "dur": 3.8,
+    "ttfb": 3.1,
+    "size": 251,
+    "xfer": 551,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=diagram.md",
+    "start": 14.9,
+    "end": 17.4,
+    "dur": 2.5,
+    "ttfb": 2,
+    "size": 131,
+    "xfer": 431,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/raw?path=review.png",
+    "start": 41.6,
+    "end": 59.6,
+    "dur": 18,
+    "ttfb": 3.5,
+    "size": 1045807,
+    "xfer": 1046107,
+    "type": "img"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 42.7,
+    "end": 48.6,
+    "dur": 5.9,
+    "ttfb": 5.6,
+    "size": 250,
+    "xfer": 550,
+    "type": "fetch"
+   }
+  ],
+  "static": [
+   {
+    "url": "/_next/static/chunks/3-xgopq4nwd4u.js",
+    "start": 43,
+    "end": 49.6,
+    "dur": 6.6,
+    "ttfb": 3.7,
+    "size": 12149,
+    "xfer": 12449,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/43nliz2st_g9s.js",
+    "start": 43.1,
+    "end": 50.4,
+    "dur": 7.3,
+    "ttfb": 4.1,
+    "size": 26980,
+    "xfer": 27280,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/2uye7qgovuxg4.js",
+    "start": 43.2,
+    "end": 51.1,
+    "dur": 7.9,
+    "ttfb": 4.5,
+    "size": 27024,
+    "xfer": 27324,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/2d9ydg5vx3hk8.js",
+    "start": 43.2,
+    "end": 54.5,
+    "dur": 11.3,
+    "ttfb": 3.7,
+    "size": 47182,
+    "xfer": 47482,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/1z2mvr5cx3-4c.js",
+    "start": 43.2,
+    "end": 54.7,
+    "dur": 11.5,
+    "ttfb": 3.3,
+    "size": 28186,
+    "xfer": 28486,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/2rd5yvnn_cdmy.js",
+    "start": 43.3,
+    "end": 56.2,
+    "dur": 12.9,
+    "ttfb": 3.3,
+    "size": 51693,
+    "xfer": 51993,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/11c2rlwocfltw.js",
+    "start": 43.4,
+    "end": 57.4,
+    "dur": 14,
+    "ttfb": 3.1,
+    "size": 38381,
+    "xfer": 38681,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/3uvc4ytk9srsc.js",
+    "start": 43.5,
+    "end": 59.4,
+    "dur": 15.9,
+    "ttfb": 2,
+    "size": 46989,
+    "xfer": 47289,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/0q8rvij6ba4zx.js",
+    "start": 43.5,
+    "end": 60.4,
+    "dur": 16.9,
+    "ttfb": 2.7,
+    "size": 117058,
+    "xfer": 117358,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/3jhxmmh28nwwq.js",
+    "start": 43.5,
+    "end": 61.6,
+    "dur": 18.1,
+    "ttfb": 3,
+    "size": 246885,
+    "xfer": 247185,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/0d3erumw8r8x8.js",
+    "start": 43.6,
+    "end": 61.4,
+    "dur": 17.8,
+    "ttfb": 2.7,
+    "size": 30977,
+    "xfer": 31277,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/3o4nwkb6dmoc3.js",
+    "start": 90,
+    "end": 92.7,
+    "dur": 2.7,
+    "ttfb": 1.3,
+    "size": 3506,
+    "xfer": 3806,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/0jvz666w7fnzz.js",
+    "start": 90.2,
+    "end": 92.9,
+    "dur": 2.7,
+    "ttfb": 1.5,
+    "size": 62039,
+    "xfer": 62339,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/3208vtmj9gl3n.js",
+    "start": 103.2,
+    "end": 108,
+    "dur": 4.8,
+    "ttfb": 3.3,
+    "size": 215,
+    "xfer": 515,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/2amkd76ih197s.js",
+    "start": 103.3,
+    "end": 107.8,
+    "dur": 4.5,
+    "ttfb": 2.8,
+    "size": 28201,
+    "xfer": 28501,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/35m3uy-0cy8ny.js",
+    "start": 103.4,
+    "end": 107.7,
+    "dur": 4.3,
+    "ttfb": 2.3,
+    "size": 34362,
+    "xfer": 34662,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/3sin-bdl-kv5g.js",
+    "start": 103.4,
+    "end": 112,
+    "dur": 8.6,
+    "ttfb": 3.3,
+    "size": 1446627,
+    "xfer": 1446927,
+    "type": "script"
+   },
+   {
+    "url": "/_next/static/chunks/01z97nugozfs3.js",
+    "start": 103.5,
+    "end": 107.5,
+    "dur": 4,
+    "ttfb": 1.7,
+    "size": 34971,
+    "xfer": 35271,
+    "type": "script"
+   }
+  ]
+ },
+ {
+  "label": "cold",
+  "path": "readers.py",
+  "firstContent": 32.5,
+  "firstColor": 76.3,
+  "lastMut": 117.3,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/content?path=readers.py",
+    "start": 0.6,
+    "end": 5.2,
+    "dur": 4.6,
+    "ttfb": 3.4,
+    "size": 16580,
+    "xfer": 16880,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 9.9,
+    "end": 13.3,
+    "dur": 3.4,
+    "ttfb": 2.8,
+    "size": 249,
+    "xfer": 549,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=readers.py",
+    "start": 12.6,
+    "end": 14.9,
+    "dur": 2.3,
+    "ttfb": 1.8,
+    "size": 126,
+    "xfer": 426,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 35.1,
+    "end": 38.8,
+    "dur": 3.7,
+    "ttfb": 3.3,
+    "size": 251,
+    "xfer": 551,
+    "type": "fetch"
+   }
+  ],
+  "static": [
+   {
+    "url": "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js#params=%5B%5B%22%2F_next%2Fstatic%2Fchunks%2Fturbopack-27u243h3tbor7.js%22%2C%22%2F_next%2Fstatic%2Fchunks%2Fturbopack-3u94fuse29yxv.js%22%2C%22%2F_next%2Fstatic%2Fchunks%2F1nkb4ai9z05d-.js%22%5D%2C%22%22%2C%22%2F_next%2F%22%2Cnull%2Cnull%5D",
+    "start": 83.1,
+    "end": 39.2,
+    "dur": -43.9,
+    "ttfb": 0,
+    "size": 927,
+    "xfer": 1227,
+    "type": "other"
+   }
+  ]
+ },
+ {
+  "label": "warm",
+  "path": "small.csv",
+  "firstContent": 34.8,
+  "firstColor": null,
+  "lastMut": 33.9,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=small.csv",
+    "start": 10.1,
+    "end": 14.6,
+    "dur": 4.5,
+    "ttfb": 3.9,
+    "size": 5882,
+    "xfer": 6182,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 10.9,
+    "end": 16.5,
+    "dur": 5.6,
+    "ttfb": 5,
+    "size": 251,
+    "xfer": 551,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=small.csv",
+    "start": 13.4,
+    "end": 16.1,
+    "dur": 2.7,
+    "ttfb": 2.2,
+    "size": 120,
+    "xfer": 420,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "orders-25k.csv",
+  "firstContent": 33.5,
+  "firstColor": null,
+  "lastMut": 41.2,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=orders-25k.csv",
+    "start": 8,
+    "end": 14.7,
+    "dur": 6.7,
+    "ttfb": 5.6,
+    "size": 784600,
+    "xfer": 784900,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 8.5,
+    "end": 16,
+    "dur": 7.5,
+    "ttfb": 7.2,
+    "size": 249,
+    "xfer": 549,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=orders-25k.csv",
+    "start": 10.6,
+    "end": 16.7,
+    "dur": 6.1,
+    "ttfb": 5.7,
+    "size": 133,
+    "xfer": 433,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "sales-3500.xlsx",
+  "firstContent": 47.1,
+  "firstColor": null,
+  "lastMut": 46.6,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=sales-3500.xlsx",
+    "start": 9.7,
+    "end": 12.9,
+    "dur": 3.2,
+    "ttfb": 2.5,
+    "size": 17,
+    "xfer": 317,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 14.3,
+    "end": 22.6,
+    "dur": 8.3,
+    "ttfb": 7.4,
+    "size": 257,
+    "xfer": 557,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=sales-3500.xlsx",
+    "start": 16.9,
+    "end": 20.4,
+    "dur": 3.5,
+    "ttfb": 3,
+    "size": 193,
+    "xfer": 493,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "report.docx",
+  "firstContent": 51.3,
+  "firstColor": null,
+  "lastMut": 113.3,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=report.docx",
+    "start": 10.6,
+    "end": 15.1,
+    "dur": 4.5,
+    "ttfb": 3.8,
+    "size": 122261,
+    "xfer": 122561,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 11.2,
+    "end": 17.1,
+    "dur": 5.9,
+    "ttfb": 5.7,
+    "size": 256,
+    "xfer": 556,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=report.docx",
+    "start": 14.2,
+    "end": 16.9,
+    "dur": 2.7,
+    "ttfb": 2.3,
+    "size": 190,
+    "xfer": 490,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "diagram.md",
+  "firstContent": 31.9,
+  "firstColor": 32,
+  "lastMut": 37.6,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=diagram.md",
+    "start": 10.4,
+    "end": 13.7,
+    "dur": 3.3,
+    "ttfb": 2.7,
+    "size": 478,
+    "xfer": 778,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 11.3,
+    "end": 15.4,
+    "dur": 4.1,
+    "ttfb": 3.5,
+    "size": 251,
+    "xfer": 551,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=diagram.md",
+    "start": 13.8,
+    "end": 16.2,
+    "dur": 2.4,
+    "ttfb": 2,
+    "size": 131,
+    "xfer": 431,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/raw?path=review.png",
+    "start": 32.5,
+    "end": 35.2,
+    "dur": 2.7,
+    "ttfb": 1.4,
+    "size": 1045807,
+    "xfer": 300,
+    "type": "img"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "warm",
+  "path": "readers.py",
+  "firstContent": 35.2,
+  "firstColor": 35.2,
+  "lastMut": 34.9,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=readers.py",
+    "start": 6.2,
+    "end": 10,
+    "dur": 3.8,
+    "ttfb": 3.3,
+    "size": 16528,
+    "xfer": 16828,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 6.7,
+    "end": 12,
+    "dur": 5.3,
+    "ttfb": 4.9,
+    "size": 250,
+    "xfer": 550,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=readers.py",
+    "start": 9.1,
+    "end": 11.8,
+    "dur": 2.7,
+    "ttfb": 2.2,
+    "size": 126,
+    "xfer": 426,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "diagram.md",
+  "firstContent": 39.2,
+  "firstColor": 39.2,
+  "lastMut": 40.8,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=diagram.md",
+    "start": 12.4,
+    "end": 16.5,
+    "dur": 4.1,
+    "ttfb": 3.3,
+    "size": 479,
+    "xfer": 779,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 13.1,
+    "end": 18.6,
+    "dur": 5.5,
+    "ttfb": 4.9,
+    "size": 252,
+    "xfer": 552,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=diagram.md",
+    "start": 16.1,
+    "end": 19.5,
+    "dur": 3.4,
+    "ttfb": 2.7,
+    "size": 131,
+    "xfer": 431,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "report.docx",
+  "firstContent": 88.8,
+  "firstColor": null,
+  "lastMut": 105.5,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=report.docx",
+    "start": 12.1,
+    "end": 17.1,
+    "dur": 5,
+    "ttfb": 4.3,
+    "size": 122261,
+    "xfer": 122561,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 12.7,
+    "end": 19.9,
+    "dur": 7.2,
+    "ttfb": 6.5,
+    "size": 250,
+    "xfer": 550,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=report.docx",
+    "start": 16.1,
+    "end": 19.3,
+    "dur": 3.2,
+    "ttfb": 2.7,
+    "size": 190,
+    "xfer": 490,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "sales-3500.xlsx",
+  "firstContent": 35.2,
+  "firstColor": null,
+  "lastMut": 34.8,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=sales-3500.xlsx",
+    "start": 11.9,
+    "end": 15.2,
+    "dur": 3.3,
+    "ttfb": 2.7,
+    "size": 17,
+    "xfer": 317,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 12.8,
+    "end": 17.3,
+    "dur": 4.5,
+    "ttfb": 4.1,
+    "size": 251,
+    "xfer": 551,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=sales-3500.xlsx",
+    "start": 14.7,
+    "end": 16.7,
+    "dur": 2,
+    "ttfb": 1.5,
+    "size": 193,
+    "xfer": 493,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "orders-25k.csv",
+  "firstContent": 38.2,
+  "firstColor": null,
+  "lastMut": 50.6,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=orders-25k.csv",
+    "start": 10.9,
+    "end": 19.6,
+    "dur": 8.7,
+    "ttfb": 7.5,
+    "size": 784601,
+    "xfer": 784901,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 11.5,
+    "end": 21.1,
+    "dur": 9.6,
+    "ttfb": 9.1,
+    "size": 254,
+    "xfer": 554,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=orders-25k.csv",
+    "start": 15.4,
+    "end": 21.8,
+    "dur": 6.4,
+    "ttfb": 5.9,
+    "size": 133,
+    "xfer": 433,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ },
+ {
+  "label": "back",
+  "path": "small.csv",
+  "firstContent": 48.1,
+  "firstColor": null,
+  "lastMut": 47.4,
+  "timedOut": false,
+  "api": [
+   {
+    "url": "/api/seen/snapshot?root=%3Cfixtures%3E%2Froot2&path=small.csv",
+    "start": 12.6,
+    "end": 15.4,
+    "dur": 2.8,
+    "ttfb": 2.1,
+    "size": 5882,
+    "xfer": 6182,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/seen/commit",
+    "start": 17.2,
+    "end": 28.9,
+    "dur": 11.7,
+    "ttfb": 10.8,
+    "size": 257,
+    "xfer": 557,
+    "type": "fetch"
+   },
+   {
+    "url": "/api/file?path=small.csv",
+    "start": 19.7,
+    "end": 23.6,
+    "dur": 3.9,
+    "ttfb": 3.4,
+    "size": 120,
+    "xfer": 420,
+    "type": "fetch"
+   }
+  ],
+  "static": []
+ }
+]
