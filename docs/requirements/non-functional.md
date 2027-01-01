@@ -178,7 +178,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-SRV-12 | CSV rows counted up to, estimated past | 64 MB | readers/delimited.py (CSV_COUNT_MAX) | api/test_security_and_api.py::test_csv_huge_file_row_count_estimated |
 | NFR-LIMIT-SRV-13 | CSV checkpoint interval | every 1000 rows | readers/delimited.py (CSV_CHECKPOINT) | documents/test_table_paging.py (fixture small_pages) |
 | NFR-LIMIT-SRV-16 | Largest page offset | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | layout/table-pager.test.ts::pager: go to row and shrunken files |
-| NFR-LIMIT-SRV-27 | Longest root-relative path | 4096 | paths.py (PATH_MAX) | UNTESTED |
+| NFR-LIMIT-SRV-27 | Longest root-relative path | 4096 | fs/relpath.py (PATH_MAX) | UNTESTED |
 
 ### Editing and uploads
 
@@ -381,7 +381,7 @@ not weaken.
 | NFR-SEC-08 | Editing default: on from the CLI, off in `Settings` unless set (tests and embedders start read-only) | `allow_edit: bool = False` | config.py (Settings.allow_edit, build_parser) | api/test_edit_disabled_and_auth.py::test_disabled_by_default, ::test_cli_edit_default_and_read_only |
 | NFR-SEC-09 | Deny list and template exemptions | `.env`, `.env.*`, `*.pem`, `*.key`; not `.env*.example/.sample/.template` | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT) | api/test_deny.py::test_denied_refused_everywhere, ::test_custom_deny_and_no_default |
 | NFR-SEC-10 | Denied files only with `reveal=1`; `--no-reveal` turns it off | | config.py (Settings.allow_reveal) | hiding/test_tree_listing.py::test_items_no_deny_with_no_reveal; edit/test_env_edit.py::test_env_edit_needs_reveal_and_editing |
-| NFR-SEC-11 | Always-hidden names | `.git`, `.deltadeck-tmp-*`, `.ldv-tmp-*` | paths.py (ALWAYS_HIDDEN) | api/test_security_and_api.py::test_ignore_list; hiding/test_tree_listing.py::test_count_skips_git_dir |
+| NFR-SEC-11 | Always-hidden names | `.git`, `.deltadeck-tmp-*`, `.ldv-tmp-*` | fs/verdict.py (ALWAYS_HIDDEN) | api/test_security_and_api.py::test_ignore_list; hiding/test_tree_listing.py::test_count_skips_git_dir |
 | NFR-SEC-12 | No symlink escapes; swap races refused | O_NOFOLLOW, dir fds | fsops.py (O_DIR, O_NOFOLLOW) | edit/test_edit_safety.py::test_symlinks_refused; edit/test_edit_integrity.py::test_symlink_swap_race_never_writes_outside; fs/test_paths.py::test_outside_symlinks_absent_from_tree_and_search |
 | NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit/constants.py (DISGUISE, UNSAFE_UPLOAD) | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
 | NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py (Settings.data_dir_overlaps_root … Settings.validate); edit/editor.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |

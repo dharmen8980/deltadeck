@@ -11,5 +11,5 @@
 "rapid":[
  {"path":"server/deltadeck/store.py"},{"path":"server/deltadeck/git/status.py"},{"path":"server/deltadeck/seen/db.py"},
  {"path":"docs/git.md"},{"path":"docs/find.md"},{"path":"server/deltadeck/readers/text.py"},{"path":"docs/review.md"},
- {"path":"server/deltadeck/paths.py"},{"path":"docs/layout.md"},{"path":"server/deltadeck/search/maintenance.py","needle":"\"\"\""}
+ {"path":"server/deltadeck/fs/guard.py"},{"path":"docs/layout.md"},{"path":"server/deltadeck/search/maintenance.py","needle":"\"\"\""}
 ]}
