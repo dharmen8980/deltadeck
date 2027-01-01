@@ -279,7 +279,43 @@ next / previous with wrap-around, the counter, the shortcuts, the selection and
 search-term seeds, the desktop menu's echo filter and the viewer registry.
 The worker itself (`worker.ts`) only runs in a browser; the tests use the
 main-thread fallback. CI runs them
-in the desktop-release workflow (`package.json` declares `engines.node >=23.6`).
+in `ci.yml` and the desktop-release workflow (`package.json` declares `engines.node >=23.6`).
+
+## Checks and CI
+
+`.github/workflows/ci.yml` runs on every push and pull request (Ubuntu, jobs in
+parallel): `uv sync --locked`, the ruff ratchet and `pytest`; web `npm ci`,
+`npm test`, `npm run lint`, `tsc --noEmit` and `npm run build`; desktop
+`npm ci`, `npm test` and `npm run typecheck`; site `npm run lint`; and the two
+guards below. These need only Node (no `npm ci`, no uv):
+
+```sh
+node scripts/check-sizes.mjs            # code lines per file; --verbose lists warnings
+node scripts/check-sizes.mjs --update   # shrink scripts/size-baseline.json after splitting a file
+node scripts/check-test-imports.mjs     # modules reached from web/test import relatively, never "@/"
+```
+
+- **Sizes:** code lines (not blank, not comment-only) in `server/deltadeck`,
+  `web/src`, `desktop/src` and `site/src` warn over 250 and fail over 300; tests
+  (`server/tests`, `web/test`, `desktop/test`) warn over 300 and fail over 400.
+  Exempt: `web/src/components/ui/` and files with `size-exempt: <reason>` in
+  their first 3 lines. A file listed in `scripts/size-baseline.json` fails only
+  if it grows. The baseline only shrinks: a smaller or fixed entry fails as
+  "stale" until `--update` rewrites it (it never adds entries).
+- **Ruff:** `uv run python scripts/check-ruff.py` runs ruff (pinned in the dev
+  group; default rules plus PLR2004 magic values outside tests) and compares
+  counts per file and rule with `scripts/ruff-baseline.json`, the same way:
+  new or grown findings fail, smaller counts need `--update`. `uv run ruff check
+  <file>` shows the findings.
+- **ESLint (web):** `max-lines` (250, tests 400) and
+  `@typescript-eslint/no-magic-numbers` (allows -1, 0, 1, 2, array indexes,
+  default values, enums and named constants) are warnings.
+- **Timing-sensitive tests** can fail on a loaded machine and pass on a re-run:
+  `test_git.py::test_status_timeout_is_an_error_not_a_crash`,
+  `test_git.py::test_detection_keeps_retrying_while_git_times_out`,
+  `test_hidden.py::test_watch_follows_gitignore`, and the web `line-marks`
+  "huge diffs" and `outline-css` "preprocess is linear" tests. CI does not skip
+  or retry them; re-run the failed job.
 
 ## Viewer memory and open time
 
