@@ -2,7 +2,7 @@
 // most identifiers (calls, imported names, variables, attribute access) at the default
 // foreground; VS Code colours them from the language server. This recolours just those
 // default-foreground identifiers from what is around them, in one pass per line. Pure, with no
-// imports, so node tests can load it; shiki.ts wraps it in a transformer.
+// imports, so node tests can load it; render.ts wraps it in a transformer.
 
 export type SemanticKind = "keyword" | "function" | "class" | "constant" | "variable";
 

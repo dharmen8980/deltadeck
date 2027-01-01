@@ -144,7 +144,7 @@
 /* ---------- viewer specific ---------- */
 
 /* shiki: code is highlighted for the scheme shown, its colours in --shiki-light or --shiki-dark
-   (lib/shiki.ts); code highlighted for the other scheme shows in the plain text colour until it
+   (lib/highlight/render.ts); code highlighted for the other scheme shows in the plain text colour until it
    is highlighted again. The themes' own backgrounds are not used (code sits on --code-bg); a
    background on every span would also stop at the visible width of a horizontally scrolled block. */
 :root:not(.dark) .shiki,

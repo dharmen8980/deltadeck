@@ -9,7 +9,7 @@
 // slices.
 
 import { MIB } from "../constants/units.ts";
-import { languageFor } from "../languages.ts";
+import { languageFor } from "../highlight/languages.ts";
 import { LruCache } from "../render-cache.ts";
 import { abortError } from "../util/abort.ts";
 import { lowerBoundBy } from "../util/binary-search.ts";

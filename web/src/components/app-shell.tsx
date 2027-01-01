@@ -20,7 +20,7 @@ import { GitContext, useGit, useGitCompare, useGitState, type GitViewMode } from
 import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { usePanelWidth, useReadingWidth } from "@/lib/layout-prefs";
 import { READING_MAX, SIDEBAR_SPEC } from "@/lib/panel-size";
-import { warmHighlighter } from "@/lib/shiki";
+import { warmHighlighter } from "@/lib/highlight";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileHeader } from "@/components/file-header";
 import { FileTree } from "@/components/file-tree";

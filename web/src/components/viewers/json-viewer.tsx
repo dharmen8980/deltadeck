@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRoute } from "@/hooks/use-route";
 import { ApiError, errorMessage } from "@/lib/api";
 import { loadContent, peekContent } from "@/lib/file-cache";
-import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/code-lines";
+import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
 import { cn } from "@/lib/utils";
 import { useFileChange } from "@/components/changes/changes-context";
 import { useLineMarks } from "@/components/changes/use-line-marks";

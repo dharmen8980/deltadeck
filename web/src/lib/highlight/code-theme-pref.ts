@@ -1,6 +1,6 @@
 "use client";
 
-import { CODE_THEME_DEFAULT, CODE_THEME_KEY, parseCodeTheme, serializeCodeTheme, type CodeTheme, type ColorScheme } from "@/lib/code-theme";
+import { CODE_THEME_DEFAULT, CODE_THEME_KEY, parseCodeTheme, serializeCodeTheme, type CodeTheme, type ColorScheme } from "@/lib/highlight/code-theme";
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
 

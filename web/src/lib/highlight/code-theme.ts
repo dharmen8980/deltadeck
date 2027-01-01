@@ -1,7 +1,7 @@
 // The syntax theme option (header theme menu): which shiki themes colour code in light and dark
 // mode. Pure, with relative imports only, so node tests can load it; the saved pref is in code-theme-pref.ts.
 
-import { STORAGE_KEYS } from "./constants/storage-keys.ts";
+import { STORAGE_KEYS } from "../constants/storage-keys.ts";
 
 export const CODE_THEMES = ["default", "dracula", "dark-plus"] as const;
 export type CodeTheme = (typeof CODE_THEMES)[number];

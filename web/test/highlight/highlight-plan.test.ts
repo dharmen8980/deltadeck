@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextChunkLines, planHighlight } from "../src/lib/highlight-plan.ts";
+import { nextChunkLines, planHighlight } from "../../src/lib/highlight/highlight-plan.ts";
 
 test("planHighlight: near the top, the first chunk takes in the screen", () => {
   assert.deepEqual(planHighlight(1000, null), { firstChunk: 100, provisional: null });

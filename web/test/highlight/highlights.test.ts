@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { HIGHLIGHTS } from "../src/lib/highlights.ts";
+import { HIGHLIGHTS } from "../../src/lib/highlight/highlights.ts";
 
 test("highlights: every name in the table has a ::highlight rule in globals.css", () => {
-  const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../src/app/globals.css", import.meta.url), "utf8");
   for (const { name } of Object.values(HIGHLIGHTS)) {
     assert.ok(css.includes(`::highlight(${name})`), name);
   }

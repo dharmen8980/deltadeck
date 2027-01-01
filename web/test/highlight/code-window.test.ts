@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lineColumns, linesWithin, lowerBound, maxColumns, planWindow, sliceLines } from "../src/lib/code-window.ts";
+import { lineColumns, linesWithin, lowerBound, maxColumns, planWindow, sliceLines } from "../../src/lib/highlight/code-window.ts";
 
 test("lowerBound finds the first index where the predicate turns false", () => {
   assert.equal(lowerBound(10, (i) => i < 4), 4);

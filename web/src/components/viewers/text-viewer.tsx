@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { lineAtViewportTop } from "@/lib/find/skip";
-import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/code-lines";
+import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
 import { CHANGE_UI, clearWordHighlights, setWordHighlights, textRanges } from "@/lib/diff/code-marks-dom";
 import { anchorsBetween, removedLabel, type LineMarks, type RemovedRun } from "@/lib/diff/line-marks";
 import { ViewerError, ViewerLoading, type ViewerProps } from "./common";

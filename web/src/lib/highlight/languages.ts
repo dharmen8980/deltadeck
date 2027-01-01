@@ -4,9 +4,9 @@
 // mind when adding a row: only "code" files reach the highlighted view.
 // No `@/` imports (relative `.ts` ones are fine): unit tested with node --test.
 
-import type { OutlineTarget } from "./outline/run.ts";
+import type { OutlineTarget } from "../outline/run.ts";
 
-/** The Shiki grammars in the bundle (lib/shiki.ts loads exactly these). */
+/** The Shiki grammars in the bundle (highlight/loader.ts loads exactly these). */
 export type ShikiLang =
   | "python"
   | "shellscript"

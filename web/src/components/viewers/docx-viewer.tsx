@@ -14,7 +14,7 @@ import { useHighlight } from "@/hooks/use-highlight";
 import { useRoute } from "@/hooks/use-route";
 import { errorMessage, rawUrl, type DocxResponse } from "@/lib/api";
 import { loadDocx, peekDocx } from "@/lib/file-cache";
-import { parseLineHash } from "@/lib/code-lines";
+import { parseLineHash } from "@/lib/highlight/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
 import { docxTree } from "@/lib/docx-hast";

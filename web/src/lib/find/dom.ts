@@ -3,7 +3,7 @@
 // (hooks/use-highlight.ts): no element is added or changed, so React-owned and Shiki-owned
 // nodes stay untouched and both kinds of highlight can be shown at once.
 
-import { clearHighlight, hasHighlight, highlightsSupported, setHighlight } from "../highlights.ts";
+import { clearHighlight, hasHighlight, highlightsSupported, setHighlight } from "../highlight/highlights.ts";
 import { FIND_SKIP, topInset } from "./skip.ts";
 import { lowerBoundBy } from "../util/binary-search.ts";
 

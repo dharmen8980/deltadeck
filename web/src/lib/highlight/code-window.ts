@@ -2,8 +2,8 @@
 // anchors, change marks and the review basket find any line, but only the lines near the screen
 // hold their text and highlighted tokens. No `@/` imports: unit tested with node --test.
 
-import { lowerBoundBy } from "./util/binary-search.ts";
-import { TAB_COLUMN_WIDTH } from "./util/indent.ts";
+import { lowerBoundBy } from "../util/binary-search.ts";
+import { TAB_COLUMN_WIDTH } from "../util/indent.ts";
 
 /** Lines 0-based, `start` to `end` inclusive; null when none. */
 export interface LineSpan {

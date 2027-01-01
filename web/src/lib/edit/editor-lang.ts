@@ -3,7 +3,7 @@
 
 import type { FileKind, HiddenReason } from "../api/types/files.ts";
 import { EDIT_MAX_BYTES } from "./constants.ts";
-import { isDockerfile, languageFor, type EditorLang } from "../languages.ts";
+import { isDockerfile, languageFor, type EditorLang } from "../highlight/languages.ts";
 
 const EDITABLE_KINDS: FileKind[] = ["markdown", "mermaid", "code", "json", "csv", "text"];
 

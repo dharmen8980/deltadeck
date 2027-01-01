@@ -8,7 +8,7 @@ import {
   parseCodeTheme,
   serializeCodeTheme,
   shikiThemes,
-} from "../src/lib/code-theme.ts";
+} from "../../src/lib/highlight/code-theme.ts";
 
 test("each option maps to its light and dark shiki themes", () => {
   assert.deepEqual(shikiThemes("default"), { light: "github-light", dark: "github-dark" });

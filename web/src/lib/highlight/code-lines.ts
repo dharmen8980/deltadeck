@@ -1,7 +1,7 @@
 // Plain parts of the line-numbered code views (code, text, JSON and markdown code blocks).
 // No `@/` imports: unit tested with node --test.
 
-import { KIB } from "./constants/units.ts";
+import { KIB } from "../constants/units.ts";
 
 /** Above this size we do not syntax highlight; the plain/large-file viewer is used instead. */
 export const HIGHLIGHT_MAX_BYTES = 300 * KIB;

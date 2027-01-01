@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import { clearHighlight, setHighlight } from "@/lib/highlights";
+import { clearHighlight, setHighlight } from "@/lib/highlight/highlights";
 import { stickyScroll } from "@/lib/sticky-scroll";
 
 function queryTerms(q: string): string[] {

@@ -69,8 +69,8 @@ import { copyText } from "@/lib/clipboard";
 import { setReadingWidth, useReadingWidth } from "@/lib/layout-prefs";
 import { READING_LABELS, READING_WIDTHS, parseReadingWidth } from "@/lib/panel-size";
 import { cn } from "@/lib/utils";
-import { CODE_THEMES, CODE_THEME_LABELS, parseCodeTheme } from "@/lib/code-theme";
-import { codeThemePref, useCodeTheme } from "@/lib/code-theme-pref";
+import { CODE_THEMES, CODE_THEME_LABELS, parseCodeTheme } from "@/lib/highlight/code-theme";
+import { codeThemePref, useCodeTheme } from "@/lib/highlight/code-theme-pref";
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();

@@ -1,10 +1,10 @@
 // "Changed since you last looked" marks on the highlighted code view (CodeLines): its line
-// elements are built outside React (lib/code-window.ts), so the marks are applied to that DOM
+// elements are built outside React (lib/highlight/code-window.ts), so the marks are applied to that DOM
 // after it is in place and removed again before the next text or set of marks. Nothing
 // here changes the layout: line marks are attributes (CSS draws bars and tints), removal
 // markers are zero-height until opened, and the changed words are CSS custom highlights.
 
-import { clearHighlight, highlightsSupported, setHighlight } from "../highlights.ts";
+import { clearHighlight, highlightsSupported, setHighlight } from "../highlight/highlights.ts";
 import { removedLabel, type LineMarks, type RemovedRun } from "./line-marks.ts";
 
 /** Elements added for the marks: never part of the code (skipped when copying and measuring). */

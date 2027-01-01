@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { isDockerfile, isHtmlJinja, languageFor } from "../src/lib/languages.ts";
+import { isDockerfile, isHtmlJinja, languageFor } from "../../src/lib/highlight/languages.ts";
 
 test("languageFor: one row per extension, any case", () => {
   assert.deepEqual(languageFor("TS"), { shiki: "typescript", editor: "typescript", outline: { lang: "javascript", variant: "ts" } });

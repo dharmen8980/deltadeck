@@ -9,7 +9,7 @@ import {
   SEMANTIC_LANGS,
   type SemanticSlot,
   type SemanticToken,
-} from "../src/lib/semantic-tokens.ts";
+} from "../../src/lib/highlight/semantic-tokens.ts";
 
 const SLOTS: SemanticSlot[] = [
   { key: "color", palette: LIGHT_PLUS_SEMANTIC },

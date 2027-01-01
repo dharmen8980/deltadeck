@@ -4,15 +4,15 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import { useRoute } from "@/hooks/use-route";
 import { ApiError, errorMessage } from "@/lib/api";
 import { loadContent, peekContent } from "@/lib/file-cache";
-import { useCodeTheme, useColorScheme } from "@/lib/code-theme-pref";
-import { highlightLines, langForFile, type ShikiLang } from "@/lib/shiki";
+import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
+import { highlightLines, langForFile, type ShikiLang } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
 import { CodeWithOutline } from "@/components/code-outline";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
-import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/code-lines";
+import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
 import { applyCodeMarks, CHANGE_UI, copyWithoutMarks, toggleRemoved, type AppliedCodeMarks } from "@/lib/diff/code-marks-dom";
-import { linesWithin, lowerBound, maxColumns, planWindow, sliceLines } from "@/lib/code-window";
+import { linesWithin, lowerBound, maxColumns, planWindow, sliceLines } from "@/lib/highlight/code-window";
 import { lineAtViewportTop } from "@/lib/find/skip";
 import type { LineMarks } from "@/lib/diff/line-marks";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
@@ -207,7 +207,7 @@ export function CodeLines({
 
   // Highlighting, for the colour scheme shown: from the cache when this text was highlighted
   // before (before paint: no plain flash on Back), else after the plain lines have painted, the
-  // lines on screen first (lib/shiki.ts). Another theme or scheme: no line keeps the last one's
+  // lines on screen first (lib/highlight/render.ts). Another theme or scheme: no line keeps the last one's
   // colours while waiting for its chunk.
   const themeShown = useRef(`${codeTheme}:${scheme}`);
   useLayoutEffect(() => {

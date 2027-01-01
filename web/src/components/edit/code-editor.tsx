@@ -64,8 +64,8 @@ import {
 } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import type { TreeResponse } from "@/lib/api";
-import type { CodeTheme } from "@/lib/code-theme";
-import { codeThemePref, useCodeTheme } from "@/lib/code-theme-pref";
+import type { CodeTheme } from "@/lib/highlight/code-theme";
+import { codeThemePref, useCodeTheme } from "@/lib/highlight/code-theme-pref";
 import type { EditorLang } from "@/lib/edit/editor-lang";
 import { findKeyAction, isMacPlatform, menuEchoFilter } from "@/lib/find/keys";
 import { FIND_EVENT, type FindAction } from "@/lib/find/registry";

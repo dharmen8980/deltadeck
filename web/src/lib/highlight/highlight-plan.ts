@@ -1,15 +1,9 @@
-// The order in which a text is highlighted (lib/shiki.ts highlightLines): the lines on screen
+// The order in which a text is highlighted (render.ts highlightLines): the lines on screen
 // first, then the rest in slices of about SLICE_MS of work, yielding to the page in between.
 // No `@/` imports: unit tested with node --test.
 
 import type { LineSpan } from "./code-window.ts";
-
-/** About a screenful: the lines highlighted before the page gets a turn. */
-export const FIRST_LINES = 100;
-/** Lines tokenized above a provisional window, so a construct opened just above it is seen. */
-export const CONTEXT_LINES = 50;
-/** Work per slice after the first, in ms. */
-export const SLICE_MS = 8;
+import { CHUNK_MAX_LINES, CHUNK_MIN_LINES, CONTEXT_LINES, FIRST_LINES, SLICE_MS } from "./constants.ts";
 
 export interface HighlightPlan {
   /** Lines of the first in-order chunk (from line 0). */
@@ -42,7 +36,7 @@ export function planHighlight(
  * by at most half or double per slice (one slow line, or a grammar's first regex compiles, does
  * not swing it), within [min, max].
  */
-export function nextChunkLines(prevLines: number, prevMs: number, budgetMs = SLICE_MS, min = 10, max = 2000): number {
+export function nextChunkLines(prevLines: number, prevMs: number, budgetMs = SLICE_MS, min = CHUNK_MIN_LINES, max = CHUNK_MAX_LINES): number {
   const target = prevMs > 0 ? (prevLines * budgetMs) / prevMs : prevLines * 2;
   const n = Math.min(prevLines * 2, Math.max(prevLines / 2, target));
   return Math.max(min, Math.min(max, Math.floor(n)));
