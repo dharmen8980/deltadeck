@@ -1,7 +1,8 @@
 // Code outline: limits and timings (index, worker-client, main-thread, common, cache).
-// Imports only byte units: unit-tested modules and the outline worker import it by relative path.
+// Imports only byte units (and a type): unit-tested modules and the outline worker import it by relative path.
 
 import { MIB } from "../constants/units.ts";
+import type { SymbolKind } from "./common.ts";
 
 /** Files larger than this get no outline. */
 export const OUTLINE_MAX_BYTES = 2 * MIB;
@@ -19,3 +20,41 @@ export const BUDGET_TICK_MASK = 1023;
 export const SYMBOL_NAME_MAX = 120;
 /** Outlines kept in memory (a few recent files). */
 export const OUTLINE_CACHE_MAX = 24;
+
+/** The outline's short badge per symbol kind. */
+export const SYMBOL_KIND_BADGE: Record<SymbolKind, string> = {
+  package: "pkg",
+  namespace: "ns",
+  module: "mod",
+  class: "cls",
+  interface: "ifc",
+  struct: "st",
+  record: "rec",
+  enum: "enum",
+  annotation: "@",
+  type: "type",
+  function: "fn",
+  method: "m",
+  constructor: "new",
+  getter: "get",
+  setter: "set",
+  property: "prop",
+  field: "fld",
+  variable: "var",
+  test: "test",
+  suite: "desc",
+  selector: "{}",
+  media: "@m",
+  supports: "@s",
+  container: "@c",
+  keyframes: "@k",
+  "font-face": "@f",
+  layer: "@l",
+  "at-rule": "@",
+  heading: "h",
+  landmark: "<>",
+  element: "#",
+  script: "js",
+  style: "css",
+  section: "§",
+};

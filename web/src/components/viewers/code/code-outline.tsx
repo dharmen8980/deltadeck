@@ -21,45 +21,18 @@ import {
   outlineTargetFor,
   OUTLINE_MAX_BYTES,
   type FlatSymbol,
-  type SymbolKind,
 } from "@/lib/outline";
+import { SYMBOL_KIND_BADGE } from "@/lib/outline/constants";
 
-const KIND_BADGE: Record<SymbolKind, string> = {
-  package: "pkg",
-  namespace: "ns",
-  module: "mod",
-  class: "cls",
-  interface: "ifc",
-  struct: "st",
-  record: "rec",
-  enum: "enum",
-  annotation: "@",
-  type: "type",
-  function: "fn",
-  method: "m",
-  constructor: "new",
-  getter: "get",
-  setter: "set",
-  property: "prop",
-  field: "fld",
-  variable: "var",
-  test: "test",
-  suite: "desc",
-  selector: "{}",
-  media: "@m",
-  supports: "@s",
-  container: "@c",
-  keyframes: "@k",
-  "font-face": "@f",
-  layer: "@l",
-  "at-rule": "@",
-  heading: "h",
-  landmark: "<>",
-  element: "#",
-  script: "js",
-  style: "css",
-  section: "§",
-};
+/** Where the symbol under the viewport top is probed: this far inside the code, and never above
+ * the sticky app header (3.5rem) and a viewer toolbar; the code block's padding when no line is found. */
+const PROBE_INSET_PX = 4;
+const PROBE_MIN_TOP_PX = 88;
+const BLOCK_PADDING_PX = 16;
+/** How long a jumped-to symbol keeps its flash class (the CSS animation is 1.2s). */
+const OUTLINE_FLASH_MS = 1300;
+/** A file too large for the code view: its outline waits this long, so the text viewer loads first. */
+const LARGE_FILE_OUTLINE_DELAY_MS = 300;
 
 /**
  * The symbol around the line at the top of the viewport inside `root`
@@ -78,10 +51,10 @@ function useScrollSymbol(root: React.RefObject<HTMLElement | null>, flat: FlatSy
       const rect = el.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > window.innerHeight) return;
       // Below the sticky app header (3.5rem) and any toolbar of the viewer.
-      const y = Math.min(Math.max(rect.top + 4, 88), window.innerHeight - 1);
+      const y = Math.min(Math.max(rect.top + PROBE_INSET_PX, PROBE_MIN_TOP_PX), window.innerHeight - 1);
       // inside the line elements (the code block has padding), at their gutter
       const first = el.querySelector<HTMLElement>('[id^="L"]');
-      const x = (first ? first.getBoundingClientRect().left : rect.left + 16) + 4;
+      const x = (first ? first.getBoundingClientRect().left : rect.left + BLOCK_PADDING_PX) + PROBE_INSET_PX;
       for (const hit of document.elementsFromPoint(x, y)) {
         const lineEl = (hit as HTMLElement).closest?.<HTMLElement>('[id^="L"]');
         if (!lineEl || !el.contains(lineEl)) continue;
@@ -116,7 +89,7 @@ function flash(el: HTMLElement) {
   el.classList.remove("outline-flash");
   void el.offsetWidth; // restart the animation
   el.classList.add("outline-flash");
-  window.setTimeout(() => el.classList.remove("outline-flash"), 1300);
+  window.setTimeout(() => el.classList.remove("outline-flash"), OUTLINE_FLASH_MS);
 }
 
 /**
@@ -152,7 +125,7 @@ export function CodeWithOutline({
     (async () => {
       let src = text;
       if (src === null) {
-        await new Promise((r) => setTimeout(r, 300)); // let the text viewer load first
+        await new Promise((r) => setTimeout(r, LARGE_FILE_OUTLINE_DELAY_MS)); // let the text viewer load first
         if (ctrl.signal.aborted) return;
         src = (await loadContent({ path: file.path, mtime: file.mtime, size: file.size }, ctrl.signal)).text;
       }
@@ -179,7 +152,7 @@ export function CodeWithOutline({
         id: s.id,
         text: s.name,
         level: s.depth + 1,
-        badge: KIND_BADGE[s.kind],
+        badge: SYMBOL_KIND_BADGE[s.kind],
         badgeTitle: s.kind,
         title: `${s.name} (${s.kind}, line ${s.line})`,
       })),
