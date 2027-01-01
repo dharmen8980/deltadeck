@@ -9,6 +9,8 @@ import { copyText } from "@/lib/clipboard";
 import { buildPrompt, type HunkTarget } from "@/lib/review-basket";
 import { cn } from "@/lib/utils";
 import { addWithToast, useBasket, type FileReview } from "./basket-context";
+// TOP: the sticky header and banner cover the top of the view
+import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
 
 /**
  * Marked changes on screen, in all views alike: highlighted markdown / .docx blocks and their
@@ -19,8 +21,6 @@ const TARGET =
   ".markdown-body > [data-change-lines], .markdown-body > [data-removed-before], .code-removed[data-removed-before], .code-lines .line[data-change], .code-lines .line[data-change-hunk], .text-line[data-change], .text-line[data-change-hunk]";
 /** The first element of each change (keyboard: the current change is the first one below the header). */
 const FIRSTS = ".markdown-body > [data-change-lines], .markdown-body > [data-removed-before], [data-change-hunk]";
-/** The sticky header and banner cover the top of the view. */
-const TOP = 96;
 
 /** What a marked element says about its change (lib/review-basket.ts hunkFinder). */
 function targetOf(el: HTMLElement): HunkTarget | null {

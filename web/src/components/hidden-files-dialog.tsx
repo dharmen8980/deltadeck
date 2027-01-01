@@ -69,8 +69,8 @@ import {
 } from "@/lib/hiding-api";
 import { dirname } from "@/lib/paths";
 import { cn } from "@/lib/utils";
+import { DOCS_URLS } from "@/lib/constants/links";
 
-const DOCS_URL = "https://github.com/dharmen8980/deltadeck/blob/main/docs/configuration.md#hidden-files";
 /** rows rendered per group before "Show N more" */
 const PAGE = 200;
 const RELOAD_DEBOUNCE_MS = 300;
@@ -110,7 +110,7 @@ export function HiddenFilesDialog({
           </DialogDescription>
           <p className="text-xs text-muted-foreground">
             Saved for this folder in DeltaDeck&apos;s data dir, never in the folder.{" "}
-            <a href={DOCS_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            <a href={DOCS_URLS.hiddenFiles} target="_blank" rel="noreferrer" className="underline underline-offset-2">
               How hiding works
             </a>
           </p>

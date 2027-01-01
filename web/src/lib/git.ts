@@ -1,6 +1,14 @@
 // Pure parts of the git views: the Uncommitted feed rows, their one-line details, and blame
 // grouping. No `@/` imports (relative `.ts` ones are fine): unit tested with node --test.
 
+import {
+  MS_PER_SECOND,
+  SECONDS_PER_DAY,
+  SECONDS_PER_HOUR,
+  SECONDS_PER_MINUTE,
+  SECONDS_PER_MONTH,
+  SECONDS_PER_YEAR,
+} from "./constants/time.ts";
 import { plural } from "./format.ts";
 
 export type GitCode = "M" | "A" | "D" | "R" | "??" | "U";
@@ -122,12 +130,12 @@ export function mergeBlame<L extends { line: number }>(have: readonly L[], chunk
 
 /** "3 days ago" style age of a unix time (seconds), against `now` (ms). */
 export function ageOf(seconds: number, now = Date.now()): string {
-  const d = Math.max(0, now / 1000 - seconds);
+  const d = Math.max(0, now / MS_PER_SECOND - seconds);
   const unit = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"} ago`;
-  if (d < 60) return "just now";
-  if (d < 3600) return unit(Math.floor(d / 60), "minute");
-  if (d < 86400) return unit(Math.floor(d / 3600), "hour");
-  if (d < 86400 * 30) return unit(Math.floor(d / 86400), "day");
-  if (d < 86400 * 365) return unit(Math.floor(d / (86400 * 30)), "month");
-  return unit(Math.floor(d / (86400 * 365)), "year");
+  if (d < SECONDS_PER_MINUTE) return "just now";
+  if (d < SECONDS_PER_HOUR) return unit(Math.floor(d / SECONDS_PER_MINUTE), "minute");
+  if (d < SECONDS_PER_DAY) return unit(Math.floor(d / SECONDS_PER_HOUR), "hour");
+  if (d < SECONDS_PER_MONTH) return unit(Math.floor(d / SECONDS_PER_DAY), "day");
+  if (d < SECONDS_PER_YEAR) return unit(Math.floor(d / SECONDS_PER_MONTH), "month");
+  return unit(Math.floor(d / SECONDS_PER_YEAR), "year");
 }

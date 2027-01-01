@@ -3,7 +3,9 @@
 // Navigation API answers directly where the browser has it. Pure (tested in test/history-index.test.ts);
 // hooks/use-route.ts keeps the position.
 
-export const IDX_KEY = "ddIdx";
+import { HISTORY_STATE_KEYS } from "./constants/storage-keys.ts";
+
+export const IDX_KEY = HISTORY_STATE_KEYS.index;
 
 export interface HistoryPos {
   /** position of the current entry (the first entry the app saw is 0) */
