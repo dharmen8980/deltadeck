@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Budget } from "../../src/lib/outline/common.ts";
 import { outlineCss, preprocess } from "../../src/lib/outline/css.ts";
 import { find, fixture, rows } from "../helpers/outline.ts";
 
@@ -99,13 +100,24 @@ function fastestMs(text: string, variant: "scss" | "less", runs = 3): number {
   return best;
 }
 
+/** Counts the scanner's steps (one `tick` per loop turn). */
+class StepCounter extends Budget {
+  steps = 0;
+  override tick(): void {
+    this.steps++;
+  }
+}
+
 test("preprocess is linear: 8x the SCSS / LESS takes about 8x the time, not 64x", () => {
-  // was quadratic (0.5-2 s for 1 MB). Timing a small and an 8x larger input on the same machine
-  // compares the growth rather than a wall-clock budget, so a loaded machine does not fail it:
-  // linear work grows about 8x, quadratic about 64x; the bound sits well between the two.
+  // was quadratic (0.5-2 s for 1 MB). Two checks, neither a wall-clock budget:
+  // - the scanner takes exactly 8x the steps for 8x the input (deterministic);
+  // - the time grows about 8x (linear), not about 64x (quadratic): the bound sits well between the
+  //   two. A load spike can only inflate one measurement, so the growth is re-measured a few times
+  //   and the best attempt counts; quadratic work is never under the bound.
   const SMALL = 250_000;
   const FACTOR = 8;
   const MAX_GROWTH = 24;
+  const ATTEMPTS = 5;
   for (const [name, variant] of [
     ["sample.scss", "scss"],
     ["sample.less", "less"],
@@ -113,8 +125,16 @@ test("preprocess is linear: 8x the SCSS / LESS takes about 8x the time, not 64x"
     const one = fixture(name);
     const small = one.repeat(Math.ceil(SMALL / one.length));
     const big = small.repeat(FACTOR);
+    const smallSteps = new StepCounter();
+    const bigSteps = new StepCounter();
+    preprocess(small, variant, smallSteps);
+    preprocess(big, variant, bigSteps);
+    assert.equal(bigSteps.steps, smallSteps.steps * FACTOR, `${name}: steps do not grow ${FACTOR}x`);
     fastestMs(small, variant, 1); // warm up the JIT before timing
-    const growth = fastestMs(big, variant) / Math.max(fastestMs(small, variant), 0.5);
+    let growth = Infinity;
+    for (let a = 0; a < ATTEMPTS && growth >= MAX_GROWTH; a++) {
+      growth = Math.min(growth, fastestMs(big, variant) / Math.max(fastestMs(small, variant), 0.5));
+    }
     assert.ok(growth < MAX_GROWTH, `${name}: ${FACTOR}x the input took ${growth.toFixed(1)}x the time`);
   }
 });
