@@ -400,7 +400,7 @@ not weaken.
 | NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py:347-387; hiding.py:195-305; desktop/src/settings.ts:15-34 | test_hiding.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
 | NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; store.py:777-904 | test_reconcile.py::test_directory_pass_catches_create_delete_rename_and_moves, ::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search.py:63, 337, 620-665 | test_search_index.py::test_failed_write_is_retried_on_a_later_change, ::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
-| NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx:444; desktop/src/main.ts:76-79 | UNTESTED |
+| NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx:444; desktop/src/unload-prompt.ts | desktop/test/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
 | NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop.py:276-301; desktop/src/server-process.ts:159-175 | test_desktop.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
 | NFR-REL-11 | Git timeouts are errors, not crashes | | git.py:235-295 | test_git.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx.py:40 | test_docx.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
@@ -440,7 +440,7 @@ not weaken.
 | NFR-COMPAT-11 | Packaging layout | asar; PyInstaller onedir server and web/out in extraResources; npmRebuild off; no auto-update | desktop/electron-builder.yml:1-24 | CI desktop-release |
 | NFR-COMPAT-12 | Data dir location | `.data` in a checkout, per-user when installed; desktop `<userData>/data` | config.py:39-68; desktop/src/server-process.ts:21 | test_packaging.py::test_data_dir_in_checkout_is_dot_data, ::test_data_dir_when_installed_is_per_user |
 | NFR-COMPAT-13 | Env prefix | `DELTADECK_`, legacy `DOCS_VIEWER_` still read | config.py:332-339 | test_deny.py::test_former_env_prefix_still_read |
-| NFR-COMPAT-14 | Legacy desktop profile | `Local Docs Viewer` profile migrated | desktop/src/main.ts:21-34 | UNTESTED |
+| NFR-COMPAT-14 | Legacy desktop profile | `Local Docs Viewer` profile migrated | desktop/src/user-data.ts | desktop/test/user-data.test.js::FR-DESK-LIFE-04 |
 | NFR-COMPAT-15 | Version in three places agrees | pyproject.toml, `__init__.py`, desktop/package.json (0.2.9) | see FR-DIST-CI-05 | CI pypi-release tag check |
 
 ## Baseline notes

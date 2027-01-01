@@ -38,6 +38,8 @@ function* walk(dir) {
 
 const sign = (args) => execFileSync("codesign", ["--force", "--sign", "-", "--timestamp=none", ...args], { stdio: "inherit" });
 
+exports.FUSES = FUSES; // read by test/fuses.test.js
+
 exports.default = async function afterPack(ctx) {
   const mac = ctx.electronPlatformName === "darwin";
   const name = ctx.packager.appInfo.productFilename;

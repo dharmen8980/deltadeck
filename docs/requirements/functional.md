@@ -415,48 +415,48 @@ measurable side (speed, memory, limits, security rules) is in
 
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
-| FR-DESK-WIN-01 | Main window | One window 1280×860 (min 480×360), hidden until ready-to-show, title DeltaDeck, white background. | main.ts:48-60, 72, 85-87; window-state.ts:11 | E2E-dev (window reaches viewer URL); geometry UNTESTED |
-| FR-DESK-WIN-02 | Window state save | Normal bounds + maximized saved to `window-state.json` 500 ms after move/resize and on close; not while minimized/fullscreen. | window-state.ts:26-41; main.ts:62 | UNTESTED |
-| FR-DESK-WIN-03 | Window state restore | Non-finite or <400×300 → default; off-screen keeps size only; maximized restored. | window-state.ts:13-24; main.ts:49, 61 | UNTESTED |
-| FR-DESK-WIN-04 | Dev icons | Unpackaged only: Linux window icon and macOS dock icon from build/icon.png. | main.ts:46, 58, 227-228 | UNTESTED |
-| FR-DESK-WIN-05 | Show/focus | Recreates the window if closed, restores, shows, focuses (activate, second-instance, Open Folder, picker). | main.ts:90-96, 187, 206, 210 | UNTESTED |
-| FR-DESK-WIN-06 | Unsaved prompt | Page beforeunload → native "Leave this page?" Leave/Stay (Stay default); skipped on a confirmed restart. | main.ts:76-84, 128-131 | UNTESTED |
-| FR-DESK-WIN-07 | Quit on last window | Linux/Windows quit when all windows close; macOS keeps running. | main.ts:207-210 | UNTESTED |
-| FR-DESK-LIFE-01 | Single instance | A second launch quits and focuses the first. | main.ts:203-206 | UNTESTED |
-| FR-DESK-LIFE-02 | Clean quit | will-quit prevents once, stops the server, closes the bridge, `app.exit(0)`; SIGTERM leaves no Python child. | main.ts:43, 211-220 | E2E-dev (assertServerGone); E2E-pkg (SIGTERM quit ≤15 s) |
-| FR-DESK-LIFE-03 | App name / userData | Name DeltaDeck; userData `<appData>/DeltaDeck` or absolute `DELTADECK_USER_DATA_DIR`. | main.ts:16-19 | E2E-dev, E2E-pkg |
-| FR-DESK-LIFE-04 | Legacy profile migration | Missing `DeltaDeck` + existing `Local Docs Viewer` → renamed; on failure the old folder stays in use. | main.ts:21-34 | UNTESTED |
-| FR-DESK-LIFE-05 | About panel | Name, version, MIT License, homepage. | main.ts:225-226; menu.ts:7 | UNTESTED |
-| FR-DESK-LIFE-06 | Startup sequence | Hardening before ready; then settings, session hardening, About, menu, bridge, server + window. | main.ts:35-36, 222-232 | E2E-dev, E2E-pkg |
+| FR-DESK-WIN-01 | Main window | One window 1280×860 (min 480×360), hidden until ready-to-show, title DeltaDeck, white background. | main.ts:33-45, 57, 62-64; window-state.ts:11 | E2E-dev (window reaches viewer URL); geometry UNTESTED |
+| FR-DESK-WIN-02 | Window state save | Normal bounds + maximized saved to `window-state.json` 500 ms after move/resize and on close; not while minimized/fullscreen. | window-state.ts:26-41; main.ts:47 | UNTESTED |
+| FR-DESK-WIN-03 | Window state restore | Non-finite or <400×300 → default; off-screen keeps size only; maximized restored. | window-state.ts:13-24; main.ts:34, 46 | UNTESTED |
+| FR-DESK-WIN-04 | Dev icons | Unpackaged only: Linux window icon and macOS dock icon from build/icon.png. | main.ts:31, 43, 204-205 | UNTESTED |
+| FR-DESK-WIN-05 | Show/focus | Recreates the window if closed, restores, shows, focuses (activate, second-instance, Open Folder, picker). | main.ts:67-73, 164, 183, 187 | UNTESTED |
+| FR-DESK-WIN-06 | Unsaved prompt | Page beforeunload → native "Leave this page?" Leave/Stay (Stay default); skipped on a confirmed restart. | unload-prompt.ts; main.ts:61, 106-108 | unload-prompt.test.js::FR-DESK-WIN-06 |
+| FR-DESK-WIN-07 | Quit on last window | Linux/Windows quit when all windows close; macOS keeps running. | main.ts:184-187 | UNTESTED |
+| FR-DESK-LIFE-01 | Single instance | A second launch quits and focuses the first. | main.ts:180-183 | UNTESTED |
+| FR-DESK-LIFE-02 | Clean quit | will-quit prevents once, stops the server, closes the bridge, `app.exit(0)`; SIGTERM leaves no Python child. | main.ts:28, 188-197 | E2E-dev (assertServerGone); E2E-pkg (SIGTERM quit ≤15 s) |
+| FR-DESK-LIFE-03 | App name / userData | Name DeltaDeck; userData `<appData>/DeltaDeck` or absolute `DELTADECK_USER_DATA_DIR`. | main.ts:18-19; user-data.ts | user-data.test.js::FR-DESK-LIFE-03; E2E-dev, E2E-pkg |
+| FR-DESK-LIFE-04 | Legacy profile migration | Missing `DeltaDeck` + existing `Local Docs Viewer` → renamed; on failure the old folder stays in use. | user-data.ts | user-data.test.js::FR-DESK-LIFE-04 (moved once; failed move keeps the old folder) |
+| FR-DESK-LIFE-05 | About panel | Name, version, MIT License, homepage. | main.ts:202-203; menu.ts:7 | UNTESTED |
+| FR-DESK-LIFE-06 | Startup sequence | Hardening before ready; then settings, session hardening, About, menu, bridge, server + window. | main.ts:20-21, 199-209 | E2E-dev, E2E-pkg |
 | FR-DESK-MENU-01 | macOS app menu | About, Settings, Hide, Hide Others, Show All, Quit. | menu.ts:29-35 | UNTESTED |
-| FR-DESK-MENU-02 | File menu | Open Folder… (CmdOrCtrl+O) dispatches `deltadeck:pick-folder`; Close (mac) or Settings/Quit (Linux). | menu.ts:36-43; main.ts:186-189; page-events.ts:5, 17-19 | page-events.test.js::open folder dispatches its plain event; E2E-dev (one pick at 1200 and 600 px) |
+| FR-DESK-MENU-02 | File menu | Open Folder… (CmdOrCtrl+O) dispatches `deltadeck:pick-folder`; Close (mac) or Settings/Quit (Linux). | menu.ts:36-43; main.ts:163-166; page-events.ts:5, 17-19 | page-events.test.js::open folder dispatches its plain event; E2E-dev (one pick at 1200 and 600 px) |
 | FR-DESK-MENU-03 | Edit menu roles | Undo, Redo, Cut, Copy, Paste (+ platform extras). | menu.ts:44-51 | UNTESTED |
-| FR-DESK-MENU-04 | Find items | Find… / Find Next / Find Previous dispatch `deltadeck:find` open/next/prev. | menu.ts:52-54; main.ts:191-193; page-events.ts:6-25 | page-events.test.js::find menu items dispatch deltadeck:find with their action |
-| FR-DESK-MENU-05 | Edit File / Done Editing | CmdOrCtrl+I → `edit`; Done → `done` with no accelerator (Esc stays in the page). | menu.ts:56-59; main.ts:195-201 | page-events.test.js::edit / go menu items dispatch deltadeck:command… |
+| FR-DESK-MENU-04 | Find items | Find… / Find Next / Find Previous dispatch `deltadeck:find` open/next/prev. | menu.ts:52-54; main.ts:168-170; page-events.ts:6-25 | page-events.test.js::find menu items dispatch deltadeck:find with their action |
+| FR-DESK-MENU-05 | Edit File / Done Editing | CmdOrCtrl+I → `edit`; Done → `done` with no accelerator (Esc stays in the page). | menu.ts:56-59; main.ts:172-178 | page-events.test.js::edit / go menu items dispatch deltadeck:command… |
 | FR-DESK-MENU-06 | View menu | Reload, Force Reload, DevTools (unpackaged), zoom, fullscreen. | menu.ts:62-70 | UNTESTED |
 | FR-DESK-MENU-07 | Go menu | Back (CmdOrCtrl+[) / Forward (CmdOrCtrl+]). | menu.ts:71-77 | page-events.test.js::edit / go menu items… |
 | FR-DESK-MENU-08 | Window menu | Standard role. | menu.ts:78 | UNTESTED |
-| FR-DESK-MENU-09 | Help menu | Show Logs (reveal server.log or logs folder), Open Data Folder (creates 0700), Project Homepage; About off-mac. | menu.ts:79-88; main.ts:107-110, 179-183 | UNTESTED |
-| FR-DESK-MENU-10 | Menu rebuilt | After every Allow-editing decision so the checkbox matches (incl. Cancel). | main.ts:171, 175-197 | UNTESTED |
-| FR-DESK-SET-01 | Allow editing | Checkbox → confirm dialog (on/off texts, unsaved edits lost) Restart / Cancel; Restart saves and relaunches. | main.ts:159-173; menu.ts:24-27 | UNTESTED |
-| FR-DESK-SET-02 | settings.json | `{allowEdit, port}`; allowEdit true unless explicitly false; port integer 1024-65535 else null. | settings.ts:8-13, 36-44 | UNTESTED |
-| FR-DESK-SET-03 | Atomic JSON files | Settings and window state written via pid tmp (0600) + rename; errors logged; missing/corrupt → defaults. | settings.ts:15-34 | UNTESTED |
-| FR-DESK-SET-04 | allowEdit → `--read-only` | allowEdit false starts the server with `--read-only`. | server-process.ts:101; main.ts:116 | UNTESTED |
-| FR-DESK-SRV-01 | Stable port | Last saved port if exclusively bindable on 127.0.0.1, else OS port saved back, so origin and localStorage stay stable. | server-process.ts:23-40; main.ts:112-120 | UNTESTED |
+| FR-DESK-MENU-09 | Help menu | Show Logs (reveal server.log or logs folder), Open Data Folder (creates 0700), Project Homepage; About off-mac. | menu.ts:79-88; main.ts:84-87, 156-160 | UNTESTED |
+| FR-DESK-MENU-10 | Menu rebuilt | After every Allow-editing decision so the checkbox matches (incl. Cancel). | main.ts:148, 152-174 | UNTESTED |
+| FR-DESK-SET-01 | Allow editing | Checkbox → confirm dialog (on/off texts, unsaved edits lost) Restart / Cancel; Restart saves and relaunches. | main.ts:136-150; menu.ts:24-27 | server-process.test.js::FR-DESK-SRV-03 / -04 / FR-DESK-SET-04 (allowEdit false → `--read-only`); the confirm dialog and relaunch UNTESTED |
+| FR-DESK-SET-02 | settings.json | `{allowEdit, port}`; allowEdit true unless explicitly false; port integer 1024-65535 else null. | settings.ts:8-13, 36-44 | settings.test.js::FR-DESK-SET-02 |
+| FR-DESK-SET-03 | Atomic JSON files | Settings and window state written via pid tmp (0600) + rename; errors logged; missing/corrupt → defaults. | settings.ts:15-34 | settings.test.js::FR-DESK-SET-03 (settings; window-state.json UNTESTED) |
+| FR-DESK-SET-04 | allowEdit → `--read-only` | allowEdit false starts the server with `--read-only`. | server-process.ts:101; main.ts:93 | server-process.test.js::FR-DESK-SRV-03 / -04 / FR-DESK-SET-04 |
+| FR-DESK-SRV-01 | Stable port | Last saved port if exclusively bindable on 127.0.0.1, else OS port saved back, so origin and localStorage stay stable. | server-process.ts:23-40; main.ts:89-97 | server-process.test.js::FR-DESK-SRV-01 (freePort; saving the port back UNTESTED) |
 | FR-DESK-SRV-02 | Server command | Packaged: `resources/server/deltadeck-server/deltadeck-server`. Dev: `uv run --project <repo> deltadeck` with extra PATH dirs. | server-process.ts:18, 42-52 | E2E-pkg; E2E-dev |
-| FR-DESK-SRV-03 | Server argv | `--desktop --port P --ui-dir … --data-dir <userData>/data` (0700), `--read-only` when off. | server-process.ts:21, 54, 98-101 | E2E-dev, E2E-pkg (pgrep data-dir) |
-| FR-DESK-SRV-04 | Server env | Sets `DELTADECK_DESKTOP=1`, bridge URL/token, `PYTHONUNBUFFERED=1`; removes `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS`, and ROOT/PORT/DATA_DIR/ALLOW_EDIT/LOCK_ROOT under both prefixes. | server-process.ts:104-110 | UNTESTED |
-| FR-DESK-SRV-05 | Ready handshake | Resolves on `DELTADECK_READY` with matching port; rejects after 30 s, spawn error or early exit; line buffer ≤64 KB. | server-process.ts:12, 16, 96-157 | E2E-dev, E2E-pkg |
+| FR-DESK-SRV-03 | Server argv | `--desktop --port P --ui-dir … --data-dir <userData>/data` (0700), `--read-only` when off. | server-process.ts:21, 54, 98-101 | server-process.test.js::FR-DESK-SRV-03 / -04 / FR-DESK-SET-04; E2E-dev, E2E-pkg (pgrep data-dir) |
+| FR-DESK-SRV-04 | Server env | Sets `DELTADECK_DESKTOP=1`, bridge URL/token, `PYTHONUNBUFFERED=1`; removes `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS`, and ROOT/PORT/DATA_DIR/ALLOW_EDIT/LOCK_ROOT under both prefixes. | server-process.ts:104-110 | server-process.test.js::FR-DESK-SRV-03 / -04 / FR-DESK-SET-04 |
+| FR-DESK-SRV-05 | Ready handshake | Resolves on `DELTADECK_READY` with matching port; rejects after 30 s, spawn error or early exit; line buffer ≤64 KB. | server-process.ts:12, 16, 96-157 | server-process.test.js::FR-DESK-SRV-05 / -09 (early exit); E2E-dev, E2E-pkg |
 | FR-DESK-SRV-06 | Stop escalation | End stdin, 5 s, SIGTERM, 2 s, SIGKILL, 2 s; stdin kept open for life; EPIPE ignored. | server-process.ts:13-14, 112-115, 159-175 | E2E-dev, E2E-pkg (assertServerGone) |
-| FR-DESK-SRV-07 | Server log | `<userData>/logs/server.log` (append 0600), rotated to `.1` over 5 MB at start; start/exit markers; stderr is the fd; stdout copied. | server-process.ts:15, 19-20, 56-81, 102-103, 126-151 | E2E-pkg (reads server.log) |
-| FR-DESK-SRV-08 | Launch failure dialog | Message + log path, Retry / Show Logs / Quit. | main.ts:122-152 | UNTESTED |
-| FR-DESK-SRV-09 | Unexpected exit | "The viewer server stopped unexpectedly." with code/signal, Restart / Show Logs / Quit. | main.ts:117, 154-157; server-process.ts:150-155 | UNTESTED |
-| FR-DESK-SRV-10 | Relaunch reuses window | Stops old, starts new, reloads the window at the new URL without the unload prompt. | main.ts:123-139 | UNTESTED |
+| FR-DESK-SRV-07 | Server log | `<userData>/logs/server.log` (append 0600), rotated to `.1` over 5 MB at start; start/exit markers; stderr is the fd; stdout copied. | server-process.ts:15, 19-20, 56-81, 102-103, 126-151 | server-process.test.js::FR-DESK-SRV-03 / -04 / FR-DESK-SET-04 (markers, 0600; rotation UNTESTED); E2E-pkg (reads server.log) |
+| FR-DESK-SRV-08 | Launch failure dialog | Message + log path, Retry / Show Logs / Quit. | main.ts:99-129 | UNTESTED |
+| FR-DESK-SRV-09 | Unexpected exit | "The viewer server stopped unexpectedly." with code/signal, Restart / Show Logs / Quit. | main.ts:94, 131-134; server-process.ts:150-155 | server-process.test.js::FR-DESK-SRV-05 / -09 (onExit with the code); the dialog UNTESTED |
+| FR-DESK-SRV-10 | Relaunch reuses window | Stops old, starts new, reloads the window at the new URL without the unload prompt. | main.ts:100-116 | UNTESTED |
 | FR-DESK-PY-09 | UI adapts to desktop | `desktop:true` in config; Cmd/Ctrl+[ ] only in desktop; desktop shortcut labels; coverage hint without CLI flags. | app.py:144; web/src/lib/app-keys.ts:35-42; web/src/lib/search-coverage.ts:18-25 | app-keys.test.ts::shortcut labels per platform; search-coverage.test.ts |
 | FR-DESK-BRG-01 | Bridge server | 127.0.0.1, OS port, 64-hex token checked in constant time. | bridge.ts:16-20, 93-102, 144-150 | bridge.test.js::bridge refuses bad requests |
 | FR-DESK-BRG-02 | Bridge refusals | Wrong Host 403, non-POST 405, bad token 401, any Origin 403, non-JSON 415, other paths 404, bad JSON 400, >1 MB 413 (declared or streamed); no-store, nosniff. | bridge.ts:12, 30-54, 104-121 | bridge.test.js::bridge refuses bad requests |
 | FR-DESK-BRG-03 | Bridge `/pick` | One dialog at a time (409); prompt ≤200 chars, default "Choose a folder"; `{path}`. | bridge.ts:97, 122-131 | bridge.test.js::bridge refuses bad requests |
-| FR-DESK-BRG-04 | Native folder dialog | Focuses the window, sheet on the main window, openDirectory + createDirectory; cancel null. | main.ts:98-105, 230 | E2E-dev (stubbed dialog) |
+| FR-DESK-BRG-04 | Native folder dialog | Focuses the window, sheet on the main window, openDirectory + createDirectory; cancel null. | main.ts:75-82, 207 | E2E-dev (stubbed dialog) |
 | FR-DESK-BRG-05 | `/pdf` validation | http, viewer origin, path `/print`, no credentials; paper a4/letter; orientation portrait/landscape/auto; string templates; margins 0-100 mm; timeouts 100-300000 ms. | bridge.ts:13-14, 56-91, 132 | bridge.test.js::bridge refuses bad requests, ::parsePdfRequest accepts the viewer's print page |
 | FR-DESK-BRG-06 | Bridge timeouts | requestTimeout 0, headersTimeout 10 s, keepAlive 5 s; unexpected error → 500 or socket destroyed. | bridge.ts:135-143 | UNTESTED |
 | FR-DESK-PDF-01 | PDF render window | Hidden offscreen sandboxed 900×1200 window, in-memory partition `deltadeck-pdf`, no plugins/devtools, muted. | pdf.ts:33, 48-56, 67-80 | E2E-dev, E2E-pkg (`%PDF-` >10 KB) |
@@ -466,20 +466,20 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-DESK-PDF-05 | printToPDF options | Paper, landscape, background, CSS page size, mm→in margins, header/footer, outline, tagged. | pdf.ts:123-137 | E2E-dev, E2E-pkg |
 | FR-DESK-PDF-06 | Hung renderer | Every await raced against nav + ready + 30 s; hung renderer crashed → 504; window destroyed, storage cleared (≤5 s); shorter than Python's deadline. | pdf.ts:37-47, 81-87, 144-149 | pdf.test.js::within: settles, times out, never leaks; E2E-dev (hung page 504 <15 s) |
 | FR-DESK-PDF-07 | Generic PDF failure | 500 "PDF export failed: <Name>: <first line ≤300>". | pdf.ts:138-143 | UNTESTED |
-| FR-DESK-PDF-08 | Inline PDF viewing | Main window and same-origin popups enable plugins; chrome-extension:/chrome: allowed in the main session. | main.ts:59; security.ts:66-68, 103-109 | UNTESTED |
-| FR-DESK-SEC-01 | webPreferences | sandbox, contextIsolation, no node integration (frames, workers), webSecurity, no insecure content, no webview, no drag-drop navigation, safeDialogs, no preload. | security.ts:36-49; main.ts:59; pdf.ts:74 | E2E-dev (webPreferences, `require` undefined) |
-| FR-DESK-SEC-02 | Sandbox, no remote debugging | `app.enableSandbox()`; `--remote-debugging-*` exits 1 except unpackaged with `DELTADECK_E2E=1`. | security.ts:51-61 | UNTESTED |
-| FR-DESK-SEC-03 | Loopback-only DNS | `MAP * ~NOTFOUND , EXCLUDE 127.0.0.1`. | security.ts:62-63 | UNTESTED |
-| FR-DESK-SEC-04 | Permission lockdown | All denied except clipboard-sanitized-write from the viewer in the main session; devices and USB denied. | security.ts:75-81 | UNTESTED |
-| FR-DESK-SEC-05 | Request filtering | Non-viewer requests cancelled and logged except data:/blob: (+ chrome-extension:, chrome:, devtools: in main); all blocked before the origin is set. | security.ts:9, 66-92 | UNTESTED |
-| FR-DESK-SEC-06 | Downloads | Viewer-origin downloads use the save dialog (Downloads); others and all PDF-session downloads cancelled. | security.ts:93-100 | UNTESTED |
-| FR-DESK-SEC-07 | Navigation limits | Cross-origin navigation prevented, http/https/mailto opened externally (never from PDF windows); cross-origin redirects and webviews blocked. | security.ts:26-34, 115-127 | UNTESTED |
-| FR-DESK-SEC-08 | Popups | Viewer-origin popups locked down 1000×800; http/https/mailto external; else denied; PDF windows deny all. | security.ts:103-113, 128-133 | UNTESTED |
-| FR-DESK-SEC-09 | DevTools dev-only | Only unpackaged; never in the PDF window. | main.ts:59; security.ts:108; menu.ts:23, 66; pdf.ts:74 | UNTESTED |
+| FR-DESK-PDF-08 | Inline PDF viewing | Main window and same-origin popups enable plugins; chrome-extension:/chrome: allowed in the main session. | main.ts:44; security.ts:66-68, 103-109 | security.test.js::FR-DESK-SEC-08 / -09 / FR-DESK-PDF-08 (popup plugins), ::FR-DESK-SEC-05 (PDF-viewer schemes); main window prefs UNTESTED |
+| FR-DESK-SEC-01 | webPreferences | sandbox, contextIsolation, no node integration (frames, workers), webSecurity, no insecure content, no webview, no drag-drop navigation, safeDialogs, no preload. | security.ts:36-49; main.ts:44; pdf.ts:74 | E2E-dev (webPreferences, `require` undefined) |
+| FR-DESK-SEC-02 | Sandbox, no remote debugging | `app.enableSandbox()`; `--remote-debugging-*` exits 1 except unpackaged with `DELTADECK_E2E=1`. | security.ts:51-61 | security.test.js::FR-DESK-SEC-02 |
+| FR-DESK-SEC-03 | Loopback-only DNS | `MAP * ~NOTFOUND , EXCLUDE 127.0.0.1`. | security.ts:62-63 | security.test.js::FR-DESK-SEC-03 |
+| FR-DESK-SEC-04 | Permission lockdown | All denied except clipboard-sanitized-write from the viewer in the main session; devices and USB denied. | security.ts:75-81 | security.test.js::FR-DESK-SEC-04 |
+| FR-DESK-SEC-05 | Request filtering | Non-viewer requests cancelled and logged except data:/blob: (+ chrome-extension:, chrome:, devtools: in main); all blocked before the origin is set. | security.ts:9, 66-92 | security.test.js::FR-DESK-SEC-05 |
+| FR-DESK-SEC-06 | Downloads | Viewer-origin downloads use the save dialog (Downloads); others and all PDF-session downloads cancelled. | security.ts:93-100 | security.test.js::FR-DESK-SEC-06 |
+| FR-DESK-SEC-07 | Navigation limits | Cross-origin navigation prevented, http/https/mailto opened externally (never from PDF windows); cross-origin redirects and webviews blocked. | security.ts:26-34, 115-127 | security.test.js::FR-DESK-SEC-07 |
+| FR-DESK-SEC-08 | Popups | Viewer-origin popups locked down 1000×800; http/https/mailto external; else denied; PDF windows deny all. | security.ts:103-113, 128-133 | security.test.js::FR-DESK-SEC-08 / -09 / FR-DESK-PDF-08 |
+| FR-DESK-SEC-09 | DevTools dev-only | Only unpackaged; never in the PDF window. | main.ts:44; security.ts:108; menu.ts:23, 66; pdf.ts:74 | security.test.js::FR-DESK-SEC-08 / -09 (popups); main and PDF window prefs UNTESTED |
 | FR-DESK-SEC-10 | Closed menu-to-page surface | Fixed one-line scripts dispatch events with details from closed lists; anything else throws. | page-events.ts:1-31 | page-events.test.js::anything else is refused…, ::any other command is refused… |
 | FR-DESK-SEC-11 | Same-origin rule | Scheme, host, port; ws→http, wss→https; empty/unparsable not same. | security.ts:14-24 | bridge.test.js::bridge refuses bad requests (via parsePdfRequest) |
-| FR-DESK-SEC-12 | Electron fuses | RunAsNode, NODE_OPTIONS, inspect off; asar integrity and OnlyLoadAppFromAsar on; no extra file: privileges. | desktop/scripts/after-pack.js:8-17, 45 | E2E-pkg (indirect) |
-| FR-DESK-NAV-01 | Mouse buttons and swipe | Mouse back/forward (Windows/Linux) and three-finger swipe (macOS) run back/forward. | main.ts:63-71 | UNTESTED |
+| FR-DESK-SEC-12 | Electron fuses | RunAsNode, NODE_OPTIONS, inspect off; asar integrity and OnlyLoadAppFromAsar on; no extra file: privileges. | desktop/scripts/after-pack.js:8-17, 45 | fuses.test.js::FR-DESK-SEC-12 (the config afterPack flips); E2E-pkg (indirect) |
+| FR-DESK-NAV-01 | Mouse buttons and swipe | Mouse back/forward (Windows/Linux) and three-finger swipe (macOS) run back/forward. | main.ts:48-56 | UNTESTED |
 | FR-DESK-NAV-02 | Page listeners | Always-mounted `MenuFolderPick` handles `deltadeck:pick-folder` (one dialog per click, works with the sidebar sheet unmounted); find controller and editor handle `deltadeck:find`; app-shell handles `deltadeck:command`. | web/src/components/root-switcher.tsx:27-28, 119-138; web/src/components/find/find-controller.tsx:122-125; web/src/components/edit/code-editor.tsx:562-565; web/src/components/app-shell.tsx:735-776 | E2E-dev (Open Folder once at 1200/600 px); page-events.test.js::open folder dispatches its plain event |
 
 ## Distribution and CI
@@ -504,14 +504,14 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-DIST-CI-03 | PyPI release | Tag = pyproject = `__version__`; build UI, uv build, smoke the wheel; trusted publishing on tags. | .github/workflows/pypi-release.yml:1-96 | n/a (CI) |
 | FR-DIST-CI-04 | CI supply chain | SHA-pinned actions, Dependabot, no caches, no persisted credentials, least permissions. | .github/workflows/*.yml; .github/dependabot.yml | n/a (CI) |
 | FR-DIST-CI-05 | Version sync | pyproject.toml, `__init__.py`, desktop/package.json (overwritten from the tag); 0.2.9 in all three. | pyproject.toml:3; server/deltadeck/\_\_init\_\_.py:3; desktop/package.json:4 | CI pypi-release tag check; desktop/package.json UNTESTED |
-| FR-DIST-INST-01 | install.sh CLI | no flag, `--version`, `--build`, `--uninstall`, `-h`; unknown option error; all in `main()`, stdin /dev/null, `set -euo pipefail`. | install.sh:1-51, 99-105, 389-426 | UNTESTED |
-| FR-DIST-INST-02 | Platform detection | macOS arm64/x86_64 (Rosetta = arm64); Linux x86_64 only; Windows refused. | install.sh:64-92 | UNTESTED |
-| FR-DIST-INST-03 | Verified download | latest or `--version` tag (`DELTADECK_RELEASE_BASE`); SHA256SUMS.txt; 3 retries; mismatch aborts before install. | install.sh:94-166 | UNTESTED |
+| FR-DIST-INST-01 | install.sh CLI | no flag, `--version`, `--build`, `--uninstall`, `-h`; unknown option error; all in `main()`, stdin /dev/null, `set -euo pipefail`. | install.sh:1-51, 99-105, 389-426 | test_installer.py::test_help_and_bad_options (`--build` UNTESTED) |
+| FR-DIST-INST-02 | Platform detection | macOS arm64/x86_64 (Rosetta = arm64); Linux x86_64 only; Windows refused. | install.sh:64-92 | test_installer.py::test_unsupported_platforms_refused (faked `uname`; macOS arch and Rosetta UNTESTED) |
+| FR-DIST-INST-03 | Verified download | latest or `--version` tag (`DELTADECK_RELEASE_BASE`); SHA256SUMS.txt; 3 retries; mismatch aborts before install. | install.sh:94-166 | test_installer.py::test_verified_download_installs, ::test_binary_mode_checksum_line_accepted, ::test_checksum_mismatch_installs_nothing, ::test_missing_sums_or_asset_aborts (file:// release, retries UNTESTED) |
 | FR-DIST-INST-04 | macOS install | Mount read-only, quit running copy (≤15 s), ditto to `.new` then swap into `~/Applications`, remove quarantine, warn on other copies, open unless `DELTADECK_NO_OPEN`. | install.sh:168-233 | UNTESTED |
-| FR-DIST-INST-05 | Linux install | AppImage to `~/.local/bin/deltadeck` via temp, icon, `.desktop` with StartupWMClass, PATH/FUSE warnings. | install.sh:248-298 | UNTESTED |
-| FR-DIST-INST-06 | Uninstall | Removes the app (and Linux desktop entry/icon), keeps user data and says where. | install.sh:235-246, 300-314 | UNTESTED |
+| FR-DIST-INST-05 | Linux install | AppImage to `~/.local/bin/deltadeck` via temp, icon, `.desktop` with StartupWMClass, PATH/FUSE warnings. | install.sh:248-298 | test_installer.py::test_verified_download_installs (binary, `.desktop`; icon and warnings UNTESTED) |
+| FR-DIST-INST-06 | Uninstall | Removes the app (and Linux desktop entry/icon), keeps user data and says where. | install.sh:235-246, 300-314 | test_installer.py::test_uninstall_keeps_user_data (Linux; macOS UNTESTED) |
 | FR-DIST-INST-07 | `--build` from source | Checks git, Node ≥23.6, uv; clones/fetches `~/.deltadeck/src`; dist; installs the result. | install.sh:316-385 | UNTESTED |
-| FR-DIST-INST-08 | Cleanup | EXIT trap detaches the dmg and removes temps; INT/TERM exit 130. | install.sh:53-62, 417-419 | UNTESTED |
+| FR-DIST-INST-08 | Cleanup | EXIT trap detaches the dmg and removes temps; INT/TERM exit 130. | install.sh:53-62, 417-419 | test_installer.py::test_verified_download_installs, ::test_checksum_mismatch_installs_nothing (temp dir removed; dmg detach and INT/TERM UNTESTED) |
 | FR-DIST-SITE-01 | Marketing site | `site/` static Next.js export for deltadeck.dev (Vercel, @vercel/analytics). | site/next.config.ts:3-5; site/package.json:8-14 | UNTESTED |
 
 ## Retired IDs
@@ -567,10 +567,11 @@ by hand.
 
 - FR-API-05 (missing UI 503), FR-CLI-01 (bind and uvicorn options, partial),
   FR-CLI-04 (`DELTADECK_CHROME`).
-- Desktop lifecycle and UI: FR-DESK-SRV-01 (stable port), -08, -09, -10,
+- Desktop lifecycle and UI: FR-DESK-SRV-01 (saving the port back), -08, -09
+  (dialog), -10,
   FR-DESK-PDF-03, -07, FR-DESK-WIN-02, -03, -05, -07, FR-DESK-MENU-09, -10,
   FR-DESK-NAV-01, FR-DIST-CI-05 (desktop version), FR-DIST-PYPI-03,
-  FR-DIST-INST-02, -05, -07.
+  FR-DIST-INST-02 (macOS arch), -05 (icon, warnings), -07.
 - Live and navigation: FR-UI-01, FR-UI-07, FR-UI-20, FR-UI-21, FR-UI-25,
   FR-UI-30, FR-CHANGES-03, FR-CHANGES-05, FR-CHANGES-10, FR-FIND-07,
   FR-FIND-10, FR-KEYS-01.

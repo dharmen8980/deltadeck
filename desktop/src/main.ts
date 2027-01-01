@@ -11,27 +11,12 @@ import { commandScript, findScript, pickFolderScript, type Command } from "./pag
 import { hardenAppEarly, hardenSession, hardenWebContents, SECURE_PREFS, setViewerOrigin } from "./security";
 import { dataDir, freePort, logFile, logsDir, ServerProcess } from "./server-process";
 import { loadSettings, saveSettings, Settings } from "./settings";
+import { promptBeforeUnload } from "./unload-prompt";
+import { userDataDir } from "./user-data";
 import { loadWindowState, trackWindowState } from "./window-state";
 
 app.setName("DeltaDeck");
-// A throw-away profile for automated checks (e2e/smoke.mjs; packaged too). Absolute paths only.
-const udd = process.env.DELTADECK_USER_DATA_DIR;
-app.setPath("userData", udd && path.isAbsolute(udd) ? udd : defaultUserData());
-
-/** appData/DeltaDeck. Once, the folder of the app's former name (appData/Local Docs Viewer) is
- * moved there so settings, remembered folders and the data dir carry over; if that move fails,
- * the old folder stays in use. */
-function defaultUserData(): string {
-  const dir = path.join(app.getPath("appData"), "DeltaDeck");
-  const legacy = path.join(app.getPath("appData"), "Local Docs Viewer");
-  if (fs.existsSync(dir) || !fs.existsSync(legacy)) return dir;
-  try {
-    fs.renameSync(legacy, dir);
-    return dir;
-  } catch {
-    return legacy;
-  }
-}
+app.setPath("userData", userDataDir(app.getPath("appData"), process.env.DELTADECK_USER_DATA_DIR));
 hardenAppEarly();
 hardenWebContents();
 
@@ -73,15 +58,7 @@ function createWindow(): BrowserWindow {
   win.on("closed", () => {
     if (mainWindow === win) mainWindow = null;
   });
-  // beforeunload (unsaved edits): ask like a browser would, unless a restart was already confirmed.
-  win.webContents.on("will-prevent-unload", (e) => {
-    if (skipUnloadPrompt) return e.preventDefault();
-    const choice = dialog.showMessageBoxSync(win, {
-      type: "question", buttons: ["Leave", "Stay"], defaultId: 1, cancelId: 1,
-      message: "Leave this page?", detail: "Changes you made may not be saved.",
-    });
-    if (choice === 0) e.preventDefault();
-  });
+  promptBeforeUnload(win, () => skipUnloadPrompt);
   if (viewerUrl) void win.loadURL(viewerUrl);
   mainWindow = win;
   return win;
