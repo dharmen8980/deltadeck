@@ -1,9 +1,9 @@
 // Which files can be edited, and with which CodeMirror language. Kept apart
 // from the (lazily loaded) editor so the viewer bundle does not pull it in.
 
-import type { FileKind, HiddenReason } from "@/lib/api";
-import { EDIT_MAX_BYTES } from "@/lib/edit-api";
-import { isDockerfile, languageFor, type EditorLang } from "@/lib/languages";
+import type { FileKind, HiddenReason } from "./api.ts";
+import { EDIT_MAX_BYTES } from "./edit-limits.ts";
+import { isDockerfile, languageFor, type EditorLang } from "./languages.ts";
 
 const EDITABLE_KINDS: FileKind[] = ["markdown", "mermaid", "code", "json", "csv", "text"];
 

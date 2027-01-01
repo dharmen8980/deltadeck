@@ -5,12 +5,12 @@
 
 import { api, ApiError, rawUrl, type AppConfig } from "@/lib/api";
 import { sha256Hex } from "@/lib/digest";
+import { EDIT_MAX_BYTES } from "@/lib/edit-limits";
 import { formatBytes } from "@/lib/format";
 
 export { foldName, nameRules, utf8Length, validateName, validatePath, type NameRules } from "@/lib/name-rules";
 
-/** The editor's size limit when the server does not say (config.edit_max_bytes). */
-export const EDIT_MAX_BYTES = 2 * 1024 * 1024;
+export { EDIT_MAX_BYTES };
 
 /** The editor's size limit: the server's (config.edit_max_bytes), else EDIT_MAX_BYTES. */
 export function editMaxBytes(config: AppConfig | null | undefined): number {

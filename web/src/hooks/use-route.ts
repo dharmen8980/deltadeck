@@ -1,8 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { canGo, idxOf, popped, pushed, stateFor, type HistoryPos, type NavigationLike } from "@/lib/history-index";
-import { viewerHref } from "@/lib/paths";
+import { canGo, idxOf, popped, pushed, stateFor, type HistoryPos, type NavigationLike } from "../lib/history-index.ts";
+import { viewerHref } from "../lib/paths.ts";
 
 // URL state: "/?p=<path>&hl=<query>#<hash>". We drive window.history directly
 // (Next's app router patches pushState/replaceState and stays in sync), which
@@ -141,7 +141,8 @@ function onHashChange() {
   emit();
 }
 
-function subscribe(cb: () => void) {
+/** Listen for route changes (what useRoute subscribes with); the first listener installs the window handlers. */
+export function subscribeRoute(cb: () => void) {
   listeners.add(cb);
   if (listeners.size === 1) {
     lastHref = currentHref();
@@ -202,7 +203,7 @@ export function useRoute(): Route & {
   navigate: typeof navigate;
   setHash: typeof setHash;
 } {
-  const route = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
+  const route = useSyncExternalStore(subscribeRoute, snapshot, () => EMPTY);
   // navigate/setHash are module-level functions, so they are already stable.
   return { ...route, navigate, setHash };
 }
@@ -218,7 +219,7 @@ function navSnapshot() {
 
 /** Whether the header's Back / Forward can go anywhere. */
 export function useHistoryNav(): { back: boolean; forward: boolean } {
-  return useSyncExternalStore(subscribe, navSnapshot, () => NAV_NONE);
+  return useSyncExternalStore(subscribeRoute, navSnapshot, () => NAV_NONE);
 }
 
 /** Back / Forward in the tab's history; leaving a file with unsaved edits asks first (onPopState). */

@@ -2,10 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
-import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
-import rehypeSlug from "rehype-slug";
 import { CheckIcon, CopyIcon, ImageOffIcon, LinkIcon, ShieldOffIcon } from "lucide-react";
 import { useFileChange } from "@/components/changes/changes-context";
 import { useFindSource } from "@/components/find/use-find-source";
@@ -20,7 +16,7 @@ import { DOC_SKIP } from "@/lib/find/skip";
 import { isExternal, isWebLink, resolveLink, viewerHref } from "@/lib/paths";
 import { useCodeTheme, useColorScheme } from "@/lib/code-theme-pref";
 import { cachedHighlight, highlight, langForFence } from "@/lib/shiki";
-import { rehypeChangeMarks } from "@/lib/rehype-change-marks";
+import { MARKDOWN_REMARK_PLUGINS, markdownImage, markdownRehypePlugins } from "@/lib/markdown-pipeline";
 import { stickyScroll } from "@/lib/sticky-scroll";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { MermaidDiagram, preloadMermaidFor } from "./mermaid-viewer";
@@ -146,7 +142,8 @@ function MdImage({
 }) {
   const [failed, setFailed] = useState(false);
   if (!src) return null;
-  if (isExternal(src)) {
+  const image = markdownImage(docPath, src);
+  if (image.kind === "external") {
     return (
       <span
         className="md-image-blocked not-prose inline-flex max-w-full items-center gap-1.5 rounded border border-dashed px-2 py-1 align-middle text-xs text-muted-foreground"
@@ -157,8 +154,7 @@ function MdImage({
       </span>
     );
   }
-  const target = resolveLink(docPath, src);
-  if (!target || !target.path || failed) {
+  if (image.kind === "missing" || failed) {
     return (
       <span className="md-image-missing not-prose inline-flex items-center gap-1.5 rounded border border-dashed px-2 py-1 text-xs text-muted-foreground">
         <ImageOffIcon className="size-3.5" /> image not available: {src}
@@ -168,7 +164,7 @@ function MdImage({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={rawUrl(target.path)}
+      src={rawUrl(image.path)}
       alt={alt}
       title={title}
       loading={print ? "eager" : "lazy"}
@@ -336,13 +332,9 @@ export function MarkdownMarkup({
   /** blocks changed since the last view; the print page never passes these */
   marks?: ChangeMarks | null;
 }) {
-  const rehypePlugins = useMemo<NonNullable<ComponentProps<typeof ReactMarkdown>["rehypePlugins"]>>(
-    // The marks plugin runs after sanitize, which would strip its data attributes.
-    () => [rehypeRaw, [rehypeSanitize, defaultSchema], rehypeSlug, ...(marks ? [rehypeChangeMarks(marks)] : [])],
-    [marks],
-  );
+  const rehypePlugins = useMemo(() => markdownRehypePlugins(marks), [marks]);
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={rehypePlugins} components={components}>
+    <ReactMarkdown remarkPlugins={MARKDOWN_REMARK_PLUGINS} rehypePlugins={rehypePlugins} components={components}>
       {text}
     </ReactMarkdown>
   );

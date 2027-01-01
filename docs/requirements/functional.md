@@ -206,8 +206,8 @@ measurable side (speed, memory, limits, security rules) is in
 |---|---|---|---|---|
 | FR-UI-01 | Boot / config gate | Fetches `/api/config` first with a skeleton; if unreachable, mounts the shell, which shows errors and reconnects. | components/app-shell.tsx:1000-1040 | UNTESTED |
 | FR-UI-02 | No-folder chooser | With `no_root`: "No folder selected" with recent folders (remove buttons) and Choose folder when a picker exists. | components/root-switcher.tsx:226-295; components/app-shell.tsx:1032 | test_roots.py::test_no_root_mode (server side) |
-| FR-UI-03 | URL routing | `/?p=<path>&hl=<q>&hll=<line>#<hash>` is the single source of open file, highlight and target; driven by `history`, hashchange, popstate. | hooks/use-route.ts:1-60, 99-231 | history-index.test.ts (position part only) |
-| FR-UI-04 | Back / Forward buttons | Header ← / → move through places visited in this tab, disabled at the ends, tooltip shows the shortcut. | components/file-header.tsx:150-163; hooks/use-route.ts:213-231; lib/history-index.ts | history-index.test.ts (all 4); app-keys.test.ts::shortcut labels per platform |
+| FR-UI-03 | URL routing | `/?p=<path>&hl=<q>&hll=<line>#<hash>` is the single source of open file, highlight and target; driven by `history`, hashchange, popstate. | hooks/use-route.ts:1-60, 99-232 | history-index.test.ts (position part only) |
+| FR-UI-04 | Back / Forward buttons | Header ← / → move through places visited in this tab, disabled at the ends, tooltip shows the shortcut. | components/file-header.tsx:150-163; hooks/use-route.ts:214-232; lib/history-index.ts | history-index.test.ts (all 4); app-keys.test.ts::shortcut labels per platform |
 | FR-UI-05 | Breadcrumbs | Root + segments; earlier segments reveal that folder; last truncates with tooltip and shows an amber dot when unsaved. | components/file-header.tsx:322-383 | UNTESTED |
 | FR-UI-06 | File meta line | Size · relative modified time, or "Folder". | components/file-header.tsx:384-391 | format.test.ts::format: plural, formatBytes, whenMs |
 | FR-UI-07 | Live status dot | Green/amber/red for stream open/connecting/reconnecting. | components/file-header.tsx:426-441; hooks/use-events.ts:7-112 | UNTESTED |
@@ -233,7 +233,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-UI-28 | Instant re-open | Cached text, docx, first table page, metadata render at once for the same mtime+size; metadata always re-asked; a changed file reloads. | lib/file-cache.ts:1-151; lib/file-cache-core.ts; components/app-shell.tsx:110-124, 676-700 | file-cache-core.test.ts (FileStore tests) |
 | FR-UI-29 | Hover/press prefetch | 80 ms dwell, pointer-down (heavy, incl. a table page), keyboard focus; leaving cancels; shared requests fetch once. | components/file-tree.tsx:253-272; lib/file-cache.ts:153-197 | file-cache-core.test.ts (SharedRequests, PrefetchQueue tests) |
 | FR-UI-30 | Open-time parallel fetch | First open of a tree-listed file starts content (markdown, mermaid, code, json ≤300 KB) or the first table page (csv, xlsx) alongside metadata; common grammars warmed at idle. | components/app-shell.tsx:703-715, 314 | UNTESTED |
-| FR-UI-31 | Rendered caches | Highlighted lines and mermaid SVGs cached so Back and theme-switch-back show at once. | lib/shiki.ts; lib/render-cache.ts; components/viewers/mermaid-viewer.tsx:110-152 | render-cache.test.ts (all 3) |
+| FR-UI-31 | Rendered caches | Highlighted lines and mermaid SVGs cached so Back and theme-switch-back show at once. | lib/shiki.ts; lib/render-cache.ts; components/viewers/mermaid-viewer.tsx:46-88 | render-cache.test.ts (all 3) |
 
 ## Web UI: file tree
 
@@ -251,7 +251,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-TREE-10 | Hidden count | Eye shows `hidden_count`, opens the dialog. | components/hidden-files-button.tsx:13-50 | UNTESTED |
 | FR-TREE-11 | Context menus (edit) | File: Rename, Move, Duplicate, Copy path, History, New/Upload here, Hide, Delete. Folder and root label equivalents. | components/file-tree.tsx:132-223, 939-943 | UNTESTED |
 | FR-TREE-12 | Context menu (read-only) | Copy path and Hide. | components/file-tree.tsx:225-245 | UNTESTED |
-| FR-TREE-13 | Drag to move | Rows drag onto a folder or root (confirm); target highlights; 700 ms hover expands. | components/file-tree.tsx:247-251, 596-657 | UNTESTED |
+| FR-TREE-13 | Drag to move | Rows drag onto a folder or root (confirm); target highlights; 700 ms hover expands. | components/file-tree.tsx:247-251, 596-657; lib/file-ops-plan.ts (dropMovePlan) | file-ops-plan.test.ts::dropping on the folder it is already in…, ::a folder cannot be moved into itself…, ::a sibling whose name starts the same…, ::moves keep the base name… (drag events, highlight, confirm and hover expand UNTESTED) |
 | FR-TREE-14 | OS drop upload | Drop on a folder uploads there; on the page uploads to the open file's folder with an overlay. | components/file-tree.tsx:644-655; components/app-shell.tsx:222-258 | test_edit_ops.py::test_upload (server side) |
 | FR-TREE-15 | Rows are links | Modifier/middle click keeps browser behaviour; plain click navigates; focusable; mobile closes the overlay. | components/file-tree.tsx:302-316; components/app-shell.tsx:500-535 | UNTESTED |
 | FR-TREE-16 | Trash footer | "Trash and activity" in edit mode. | components/file-tree.tsx:951-963 | UNTESTED |
@@ -262,18 +262,18 @@ measurable side (speed, memory, limits, security rules) is in
 
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
-| FR-VIEW-MD-01 | Markdown | GFM, raw HTML sanitised (rehype-sanitize default schema), heading ids (rehype-slug). | components/viewers/markdown-viewer.tsx:329-349 | UNTESTED |
-| FR-VIEW-MD-02 | Heading anchors | Link anchor sets the hash; hash scrolls and stays put while images settle. | components/viewers/markdown-viewer.tsx:196-215, 380-391, 414-438; lib/sticky-scroll.ts | UNTESTED |
-| FR-VIEW-MD-03 | Links | External in new tab; in-repo navigate in-app (with anchor); unsupported/outside-root as dotted text. | components/viewers/markdown-viewer.tsx:226-292; lib/paths.ts | UNTESTED |
-| FR-VIEW-MD-04 | Images | Relative via `/api/raw`; external never loaded ("external image blocked"); missing "image not available". | components/viewers/markdown-viewer.tsx:134-180 | UNTESTED |
-| FR-VIEW-MD-05 | Fenced code | shiki in the code theme (≤300 KB), cached, Copy code. | components/viewers/markdown-viewer.tsx:59-130 | UNTESTED |
-| FR-VIEW-MD-06 | Mermaid fences | Rendered as diagrams; mermaid preloaded when present. | components/viewers/markdown-viewer.tsx:305-309, 357 | UNTESTED |
-| FR-VIEW-MD-07 | Table of contents | h1-h4 "On this page" docked on wide screens, "Contents" block on narrow; active heading; word count. | components/viewers/markdown-viewer.tsx:398-412, 445-459; components/toc.tsx:26-52, 243-401 | UNTESTED |
+| FR-VIEW-MD-01 | Markdown | GFM, raw HTML sanitised (rehype-sanitize default schema), heading ids (rehype-slug). | components/viewers/markdown-viewer.tsx:325-341; lib/markdown-pipeline.ts | markdown-pipeline.test.ts::script, style and event handlers…, ::javascript: and other unsafe link targets…, ::frames, objects, forms and embedded media…, ::style, srcset and other resource-loading attributes…, ::ids and names are prefixed…, ::GFM still works and headings get slug ids, ::safe raw HTML survives…, ::the change-marks plugin runs after sanitize… |
+| FR-VIEW-MD-02 | Heading anchors | Link anchor sets the hash; hash scrolls and stays put while images settle. | components/viewers/markdown-viewer.tsx:192-211, 372-383, 406-430; lib/sticky-scroll.ts | UNTESTED |
+| FR-VIEW-MD-03 | Links | External in new tab; in-repo navigate in-app (with anchor); unsupported/outside-root as dotted text. | components/viewers/markdown-viewer.tsx:222-288; lib/paths.ts | UNTESTED |
+| FR-VIEW-MD-04 | Images | Relative via `/api/raw`; external never loaded ("external image blocked"); missing "image not available". | components/viewers/markdown-viewer.tsx:130-176; lib/markdown-pipeline.ts (markdownImage) | markdown-pipeline.test.ts::external image sources are never loaded, ::relative images resolve…, ::images that leave the folder…, ::raw <img> with an external src… (the rendered placeholder and onError "not available" UNTESTED) |
+| FR-VIEW-MD-05 | Fenced code | shiki in the code theme (≤300 KB), cached, Copy code. | components/viewers/markdown-viewer.tsx:55-126 | UNTESTED |
+| FR-VIEW-MD-06 | Mermaid fences | Rendered as diagrams; mermaid preloaded when present. | components/viewers/markdown-viewer.tsx:301-305, 349 | UNTESTED |
+| FR-VIEW-MD-07 | Table of contents | h1-h4 "On this page" docked on wide screens, "Contents" block on narrow; active heading; word count. | components/viewers/markdown-viewer.tsx:390-404, 437-451; components/toc.tsx:26-52, 243-401 | UNTESTED |
 | FR-VIEW-MD-08 | Search highlight | From a content hit: terms highlighted, scroll to the chosen line (`hl`/`hll`). | hooks/use-highlight.ts:1-147; components/app-shell.tsx:654-666 | highlights.test.ts (both) |
-| FR-VIEW-MD-09 | Markdown change marks | Green/amber block bars, dashed red "N blocks removed"; only when compared text equals shown text; not printed. | components/viewers/markdown-viewer.tsx:44-50, 370-378; lib/rehype-change-marks.ts; lib/diff.ts | rehype-change-marks.test.ts (3); diff.test.ts::blockMarks, ::diffMarkdownBlocks…, ::splitMarkdownBlocks |
+| FR-VIEW-MD-09 | Markdown change marks | Green/amber block bars, dashed red "N blocks removed"; only when compared text equals shown text; not printed. | components/viewers/markdown-viewer.tsx:40-46, 362-370; lib/rehype-change-marks.ts; lib/diff.ts | rehype-change-marks.test.ts (3); diff.test.ts::blockMarks, ::diffMarkdownBlocks…, ::splitMarkdownBlocks |
 | FR-VIEW-TOC-01 | TOC/outline list | Fold under parents, arrow keys, filter from N rows (16 for outline), 500 rows per "Show more", folded active lights its parent, active kept in view. | components/toc.tsx:23-358 | UNTESTED |
-| FR-VIEW-MMD-01 | Mermaid file | Diagram / Source tabs; errors show with source; title from front matter/accTitle/title. | components/viewers/mermaid-viewer.tsx:154-163, 240-347 | UNTESTED |
-| FR-VIEW-MMD-02 | Mermaid safety | External images stripped with a caption of blocked URLs; renders serialised; light copy for print. | components/viewers/mermaid-viewer.tsx:23-109, 196-205, 295 | UNTESTED |
+| FR-VIEW-MMD-01 | Mermaid file | Diagram / Source tabs; errors show with source; title from front matter/accTitle/title. | components/viewers/mermaid-viewer.tsx:90-99, 176-283 | UNTESTED |
+| FR-VIEW-MMD-02 | Mermaid safety | External images stripped with a caption of blocked URLs; renders serialised; light copy for print. | lib/mermaid-safety.ts; components/viewers/mermaid-viewer.tsx:24-26, 66-72, 166-170 | mermaid-safety.test.ts::node img: quoted URLs…, ::node img: unquoted http(s) URLs…, ::<img src> in labels…, ::local and data images are left alone, ::isExternal…, ::the placeholder is an inline data URL… (SVG scrub needs a DOM, serialised renders and the print copy UNTESTED) |
 | FR-VIEW-SVG-01 | Diagram pan/zoom | Zoom %, reset, in/out, fit; Ctrl/Cmd+wheel or pinch zooms; drag pans. Only mermaid diagrams (`.svg` files use the xml code viewer). | components/zoomable-svg.tsx:40-150; hooks/use-pan-zoom.ts | UNTESTED |
 | FR-VIEW-SVG-02 | Full-screen diagram | Prev/next (PgUp/PgDn), +/-/0, arrow pan, Copy SVG, Download SVG/PNG, Esc returns focus. | components/zoomable-svg.tsx:152-532 | UNTESTED |
 | FR-VIEW-CODE-01 | Code highlighting | ≤300 KB: plain lines first, on-screen lines highlight first, cached results before paint. | components/viewers/code-viewer.tsx:113-260, 405-431; lib/highlight-plan.ts | highlight-plan.test.ts (3); languages.test.ts (3) |
@@ -306,21 +306,21 @@ measurable side (speed, memory, limits, security rules) is in
 
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
-| FR-EDITOR-01 | Edit entry | Header Edit, Cmd+I (Mac) / Ctrl+I, or desktop menu opens the lazy editor for editable kinds ≤2 MB when editing is on (protected `.env` only after Show contents). | components/app-shell.tsx:717-743; components/file-header.tsx:405-425; lib/editor-lang.ts; lib/app-keys.ts:20-31 | app-keys.test.ts::Cmd+I edits on a Mac, Ctrl+I elsewhere, ::Shift or Alt never count, ::other layouts: the physical key |
+| FR-EDITOR-01 | Edit entry | Header Edit, Cmd+I (Mac) / Ctrl+I, or desktop menu opens the lazy editor for editable kinds ≤2 MB when editing is on (protected `.env` only after Show contents). | components/app-shell.tsx:717-743; components/file-header.tsx:405-425; lib/editor-lang.ts; lib/app-keys.ts:20-31 | app-keys.test.ts::Cmd+I edits on a Mac, Ctrl+I elsewhere, ::Shift or Alt never count, ::other layouts: the physical key; editor-lang.test.ts::plain text kinds are editable…, ::the size limit…, ::editor language… |
 | FR-EDITOR-02 | CodeMirror | Line numbers, undo, fold, bracket closing, language, theme per code theme and scheme. | components/edit/code-editor.tsx:3-120, 350-480 | UNTESTED |
-| FR-EDITOR-03 | Layout and wrap | md/mmd: Editor / Split / Preview (~300 ms preview), `viewer.editMode`; wrap per doc/code `viewer.editWrap.*`. | components/edit/editor-pane.tsx:119-160, 573-645, 787-800 | UNTESTED |
-| FR-EDITOR-04 | Save | Cmd/Ctrl+S or Save with base hash; a second Cmd+S during a save saves again after; status text; Saved toast with Restore previous version; over-limit refused. | components/edit/editor-pane.tsx:340-470, 674-690 | test_edit_ops.py::test_save_atomic_conflict_history (server side) |
-| FR-EDITOR-05 | Conflict handling | 409 or live change with unsaved edits: banner with diff, Overwrite / Reload theirs / Copy mine. No unsaved edits: reload. Identical text adopted silently. Own saves never count. | components/edit/editor-pane.tsx:268-340, 494-518, 705-740 | test_edit_live.py::test_live_updates_once (server side) |
-| FR-EDITOR-06 | Deleted while editing | Banner "Saving will create it again"; not counted as unsaved. | components/edit/editor-pane.tsx:221, 700-704 | UNTESTED |
-| FR-EDITOR-07 | JSON validation | Live problem indicator; invalid on save opens a dialog with line/column and Save anyway. | components/edit/editor-pane.tsx:85-105, 655-665, 806-830 | UNTESTED |
-| FR-EDITOR-08 | Esc / Done | Esc (not in menus, dialogs or the find panel) or Done leaves, asking when unsaved. | components/edit/editor-pane.tsx:472-492; components/edit/code-editor.tsx:468-478 | app-keys.test.ts::shortcut labels per platform (label only) |
-| FR-EDITOR-09 | Unsaved guard | Leaving by any route asks Save / Discard / Cancel; tab close/reload triggers beforeunload. | components/app-shell.tsx:424-470, 968-992; hooks/use-route.ts:83-94 | UNTESTED |
+| FR-EDITOR-03 | Layout and wrap | md/mmd: Editor / Split / Preview (~300 ms preview), `viewer.editMode`; wrap per doc/code `viewer.editWrap.*`. | components/edit/editor-pane.tsx:81-122, 526-598, 740-753 | UNTESTED |
+| FR-EDITOR-04 | Save | Cmd/Ctrl+S or Save with base hash; a second Cmd+S during a save saves again after; status text; Saved toast with Restore previous version; over-limit refused. | components/edit/editor-pane.tsx:302-432, 627-643 | test_edit_ops.py::test_save_atomic_conflict_history (server side) |
+| FR-EDITOR-05 | Conflict handling | 409 or live change with unsaved edits: banner with diff, Overwrite / Reload theirs / Copy mine. No unsaved edits: reload. Identical text adopted silently. Own saves never count. | components/edit/editor-pane.tsx:230-302, 456-480, 658-693 | test_edit_live.py::test_live_updates_once (server side) |
+| FR-EDITOR-06 | Deleted while editing | Banner "Saving will create it again"; not counted as unsaved. | components/edit/editor-pane.tsx:183, 653-657 | UNTESTED |
+| FR-EDITOR-07 | JSON validation | Live problem indicator; invalid on save opens a dialog with line/column and Save anyway. | components/edit/editor-pane.tsx:608-618, 759-783; lib/json-problem.ts | editor-helpers.test.ts::invalid JSON reports the line and column…, ::an empty document…, ::an error message without a position…, ::a truncated document… (indicator and dialog UI UNTESTED) |
+| FR-EDITOR-08 | Esc / Done | Esc (not in menus, dialogs or the find panel) or Done leaves, asking when unsaved. | components/edit/editor-pane.tsx:434-454; components/edit/code-editor.tsx:468-478 | app-keys.test.ts::shortcut labels per platform (label only) |
+| FR-EDITOR-09 | Unsaved guard | Leaving by any route asks Save / Discard / Cancel; tab close/reload triggers beforeunload. | components/app-shell.tsx:424-470, 968-992; hooks/use-route.ts:83-94 | navigation-guard.test.ts::a guard that declines blocks navigate…, ::Back is undone while the prompt is open…, ::Forward is undone while the prompt is open…, ::staying on the same file (hash only) and force skip the guard, ::a stale disposer… (the Save / Discard / Cancel prompt and beforeunload in app-shell UNTESTED) |
 | FR-EDITOR-10 | Completion | Code (≥2 letters, not in comments/strings; Ctrl-Space anywhere): language, document words, `/api/complete` names; prose on Ctrl-Space; markdown `](` file links and `#` anchors. | components/edit/completions.ts:1-136; lib/complete.ts | complete.test.ts (all 8); test_complete.py::test_complete_ranking |
 | FR-EDITOR-11 | Find/replace | CodeMirror panel via Cmd/Ctrl+F, toolbar, desktop menu; viewer find bar disabled while editing. | components/edit/code-editor.tsx:456-457; components/find/find-controller.tsx:100-150 | UNTESTED |
-| FR-EDITOR-12 | Image paste/drop | Markdown: uploads to `assets/image-YYYYMMDD-HHMMSS.png` and inserts `![](assets/…)` as its own paragraph; non-images toast. | components/edit/editor-pane.tsx:106-118, 520-570 | UNTESTED |
+| FR-EDITOR-12 | Image paste/drop | Markdown: uploads to `assets/image-YYYYMMDD-HHMMSS.png` and inserts `![](assets/…)` as its own paragraph; non-images toast. | components/edit/editor-pane.tsx:482-523; lib/pasted-images.ts | editor-helpers.test.ts::images go to an assets folder…, ::the stamp is local YYYYMMDD-HHMMSS…, ::image names…, ::links are relative to the document's folder… (upload, insertion and toasts UNTESTED) |
 | FR-EDITOR-13 | New file opens in editor | Created files open straight in the editor. | components/app-shell.tsx:780-787, 826-835 | UNTESTED |
 | FR-EDITOR-14 | Own saves are seen | Saves recorded as seen at once; `.env` saves not tracked. | components/app-shell.tsx:410-420, 855-858; hooks/use-change-tracker.ts:59-62 | UNTESTED |
-| FR-EDITOR-15 | Version history button | Toolbar opens the history sheet. | components/edit/editor-pane.tsx:680 | UNTESTED |
+| FR-EDITOR-15 | Version history button | Toolbar opens the history sheet. | components/edit/editor-pane.tsx:633 | UNTESTED |
 
 ## Web UI: find and global search
 
@@ -377,19 +377,19 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-HIDDEN-05 | Hide a pattern | Adds rules; pattern rows list what they hide and can be removed. | components/hidden-files-dialog.tsx:1015-1056 | hidden-items.test.ts::patternRows… |
 | FR-HIDDEN-06 | Ordered optimistic updates | Toggles apply at once, queue in order, roll back on error; other tabs via `hiding` SSE. | components/hidden-files-dialog.tsx:381-536; lib/hiding-api.ts | UNTESTED |
 | FR-HIDDEN-07 | Right-click Hide | Any row (also read-only) → toast "Hidden X" with Undo. | components/hide-menu.tsx:1-60 | UNTESTED |
-| FR-HIDDEN-08 | Hidden file notice | Opening a hidden file shows a note; no tracking, git views or basket; ignore-list files read-only. | components/protected-file.tsx:51-58; components/app-shell.tsx:137-141, 206 | UNTESTED |
-| FR-HIDDEN-09 | Protected reveal | "This file may contain secrets" with Show contents / Back; then read-only text, no download, PDF, print or copy for AI (session only). | components/protected-file.tsx:1-168; components/file-header.tsx:316-318 | name-rules.test.ts::built-in deny…; test_deny.py (server side) |
-| FR-HIDDEN-10 | Protected `.env` edit | Edit only after Show contents; no history, no seen tracking. | components/app-shell.tsx:717-735, 855-858; components/edit/editor-pane.tsx:144 | test_env_edit.py (server side) |
+| FR-HIDDEN-08 | Hidden file notice | Opening a hidden file shows a note; no tracking, git views or basket; ignore-list files read-only. | components/protected-file.tsx:35-42; components/app-shell.tsx:137-141, 206; lib/editor-lang.ts (isEditable) | editor-lang.test.ts::ignore-list files are read-only…, ::git-ignored, user-hidden and dotfiles stay editable (notice and no tracking/git/basket UNTESTED) |
+| FR-HIDDEN-09 | Protected reveal | "This file may contain secrets" with Show contents / Back; then read-only text, no download, PDF, print or copy for AI (session only). | components/protected-file.tsx:1-152; components/file-header.tsx:316-318; lib/reveal-confirmed.ts | name-rules.test.ts::built-in deny…; test_deny.py (server side); reveal-confirmed.test.ts::nothing is confirmed at first, ::confirming one path reveals only that path…; editor-lang.test.ts::protected files are read-only unless the server marks them editable… |
+| FR-HIDDEN-10 | Protected `.env` edit | Edit only after Show contents; no history, no seen tracking. | components/app-shell.tsx:717-735, 855-858; components/edit/editor-pane.tsx:106 | test_env_edit.py (server side) |
 
 ## Web UI: file operations
 
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
 | FR-OPS-01 | File actions menu | Header `…` (edit mode, not protected/ignore-list): New, Upload, Rename, Move, Duplicate, Copy path, History, Delete, Trash. | components/file-header.tsx:226-291, 466-471 | UNTESTED |
-| FR-OPS-02 | Name dialog | Validates against server rules and folded collisions as you type; selects the stem; notes links are not rewritten; toasts. | components/edit/file-ops.tsx:73-106, 206-260, 322-420; lib/name-rules.ts | name-rules.test.ts (2); test_edit_ops.py::test_mkdir_copy |
-| FR-OPS-03 | Move dialog | Filterable destination list; into-itself refused; Undo ("Moved back"); open file and editor follow. | components/edit/file-ops.tsx:107-145, 262-290, 346-460 | test_edit_ops.py::test_history_follows_move (server side) |
-| FR-OPS-04 | Delete to Trash | Confirm (warns on unsaved edits), Undo restores; open file goes to its folder. | components/edit/file-ops.tsx:178-205, 300-320; components/app-shell.tsx:813-824 | test_edit_ops.py::test_delete_restore_purge (server side) |
-| FR-OPS-05 | Upload | Client-side name/extension check, rejected list, loading then "Uploaded N files". | components/edit/file-ops.tsx:146-177 | test_edit_ops.py::test_upload (server side) |
+| FR-OPS-02 | Name dialog | Validates against server rules and folded collisions as you type; selects the stem; notes links are not rewritten; toasts. | components/edit/file-ops.tsx:72-100, 200-254, 315-413; lib/name-rules.ts; lib/file-ops-plan.ts (duplicateName) | name-rules.test.ts (2); test_edit_ops.py::test_mkdir_copy; file-ops-plan.test.ts::duplicate picks the first free 'copy' name…, ::duplicate gives up after 99 tries |
+| FR-OPS-03 | Move dialog | Filterable destination list; into-itself refused; Undo ("Moved back"); open file and editor follow. | components/edit/file-ops.tsx:101-139, 256-284, 339-453 | test_edit_ops.py::test_history_follows_move (server side) |
+| FR-OPS-04 | Delete to Trash | Confirm (warns on unsaved edits), Undo restores; open file goes to its folder. | components/edit/file-ops.tsx:172-199, 293-313; components/app-shell.tsx:813-824 | test_edit_ops.py::test_delete_restore_purge (server side) |
+| FR-OPS-05 | Upload | Client-side name/extension check, rejected list, loading then "Uploaded N files". | components/edit/file-ops.tsx:140-171 | test_edit_ops.py::test_upload (server side) |
 | FR-OPS-06 | Trash and activity sheet | Trash (restore, Restore to…, delete, Empty with confirm); Activity (audit, Move back). | components/edit/trash-sheet.tsx:29-274 | test_edit_ops.py::test_delete_restore_purge (server side) |
 | FR-OPS-07 | Version history sheet | Versions with preview and diff; Restore (confirm); identical → "Nothing to restore". | components/edit/history-sheet.tsx:26-211 | test_edit_ops.py::test_save_atomic_conflict_history (server side) |
 | FR-OPS-08 | Focus return | Dialogs and sheets return focus to their opener. | lib/return-focus.ts | UNTESTED |
@@ -539,29 +539,27 @@ by hand.
 
 **High: security, data loss, editing**
 
-- Web rendering safety: FR-VIEW-MD-01 (raw HTML sanitised), FR-VIEW-MD-04
-  (external images never loaded), FR-VIEW-MMD-02 (external images in diagrams
-  stripped).
-- Unsaved edits: FR-EDITOR-09 (leave guard, beforeunload), FR-DESK-WIN-06
-  (native prompt), FR-EDITOR-06 (deleted while editing), FR-EDITOR-07 (JSON
-  save dialog), FR-EDITOR-12 (image paste upload), FR-EDITOR-13,
+- Web rendering safety: FR-VIEW-MD-01, FR-VIEW-MD-04 and FR-VIEW-MMD-02 are
+  now pinned at the pipeline and URL-policy level; still untested are the
+  rendered image placeholder and the mermaid SVG scrub (needs a DOM).
+- Unsaved edits: FR-EDITOR-09 (the Save / Discard / Cancel prompt and
+  beforeunload; the navigation guard is tested), FR-EDITOR-06 (deleted while
+  editing), FR-EDITOR-07 (indicator and save dialog; the JSON check is tested),
+  FR-EDITOR-12 (upload and insertion; asset naming is tested), FR-EDITOR-13,
   FR-EDITOR-14 (own saves seen).
 - File operations UI: FR-OPS-01, FR-OPS-08, FR-TREE-11, FR-TREE-13 (drag
-  move with confirm), FR-HIDDEN-08 (ignore-list files read-only).
-- Desktop hardening: FR-DESK-SEC-02 (remote debugging refused), -03
-  (loopback DNS), -04 (permissions), -05 (request filter), -06 (downloads),
-  -07 (navigation), -08 (popups), -09 (DevTools), FR-DESK-SEC-12 (fuses,
-  indirect only), FR-DESK-BRG-06, FR-DESK-PDF-08.
-- Desktop settings and data: FR-DESK-SRV-04 (env scrub, stops a stray
-  `DELTADECK_ROOT` or `LOCK_ROOT` leaking in), FR-DESK-SET-01 and -04
-  (Allow editing → `--read-only`), FR-DESK-SET-02, -03 (atomic settings),
-  FR-DESK-LIFE-04 (profile migration), FR-DESK-LIFE-01.
-- Server: FR-API-07 (no `/docs` or `/openapi.json`), FR-EDIT-08 (history
-  headers, `--history-keep` pruning), FR-CLI-02 (`--history-keep`,
-  `--upload-max-mb`, `--upload-ext`, `--ui-dir` parsing), FR-CLI-07
-  (`--self-check`, CI only).
-- Installer: FR-DIST-INST-03 (checksum verify), -04 (app swap), -06
-  (uninstall keeps data), -01, -08.
+  events and confirm; the move plan is tested), FR-HIDDEN-08 (notice; the
+  read-only rule is tested).
+- Desktop hardening: FR-DESK-SEC-02 to -08 and -12 are pinned with a fake
+  `electron` module (the fuses through the afterPack config, not a packaged
+  binary); still untested are the main and PDF window prefs (FR-DESK-SEC-09,
+  FR-DESK-PDF-08 main window) and FR-DESK-BRG-06 (bridge timeouts).
+- Desktop settings and data: FR-DESK-SET-01 (the confirm dialog and relaunch;
+  its `--read-only` effect is tested), FR-DESK-LIFE-01 (single instance).
+- Server: FR-CLI-07 (`--self-check`, CI only).
+- Installer: FR-DIST-INST-04 (macOS app swap) and the macOS uninstall
+  (FR-DIST-INST-06) need `hdiutil`/`ditto`; the Linux path is tested with a
+  faked `uname`.
 
 **Medium**
 

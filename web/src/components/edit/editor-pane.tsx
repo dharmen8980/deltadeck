@@ -46,8 +46,10 @@ import { ApiError, errorMessage, type FileInfo } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { editApi, editMaxBytes, loadEditable, sizeLimitLabel, utf8Length, type EditableText } from "@/lib/edit-api";
 import { editorLangFor } from "@/lib/editor-lang";
+import { jsonProblem, type JsonProblem } from "@/lib/json-problem";
 import { isTypingTarget } from "@/lib/keys";
 import { dirname } from "@/lib/paths";
+import { imageAssetsDir, imageLinks, imageStamp, pastedImageName } from "@/lib/pasted-images";
 import { readItem, writeItem } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 import type { CodeEditorHandle } from "./code-editor";
@@ -75,46 +77,6 @@ interface Conflict {
   theirs: EditableText | null;
   reason: "save" | "disk";
 }
-
-interface JsonProblem {
-  message: string;
-  line: number;
-  col: number;
-}
-
-function jsonProblem(text: string): JsonProblem | null {
-  if (!text.trim()) return { message: "The document is empty.", line: 1, col: 1 };
-  try {
-    JSON.parse(text);
-    return null;
-  } catch (e) {
-    const message = (e as Error).message || "Invalid JSON";
-    const lc = /line (\d+) column (\d+)/i.exec(message);
-    if (lc) return { message, line: Number(lc[1]), col: Number(lc[2]) };
-    const pos = /position (\d+)/i.exec(message);
-    if (pos) {
-      const p = Math.min(Number(pos[1]), text.length);
-      const before = text.slice(0, p);
-      const line = before.split("\n").length;
-      const col = p - before.lastIndexOf("\n");
-      return { message, line, col };
-    }
-    return { message, line: text.split("\n").length, col: 1 };
-  }
-}
-
-function stamp(d = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-}
-
-const IMAGE_EXT: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/gif": "gif",
-  "image/webp": "webp",
-  "image/svg+xml": "svg",
-};
 
 function readPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   const v = readItem(key);
@@ -533,13 +495,9 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         return true;
       }
       const docDir = dirname(pathRef.current);
-      const assets = docDir ? `${docDir}/assets` : "assets";
-      const when = stamp();
-      const named = images.map((f, i) => {
-        const ext = IMAGE_EXT[f.type] ?? (f.name.includes(".") ? f.name.split(".").pop()!.toLowerCase() : "png");
-        const name = `image-${when}${images.length > 1 ? `-${i + 1}` : ""}.${ext}`;
-        return new File([f], name, { type: f.type });
-      });
+      const assets = imageAssetsDir(docDir);
+      const when = imageStamp();
+      const named = images.map((f, i) => new File([f], pastedImageName(f, when, i, images.length), { type: f.type }));
       setUploading(true);
       (async () => {
         try {
@@ -549,12 +507,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
             if (!(e instanceof ApiError && e.status === 409)) throw e;
           }
           const r = await editApi.upload(assets, named);
-          const prefix = docDir ? `${docDir}/` : "";
-          const links = (r.paths ?? []).map((p) => {
-            const rel = p.startsWith(prefix) ? p.slice(prefix.length) : p;
-            const target = /[\s()<>]/.test(rel) ? `<${rel}>` : rel;
-            return `![](${target})`;
-          });
+          const links = imageLinks(r.paths ?? [], docDir);
           if (links.length) editorRef.current?.insertAt(pos, links.join("\n"), true);
           toast.success(`Uploaded ${links.length} image${links.length === 1 ? "" : "s"}`, {
             description: (r.paths ?? []).join(", "),

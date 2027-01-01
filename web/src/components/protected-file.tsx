@@ -15,28 +15,12 @@ import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { navigate } from "@/hooks/use-route";
 import { api, errorMessage, type FileInfo, type HiddenReason } from "@/lib/api";
 import { dirname } from "@/lib/paths";
+import { confirmReveal, isRevealConfirmed, subscribeReveal } from "@/lib/reveal-confirmed";
 
-/** Protected files the user chose to see, for this session only (never saved). */
-const confirmed = new Set<string>();
-const listeners = new Set<() => void>();
-
-function confirm(path: string) {
-  confirmed.add(path);
-  listeners.forEach((l) => l());
-}
-
-function subscribe(l: () => void) {
-  listeners.add(l);
-  return () => listeners.delete(l);
-}
-
-/** Whether the user clicked "Show contents" for this protected file; Edit waits for it. */
-export function isRevealConfirmed(path: string): boolean {
-  return confirmed.has(path);
-}
+export { isRevealConfirmed };
 
 export function useRevealConfirmed(path: string | null | undefined): boolean {
-  return useSyncExternalStore(subscribe, () => (path ? confirmed.has(path) : false), () => false);
+  return useSyncExternalStore(subscribeReveal, () => (path ? isRevealConfirmed(path) : false), () => false);
 }
 
 const NOTICES: Record<Exclude<HiddenReason, "deny">, string> = {
@@ -73,7 +57,7 @@ export function ProtectedFileView({ file, reloadKey }: { file: FileInfo; reloadK
             <div className="mt-2 flex gap-2">
               <Button
                 size="sm"
-                onClick={() => confirm(file.path)}
+                onClick={() => confirmReveal(file.path)}
               >
                 Show contents
               </Button>

@@ -20,13 +20,12 @@ import { Input } from "@/components/ui/input";
 import { ApiError, errorMessage, type AppConfig, type TreeResponse } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { editApi, editMaxBytes, foldName, nameRules, uploadProblem, validateName } from "@/lib/edit-api";
+import { dropMovePlan, duplicateName, joinPath as join } from "@/lib/file-ops-plan";
 import { basename, dirname } from "@/lib/paths";
 import { useReturnFocus } from "@/lib/return-focus";
 import { EditOpsContext, ownMoves, type EditOps } from "./edit-context";
 import { HistorySheet } from "./history-sheet";
 import { TrashSheet } from "./trash-sheet";
-
-const join = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 
 type NameMode = "newFile" | "newFolder" | "rename" | "duplicate";
 
@@ -68,11 +67,6 @@ export interface FileOpsProviderProps {
   /** the editor's current text for `path`, if it is open */
   editorText: (path: string) => string | null;
   children: ReactNode;
-}
-
-function stemSplit(name: string): [string, string] {
-  const i = name.lastIndexOf(".");
-  return i > 0 ? [name.slice(0, i), name.slice(i)] : [name, ""];
 }
 
 export function FileOpsProvider(props: FileOpsProviderProps) {
@@ -267,12 +261,13 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
       rename: (path, isDir) => setNameState({ mode: "rename", dir: dirname(path), path, isDir, value: basename(path) }),
       moveTo: (path, isDir) => setMoveState({ path, isDir, target: null }),
       dropMove: (from, toDir, isDir) => {
-        if (dirname(from) === toDir) return;
-        if (isDir && (toDir === from || toDir.startsWith(`${from}/`))) {
+        const plan = dropMovePlan(from, toDir, isDir);
+        if (plan.kind === "same") return;
+        if (plan.kind === "into-self") {
           toast.error("A folder cannot be moved into itself");
           return;
         }
-        const to = join(toDir, basename(from));
+        const to = plan.to;
         setConfirm({
           title: `Move ${basename(from)}?`,
           description: (
@@ -286,9 +281,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
         });
       },
       duplicate: (path) => {
-        const [stem, ext] = stemSplit(basename(path));
-        let candidate = `${stem} copy${ext}`;
-        for (let i = 2; existing.has(foldName(join(dirname(path), candidate))) && i < 100; i++) candidate = `${stem} copy ${i}${ext}`;
+        const candidate = duplicateName(path, (p) => existing.has(foldName(p)));
         setNameState({ mode: "duplicate", dir: dirname(path), path, value: candidate });
       },
       copyPath: (path) => {
