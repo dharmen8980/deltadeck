@@ -58,6 +58,15 @@ test("tracked kinds: docx through its markdown", () => {
   assert.equal(isMarkdownText("mermaid"), false);
 });
 
+// A CSV's text is read once per new version (/api/content) for the banner, Show changes and the
+// snapshot, though its viewer pages through /api/csv; an .xlsx has no tracked text (NFR-PERF-OPEN-09).
+test("tracked kinds: csv by its own text, xlsx not at all", () => {
+  assert.equal(isTracked("csv"), true);
+  assert.equal(trackedMax("csv"), CONTENT_MAX);
+  assert.equal(isMarkdownText("csv"), false);
+  assert.equal(isTracked("xlsx"), false);
+});
+
 test("line marks: code, text and json; not markdown, mermaid, csv or docx", () => {
   for (const k of ["code", "text", "json"]) assert.equal(hasLineMarks(k), true, k);
   for (const k of ["markdown", "mermaid", "csv", "docx", "image", "pdf"]) assert.equal(hasLineMarks(k), false, k);

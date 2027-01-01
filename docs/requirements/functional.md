@@ -232,7 +232,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-UI-26 | Folder switcher | Folder settings menu: current, recent (click switches, × removes), Choose folder… with waiting toast; asks to save unsaved edits first. | components/root-switcher.tsx:40-224; components/app-shell.tsx:920-922 | test_roots.py::test_pick_switch_forget (server side) |
 | FR-UI-28 | Instant re-open | Cached text, docx, first table page, metadata render at once for the same mtime+size; metadata always re-asked; a changed file reloads. | lib/file-cache.ts:1-151; lib/file-cache-core.ts; components/app-shell.tsx:110-124, 676-700 | file-cache-core.test.ts (FileStore tests) |
 | FR-UI-29 | Hover/press prefetch | 80 ms dwell, pointer-down (heavy, incl. a table page), keyboard focus; leaving cancels; shared requests fetch once. | components/file-tree.tsx:253-272; lib/file-cache.ts:153-197 | file-cache-core.test.ts (SharedRequests, PrefetchQueue tests) |
-| FR-UI-30 | Open-time parallel fetch | First open of a tree-listed file starts content alongside metadata; common grammars warmed at idle. | components/app-shell.tsx:703-715, 314 | UNTESTED |
+| FR-UI-30 | Open-time parallel fetch | First open of a tree-listed file starts content (markdown, mermaid, code, json ≤300 KB) or the first table page (csv, xlsx) alongside metadata; common grammars warmed at idle. | components/app-shell.tsx:703-715, 314 | UNTESTED |
 | FR-UI-31 | Rendered caches | Highlighted lines and mermaid SVGs cached so Back and theme-switch-back show at once. | lib/shiki.ts; lib/render-cache.ts; components/viewers/mermaid-viewer.tsx:110-152 | render-cache.test.ts (all 3) |
 
 ## Web UI: file tree

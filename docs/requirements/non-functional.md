@@ -448,10 +448,15 @@ not weaken.
 - Cold colour is later than "settled" for code-viewer.tsx and README.md
   (NFR-PERF-OPEN-02, -05): "settled" is the first quiet DOM window, so it can
   end before highlighting lands. Compare each column only with itself.
-- NFR-PERF-OPEN-09: orders-25k.csv now makes 5 requests on cold open (also
-  `/api/content`); an earlier profile in the same session saw 4. Recorded as
-  is, but it looks like the open-time parallel fetch (FR-UI-30) asking for
-  content a table does not use. Worth checking before the refactor freezes it.
+- NFR-PERF-OPEN-08/-09: the one `/api/content` on a cold CSV open is not the
+  open-time parallel fetch (FR-UI-30 asks only for the first table page for
+  csv/xlsx). It is the change tracker reading the CSV's text once, after
+  `/api/file`, for the "changed since viewed" snapshot, banner and **Show
+  changes** (FR-CHANGES-11; change-rules.test.ts "tracked kinds: csv by its
+  own text, xlsx not at all"). Warm and Back opens reuse the snapshot and make
+  no `/api/content`; .xlsx has no tracked text and never makes one. The 5th
+  request on orders-25k.csv (4 on small.csv) is the `/api/seen/commit` of the
+  file left before it, landing inside the measured window.
 - NFR-PERF-IDX-02 and NFR-PERF-API-10 (first call) vary widely between runs;
   their tolerances are wider on purpose.
 - The memory script was changed between runs (hiding.py now waits for
