@@ -816,3 +816,73 @@ of fs. Moving `fold` out of fs would undo S2's decision.
     (X 6.0 to 6.2). search-repo-render is 21.8 to 22.0 ms after (Y) against 16.1 to 17.5 before (X).
   - Every other route is within ±0.4 ms.
   - Verdict: no regression.
+
+## S5 (3/4): tree/ package
+
+`store.py` (958 lines) is now the `tree/` package: `entries` (89 lines), `scopes` (65), `verdicts` (137),
+`scan` (225), `apply` (189), `apply_steps` (124), `backstop` (126), `pubsub` (37) and `store` (121). `Store`
+is composed from the mixins `TreeVerdicts`, `TreeScanner`, `TreeApplier`, `TreeBackstop` and `TreeScopes`,
+the same way `PathGuard` and `Hiding` are. It holds its live-update streams as a `Broadcaster` (`Store.bus`),
+which is composition, not a mixin. `store.py` is deleted with no shim. Its importers (app, events,
+reconcile, edit/editor, search/{index,maintenance,selection,querying}, hiding/settle under TYPE_CHECKING, and
+11 test files) import from `deltadeck.tree`, whose barrel exports `Store`, `Entry`, `Change`, `STREAM_CLOSED`
+and `pacer`. The store ↔ reconcile `__getattr__` shim is deleted. Its users were 3 test files reaching
+reconcile names through `store_mod`, and they now import `deltadeck.reconcile`. Step 4 moves them on to
+`watch/`. With the shim gone, tree imports nothing from reconcile, and reconcile imports tree at the top level.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S5 | `store.py` (whole module) | split into `tree/{entries,scopes,verdicts,scan,apply,apply_steps,backstop,pubsub,store}.py`; deleted, no shim | Plan §2.1 (`store→tree`). Every importer was updated, so a shim would have no user | app, events, reconcile, edit/editor, search ×4, hiding/settle, 11 tests, helpers/store, helpers/watch | FR-API-02, FR-LIVE-01, -07, -08, FR-HIDE-07, -16, -18, FR-EDIT-14, FR-SEEN-12 |
+| S5 | `store.__getattr__`, `_RECONCILE_NAMES` | removed | §1.7 lists it as real dead code once the tests are retargeted. It hid the store ↔ reconcile cycle | test_watch_loop, test_intervals_mounts (`reconcile_mod.*`, `from deltadeck.reconcile import _apply_batch, watch_loop, backstop_intervals`), helpers/watch (`Reconciler`) | NFR-LIMIT-WATCH-* |
+| S5 | `Store._apply_scopes_inner` (148 lines) | `TreeApplier._apply_scopes_inner` (about 15 lines) → `_expand_scopes` (links and other spellings), `_rescan` (into `apply_steps.Found`, with the ancestor-dir check), `_old_state`, `_commit` (diff, under the state lock) and `_install`. Rename inference is now pure functions: `apply_steps.file_diff`, `infer_renames` → `_known_moves`, `_same_name`, `_in_place` (with `_by_dir_sig`) | Over 60 lines (§1.6). Pass order, sort order, the list that `ch.modified.remove` mutates and the lock scopes are unchanged | — | FR-LIVE-08, NFR-REL-07 |
+| S5 | 4 copies of `ch.renames.append(...)` + `renamed_from.add` + `renamed_to.add`; the twin `left_del`/`left_add` loops | merged into `apply_steps.Renames.pair` and `_by_dir_sig` | Duplicate code. Pairs are found in the same order | — | FR-LIVE-08 |
+| S5 | `if sigs: with _state_lock: _commit_sigs(sigs)` ×2 (inner) and `with _state_lock: _commit_sigs(sigs)` ×2 (`_relist_locked`, `sweep`) | merged into `TreeApplier._record_sigs` | Duplicate code. With empty sigs, the two backstop sites no longer take the lock just to commit nothing. No state differs | — | FR-LIVE-07 |
+| S5 | `Store.bind_loop`, `Store._loop` | removed, along with the `store.bind_loop(...)` call in the app lifespan | Not needed: `_loop` was written and never read (grep over server, tests and scripts) | app | FR-LIVE-01 |
+| S5 | `store.log` (`getLogger("deltadeck.store")`) | removed | Not needed: nothing logged through it. reconcile keeps its own logger under the same name | — | — |
+| S5 | pub/sub (`_subscribers`, `subscribe` … `_put`, `on_subscribe`) | `tree/pubsub.py:Broadcaster`, held as `Store.bus`. Store keeps one-line `subscribe`, `unsubscribe`, `subscriber_count`, `close_streams`, `publish` and `publish_event`, so the 14 call sites do not change. `on_subscribe` is on the bus (`store.bus.on_subscribe = ...` in app), and `_put` is `Broadcaster.put` | Plan §3 (Broadcaster by composition) | app; seen/test_routes (`store._subscribers` → `store.subscriber_count()`) | FR-LIVE-01, FR-SEEN-12, NFR-MEM-CAP-08 |
+| S5 | `_dir_sig`, `_pacer`, `_under`, `_scope_test`, `_INSIDE` | `entries.dir_sig`, `entries.pacer`, `scopes.under`, `scopes.scope_test`, `verdicts.INSIDE` | Used across modules (§1.2): reconcile uses pacer, scan and backstop use INSIDE, apply and apply_steps use the scope helpers | reconcile, test_reconciler | NFR-LIMIT-WATCH-10, -11 |
+| S5 | literals `4`, `20000`, `64`, `256` | `scopes.FEW_SCOPES`, `entries.KIND_CACHE_MAX`, `entries.CANCEL_CHECK_EVERY`, `pubsub.STREAM_QUEUE_MAX` (values unchanged) | §1.3. Covers ruff's 2 PLR2004 findings in `store.py` | ruff baseline: `store.py` entry removed (`--update`) | NFR-MEM-CAP-08 |
+| S5 | size baseline `store.py` 852 | removed (`--update`) | File gone; every tree module is under the 250-line warning | — | — |
+| S5 | comments and docs naming `store.py` | cli.py (the watchfiles lazy import is in reconcile.py; the comment was already stale), reconcile.py docstring; Code columns of FR-API-02, FR-HIDE-07, -16, -18, FR-EDIT-14, FR-SEEN-12, FR-LIVE-01, -07, -08, NFR-MEM-CAP-08, NFR-LIMIT-WATCH-10, -11, NFR-REL-07, -13 | Symbol references follow the move | — | the rows named |
+| S5 | bench: `server/deltadeck/store.py` in the `rapid` list of plan-repo.json | `server/deltadeck/tree/scan.py` | The file is gone (rapid opens have no needle) | — | NFR-PERF-OPEN-* |
+
+- **Monkeypatches retargeted to the module that reads the value, each proven live.** Each was
+  broken on its own with bytecode caches cleared, the named test was run, and the patch was restored:
+  - `entries_mod.RACY_NS` (`trusted_sigs`, read by `dir_sig`). Dropping the patch made
+    test_directory_pass_relists_only_changed_directories fail.
+  - `scan_mod.os.scandir` (read by `TreeScanner._walk`). Dropping the patch made the same test fail.
+  - `scopes_mod.os.path.realpath` (read by `TreeScopes.scope_of`). The test asserts that realpath is never
+    called, so removing the patch would prove nothing. Instead, `scope_of` was made to call realpath on every
+    path, and test_small_batch_does_not_resolve_every_path failed.
+  - `store_mod.<reconcile constant>` and `store_mod.mount_type` became `reconcile_mod.*`. These are reads,
+    not patches, apart from the existing `reconcile_mod.mount_type` patch.
+- **Parity:** a differential fuzz ran the old `store.py` (loaded from HEAD as a side module) and
+  `tree.Store` on the same folders. It used 500 seeds of random creates, deletes, moves (same folder and
+  across folders, half with known renames), edits, folder moves, mkdir and rmtree, then applied the result
+  through `apply_scopes([""])`, `apply_scopes` with scopes and renames, `quick_check` or `sweep`. Across
+  5357 changes (3055 renames, 1490 modified, 3085 with dirs_changed), `Change.to_json()`, `snapshot()` and
+  the `_dir_sigs` keys were identical every time.
+- **Import cycles:** every tree module, reconcile, events, app, hiding, hiding.settle, search, edit.editor,
+  roots and cli each import alone in a fresh interpreter. `pkgutil.walk_packages` over `deltadeck` imports
+  everything.
+- **Checks:**
+  - pytest: 462 passed.
+  - check-ruff: within baseline, 29 findings in 14 files. The `store.py` entry was removed.
+  - check-sizes: ok, with 17 baselined offenders and 5 warnings, none in `tree/`.
+  - check-test-imports: ok.
+  - web: 357 tests pass; lint shows 177 warnings and 0 errors; typegen, tsc and build are ok.
+  - desktop: 27 tests pass; typecheck is ok.
+- **Perf (`start lat`, ports 9360/9364, `SKIP_BUILD=1`):** "before" is a worktree at 0834109 with its own
+  venv and harness. Runs went in the order B A A B, then the crossovers X Y (X is the new code on the old
+  folder, Y the old code on the new folder, via `BENCH_PYTHON`), then A B B A. Load average was 1.8 to 3.7.
+  Medians of the four B runs against the four A runs:
+  - cold start 338 against 332 ms; cold repo index 1.47 against 1.48 s.
+  - cold big index 4.11 against 3.97 s; B1 had an outlier at 5.6 s.
+  - warm big index 524 against 509 ms; tree-big 141.4 against 144.4 ms; search-big 30.4 against 30.9 ms.
+  - Every other route is within ±0.2 ms.
+  - Warm repo start was 316 against 334 ms, with X1 at 382. Re-run in isolation (the same frozen folder,
+    6 alternating warm starts each) it was 329 ms old against 328 ms new.
+  - tree-repo (7.6 against 8.2 ms) and search-repo-render (28.9 against 22.3 ms) follow the folder, not the
+    code. The new folder's tree is 7 % larger (131.6 against 122.6 KB; 922 against 859 indexable files).
+    X gave 7.7 and 29.2, and Y gave 8.2 and 22.1.
+  - Verdict: no regression.
