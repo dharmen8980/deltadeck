@@ -2,8 +2,8 @@
 merged table cells, style maps and bookmarks."""
 
 import pytest
-from deltadeck import docx as docxmod
 from deltadeck.docx import convert_docx, sanitize
+from deltadeck.docx import markdown as docx_markdown
 from helpers.docx_build import STYLES, anchor_link, make_docx, para, rich, run
 
 pytestmark = pytest.mark.usefixtures("fresh_docx_cache")
@@ -71,7 +71,7 @@ def test_rowspan_keeps_markdown_columns():
     assert 'rowspan="2"' in r.html
     assert r.markdown == ("| A | B | C |\n| --- | --- | --- |\n| tall | x1 | x2 |\n|  | y | z |\n| a | b | c |\n")
     # a span in the middle column, and one in the last column
-    h = docxmod._table(sanitize('<table><tr><td>1</td><td rowspan="3">m</td><td rowspan="2">r</td></tr>'
+    h = docx_markdown._table(sanitize('<table><tr><td>1</td><td rowspan="3">m</td><td rowspan="2">r</td></tr>'
                                 "<tr><td>2</td></tr><tr><td>3</td><td>r3</td></tr></table>").children[0])
     assert h.split("\n")[2:] == ["| 2 |  |  |", "| 3 |  | r3 |"]
 

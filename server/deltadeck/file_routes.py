@@ -31,17 +31,14 @@ from .api.security import same_site_request
 from .config import Settings
 from .core.hashing import sha256_hex
 from .core.units import MB
-from .docx import DOCX_MAX, convert_cached
+from .docx import limits as docx_limits
+from .docx.cache import convert_cached
 from .paths import INLINE_MIME, PathGuard, ext_of, kind_of, mime_of
-from .pdf import ORIENTATIONS, PAPERS, PdfJob
-from .readers import (
-    CONTENT_MAX,
-    PAGE_OFFSET_MAX,
-    read_content,
-    read_csv,
-    read_xlsx,
-    text_chunks,
-)
+from .pdf.job import ORIENTATIONS, PAPERS, PdfJob
+from .readers.delimited import read_csv
+from .readers.table import PAGE_OFFSET_MAX
+from .readers.text import CONTENT_MAX, read_content, text_chunks
+from .readers.xlsx import read_xlsx
 
 log = logging.getLogger("deltadeck")
 
@@ -168,8 +165,8 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
             return detail(400, "not a .docx file")
         if fmt not in ("html", "markdown"):
             return detail(400, "format must be html or markdown")
-        if st.st_size > DOCX_MAX:
-            return detail(413, f"document larger than {DOCX_MAX // MB} MB", size=st.st_size)
+        if st.st_size > docx_limits.DOCX_MAX:
+            return detail(413, f"document larger than {docx_limits.DOCX_MAX // MB} MB", size=st.st_size)
         try:
             res = convert_cached(r.real, images=fmt == "html", st=st)
         except OSError:
@@ -200,7 +197,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
         paper, orientation = paper.lower(), orientation.lower()
         if paper not in PAPERS or orientation not in ORIENTATIONS or toc not in ("0", "1", "true", "false"):
             return detail(400, "paper must be a4|letter, orientation portrait|landscape, toc 0|1")
-        if st.st_size > (DOCX_MAX if kind == "docx" else CONTENT_MAX):
+        if st.st_size > (docx_limits.DOCX_MAX if kind == "docx" else CONTENT_MAX):
             return detail(413, "file too large to export", size=st.st_size)
         if not os.path.isfile(os.path.join(settings.ui_dir, "print.html")):
             return detail(503, "UI build not found; run 'npm run build' in web/")

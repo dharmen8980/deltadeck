@@ -9,7 +9,7 @@ export const READY_POLL_MS = 100;
 export const MM_PER_INCH = 25.4;
 export const ERROR_DETAIL_MAX = 300;
 export const CLEAR_STORAGE_TIMEOUT_MS = 5_000;
-/** The globals the web print page (web/src/components/print-document.tsx) sets; pdf.py reads the same. */
+/** The globals the web print page (web/src/components/print-document.tsx) sets; the server's pdf/renderer.py reads the same. */
 export const PRINT_PAGE_GLOBALS = {
   ready: "window.__PDF_READY__ === true",
   errors: "window.__PDF_ERRORS__ || {}",

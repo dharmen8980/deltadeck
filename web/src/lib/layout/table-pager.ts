@@ -27,7 +27,7 @@ export interface PagerState {
   paged: boolean;
 }
 
-/** Largest offset the server accepts (PAGE_OFFSET_MAX in readers.py). */
+/** Largest offset the server accepts (PAGE_OFFSET_MAX in readers/table.py). */
 export const PAGE_OFFSET_MAX = 1e12;
 
 const size = (p: TablePage) => Math.max(1, Math.floor(p.pageSize) || 1);

@@ -3,17 +3,18 @@
 import os
 
 import pytest
-from deltadeck import readers
-from deltadeck.readers import read_csv, read_xlsx
+from deltadeck.readers import delimited, table, xlsx
+from deltadeck.readers.delimited import read_csv
+from deltadeck.readers.xlsx import read_xlsx
 from helpers.fs import write
 from helpers.server import running
 
 
 @pytest.fixture
 def small_pages(monkeypatch):
-    monkeypatch.setattr(readers, "CSV_MAX_ROWS", 10)
-    monkeypatch.setattr(readers, "CSV_CHECKPOINT", 4)
-    monkeypatch.setattr(readers, "XLSX_MAX_ROWS", 10)
+    monkeypatch.setattr(delimited, "CSV_MAX_ROWS", 10)
+    monkeypatch.setattr(delimited, "CSV_CHECKPOINT", 4)
+    monkeypatch.setattr(xlsx, "XLSX_MAX_ROWS", 10)
 
 
 def _rows(n, start=0):
@@ -44,7 +45,7 @@ def test_csv_checkpoints_recorded_and_used(tmp_path, small_pages):
     p = tmp_path / "t.csv"
     write(p, "a,b\n" + _rows(25))
     read_csv(str(p), "csv")
-    idx = readers._csv_index[str(p)]
+    idx = delimited._csv_index[str(p)]
     assert len(idx.points) == 7 and idx.total == 25  # rows 0, 4, ..., 24
     with open(p, "rb") as f:
         data = f.read()
@@ -83,7 +84,7 @@ def test_csv_checkpoints_reset_when_file_changes(tmp_path, small_pages):
     os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
     page = read_csv(str(p), "csv", 12)
     assert page["rows"][0] == ["112", "longer value 112"] and page["total_rows"] == 18
-    assert readers._csv_index[str(p)].sig == (os.stat(p).st_size, os.stat(p).st_mtime_ns)
+    assert delimited._csv_index[str(p)].sig == (os.stat(p).st_size, os.stat(p).st_mtime_ns)
 
 
 def test_tsv_pages(tmp_path, small_pages):
@@ -94,7 +95,7 @@ def test_tsv_pages(tmp_path, small_pages):
 
 
 def test_csv_estimated_total_on_deep_pages(tmp_path, monkeypatch, small_pages):
-    monkeypatch.setattr(readers, "CSV_COUNT_MAX", 16 * 1024)
+    monkeypatch.setattr(delimited, "CSV_COUNT_MAX", 16 * 1024)
     p = tmp_path / "h.csv"
     write(p, "h1,h2\n" + "".join(f"{i:06d},x\n" for i in range(20_000)))
     first = read_csv(str(p), "csv")
@@ -108,7 +109,7 @@ def test_csv_estimated_total_on_deep_pages(tmp_path, monkeypatch, small_pages):
 
 
 def test_csv_page_size_estimated_for_wide_last_page(tmp_path, monkeypatch):
-    monkeypatch.setattr(readers, "TABLE_MAX_CELLS", 100)
+    monkeypatch.setattr(table, "TABLE_MAX_CELLS", 100)
     p = tmp_path / "w.csv"
     write(p, ",".join("h" * 10) + "\n" + "".join(",".join([str(i)] * 10) + "\n" for i in range(25)))
     first = read_csv(str(p), "csv")

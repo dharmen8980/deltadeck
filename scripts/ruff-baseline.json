@@ -14,11 +14,6 @@
   "server/deltadeck/desktop.py": {
     "PLR2004": 9
   },
-  "server/deltadeck/docx.py": {
-    "B023": 2,
-    "BLE001": 2,
-    "RUF023": 1
-  },
   "server/deltadeck/edit.py": {
     "I001": 1,
     "PIE810": 1,
@@ -53,15 +48,6 @@
   },
   "server/deltadeck/paths.py": {
     "PIE810": 1
-  },
-  "server/deltadeck/pdf.py": {
-    "BLE001": 1,
-    "ISC004": 1,
-    "PLR2004": 1
-  },
-  "server/deltadeck/readers.py": {
-    "PLR1730": 1,
-    "PLR2004": 2
   },
   "server/deltadeck/reconcile.py": {
     "BLE001": 1,

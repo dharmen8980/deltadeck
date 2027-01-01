@@ -1,8 +1,8 @@
 // PDF export in Electron's own Chromium: the bridge's /pdf job renders the viewer's static /print
 // page in a hidden, offscreen, sandboxed window on a non-persistent session whose every request
-// that is not same-origin with the viewer is blocked (the equivalent of pdf.py's route guards),
+// that is not same-origin with the viewer is blocked (the equivalent of the server's pdf/guards.py),
 // then webContents.printToPDF. One render at a time; the window is destroyed after each job.
-// Error statuses and messages match pdf.py (504/503/502/500). Every await on the page is raced
+// Error statuses and messages match pdf/renderer.py (504/503/502/500). Every await on the page is raced
 // against a deadline, so a hung print page (renderer spinning) fails the job with 504, the renderer
 // is killed and the queue moves on, instead of wedging every later export.
 
