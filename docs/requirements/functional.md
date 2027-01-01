@@ -404,8 +404,8 @@ measurable side (speed, memory, limits, security rules) is in
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
 | FR-PRINT-01 | Browser print | md/docx Print → `window.print()`; print CSS hides chrome and marks; code coloured in light, plain in dark; all virtual rows render. | components/file-header.tsx (FileHeader); app/globals.css; components/viewers/code-viewer.tsx (CodeLines.before); components/viewers/data-table.tsx (DataTable) | UNTESTED |
-| FR-PRINT-02 | PDF menu | md/mmd/docx (not protected): Download PDF, A4/Letter, Auto/Portrait/Landscape, TOC; saved as `ldv.pdf-options`; warnings from headers. | components/pdf-menu.tsx; lib/constants/storage-keys.ts (pdfOptions) | documents/test_pdf.py::test_pdf_head_and_auto_orientation (server side); bridge.test.js::parsePdfRequest accepts the viewer's print page |
-| FR-PRINT-03 | Print page | `/print?p=&paper=&orientation=&toc=`: light theme, cover, optional TOC, orientation for diagrams; sets `__PDF_READY__/__PDF_ERRORS__/__PDF_TITLE__/__PDF_ORIENTATION__`. | components/print-document.tsx; app/print/page.tsx | pdf.test.js::within…; documents/test_pdf.py::test_pdf_end_to_end |
+| FR-PRINT-02 | PDF menu | md/mmd/docx (not protected): Download PDF, A4/Letter, Auto/Portrait/Landscape, TOC; saved as `ldv.pdf-options`; warnings from headers. | components/pdf-menu.tsx; lib/constants/storage-keys.ts (pdfOptions) | documents/test_pdf.py::test_pdf_head_and_auto_orientation (server side); bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
+| FR-PRINT-03 | Print page | `/print?p=&paper=&orientation=&toc=`: light theme, cover, optional TOC, orientation for diagrams; sets `__PDF_READY__/__PDF_ERRORS__/__PDF_TITLE__/__PDF_ORIENTATION__`. | components/print-document.tsx; app/print/page.tsx | bridge/within.test.js::within…; documents/test_pdf.py::test_pdf_end_to_end |
 
 ## Web UI: keyboard
 
@@ -517,7 +517,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-DIST-INST-06 | Uninstall | Removes the app (and Linux desktop entry/icon), keeps user data and says where. | install.sh (mac_uninstall, linux_uninstall) | packaging/test_installer.py::test_uninstall_keeps_user_data (Linux; macOS UNTESTED) |
 | FR-DIST-INST-07 | `--build` from source | Checks git, Node ≥23.6, uv; clones/fetches `~/.deltadeck/src`; dist; installs the result. | install.sh (check_build_tools, build_from_source) | UNTESTED |
 | FR-DIST-INST-08 | Cleanup | EXIT trap detaches the dmg and removes temps; INT/TERM exit 130. | install.sh (cleanup, main) | packaging/test_installer.py::test_verified_download_installs, ::test_checksum_mismatch_installs_nothing (temp dir removed; dmg detach and INT/TERM UNTESTED) |
-| FR-DIST-SITE-01 | Marketing site | `site/` static Next.js export for deltadeck.dev (Vercel, @vercel/analytics). | site/next.config.ts (config); site/package.json (scripts) | UNTESTED |
+| FR-DIST-SITE-01 | Marketing site | `site/` static Next.js export for deltadeck.dev (Vercel, @vercel/analytics). | site/next.config.ts (config); site/package.json (scripts); site/src/app/page.tsx (Home) | UNTESTED |
 
 ## Retired IDs
 

@@ -12,7 +12,6 @@
   "server/deltadeck/search.py": 1123,
   "server/deltadeck/seen.py": 420,
   "server/deltadeck/store.py": 852,
-  "site/src/app/page.tsx": 446,
   "web/src/components/app-shell.tsx": 935,
   "web/src/components/changes/whats-new.tsx": 398,
   "web/src/components/edit/code-editor.tsx": 601,

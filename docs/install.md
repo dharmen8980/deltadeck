@@ -98,7 +98,7 @@ packages the app for this machine's CPU only. Open the `.dmg` and drag the app
 to Applications, or run the AppImage. A locally built app is not quarantined.
 More in [Desktop app](desktop.md) and [Development](development.md).
 
-To run the browser version from a clone instead, see [Get it](../README.md#get-it).
+To run the browser version from a clone instead, see [From source](../README.md#from-source).
 
 ## Browser version: uvx, uv tool, pipx
 
