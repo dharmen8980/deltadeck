@@ -1001,3 +1001,47 @@ between files; W4 splits them).
   2,150,313 → 2,148,139 B (−2,174, 22 files both), CSS 158,047 B both, 167 files both. An earlier
   after-build carried +18 B of CSS: Tailwind scans the tests, and the word "grow" in a new assertion
   message made a `.grow` rule; the message was reworded and the CSS is byte-identical again.
+
+## W4C
+
+The Hidden files dialog (`hidden-files-dialog.tsx`, 1003 code lines) split in three layers: pure
+builders in `lib/hiding` (tested), one hook for the changes plus one per fetch in `hooks/hiding`, and
+presentational pieces in `components/hiding`. The button and the Hide menu item moved beside them.
+`protected-file.tsx` stays where it is (it belongs to the viewer path in app-shell, which track (a)
+owns); moving it is left for the shell rebase.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| W4C | hidden-files-dialog.tsx:TNode, CheckSpec, keysOf, findNode, safeId, rowIcon, plural, kindWord, markStale, ChildList, Body.rowNode / childNodes / builtinNodes / userNodes | moved to lib/hiding/hidden-tree.ts (rowNode, childNodes, builtinNode, userNode over a NodeCtx); icons become a NodeIcon descriptor drawn by RowTree, code names a `code` flag | Can it be nicer: the builders were render closures and untestable; as data they run under node --test. Same keys, labels, hints, titles and callbacks | hidden-files-body, row-tree | FR-HIDDEN-01, -03, -04, -05 |
+| W4C | hidden-files-dialog.tsx:Body sections loop, gitState / dotState, userItems, patterns, countPaths | moved to lib/hiding/hidden-sections.ts (buildSections, toggleHeaderState, userItems, listPatterns, countPaths, groupRows) | The two identical git / dot header-state expressions merged into toggleHeaderState | hidden-files-body | FR-HIDDEN-01, -02, -04 |
+| W4C | hidden-files-dialog.tsx:PAGE, RELOAD_DEBOUNCE_MS, COUNT_RETRY_MS, COUNT_TRIES, ADD_BATCH; the literals 2000 and 5000 in the notes | moved to lib/hiding/constants.ts (PAGE renamed HIDDEN_PAGE); new HIDDEN_CHILDREN_CAP / HIDDEN_LIST_CAP, pinned to the server's HIDDEN_LIST_MAX / ITEMS_MAX by a test | Named constants per feature; same values | group-section, hidden-files-body, hooks/hiding | NFR-LIMIT-WEB-27, NFR-LIMIT-DUP-08, NFR-LIMIT-HID-01, -08 |
+| W4C | hidden-files-dialog.tsx:Body run, stick, setRows, setPatterns, onGitHeader, onDotHeader, combine | moved to hooks/hiding/use-hiding-changes.ts (useHidingChanges); onGitHeader and onDotHeader merged into toggleHeader(group, rows, hideNew) | One hook keeps pending, busy and sticky together. The two header handlers were identical apart from the flag setter and the rows; the merged one sends the same paths (hide: rows shown now without a show choice; show: every row) | hidden-files-body | FR-HIDDEN-02, -06 |
+| W4C | hidden-files-dialog.tsx:Body setPending(prune done) in the items fetch | moved to useHidingChanges as a render-phase update when `items` changes | What depends on it: the listing and the prune must land in one render (no flash of the old eye); adjusting state while rendering keeps that, and items only change on a successful fetch, as before | — | FR-HIDDEN-06 |
+| W4C | hidden-files-dialog.tsx:Body setRows' two setSticky calls (add, then unstick) | merged into one stick(list, unstick) update | Same order in one updater; they were batched already | — | FR-HIDDEN-04 |
+| W4C | hidden-files-dialog.tsx:Body state / items fetches, reload timer; expansion and /api/hidden effect; counts effect | moved to hooks/hiding/use-hiding-items.ts (useHidingItems, useDebouncedReload), use-hidden-children.ts (useHiddenChildren), use-hidden-counts.ts (useHiddenCounts) | Hook-only code lives in hooks/. useAsync was not reused: the listing keeps its rows on a failed refresh and the Retry clears the error at once, which useAsync does not do. Effect order on mount is reload cleanup, settings, listing, children, counts, then the hidden-changed subscription (it was subscribed before children and counts; all run in one commit, so nothing can arrive in between) | hidden-files-body | FR-HIDDEN-03, -04, -06 |
+| W4C | hidden-files-dialog.tsx:Check, RowTree, GroupSection, Body footer form, Body | split into components/hiding/hidden-check.tsx (HiddenCheck), row-tree.tsx, group-section.tsx, add-pattern-form.tsx (AddPatternForm, owns its input state), hidden-files-body.tsx (HiddenFilesBody); the dialog shell stays in hidden-files-dialog.tsx | Files ≤ 250 lines; the eye's click and Space share nextVisible (it was written out twice) | hidden-files-button | FR-HIDDEN-01, -03, -05; NFR-A11Y-03 |
+| W4C | components/hidden-files-button.tsx, hide-menu.tsx | moved to components/hiding/ | Feature folder. 99 in the badge named BADGE_MAX | app-shell.tsx, file-tree.tsx (one import line each) | FR-TREE-10, FR-HIDDEN-07 |
+| W4C | "Could not change the hidden files" (dialog and Hide menu) | merged into lib/messages/hiding.ts (HIDING_MESSAGES.changeFailed), with the dialog's Empty / truncated / nothing-hidden lines | DRY; same strings | hide-menu, hidden-tree, hidden-files-body | FR-HIDDEN-06, -07 |
+| W4C | scripts/size-baseline.json: hidden-files-dialog.tsx (1003) | removed | The largest new file is lib/hiding/hidden-tree.ts (under 250 code lines) | — | NFR-SIZE-* |
+
+**Verification (W4C).**
+- **Behaviour parity (QA):** a headless Chrome script (playwright-core) drove the before (421d795) and
+  after builds, each on a fresh copy of one fixture folder (Built-in with a 4-folder `__pycache__`
+  sub-group, dotfiles, git-ignored files, a `.env`) and a fresh data dir, and recorded the dialog's
+  normalized outerHTML and the tree after each step: open; show then hide a dotfile; add `*.tmp`,
+  then remove it with its eye; a rejected pattern (`../x`); the Dotfiles, Git-ignored and Built-in
+  header eyes on and off; keys in the Built-in tree (Right expands, Down, End, Home, Space twice,
+  Left); the listing failing on open (Retry shown) and Retry loading it; focus back on the eye button
+  after Escape; right-click Hide on a tree row (toast "Hidden a.md" with Undo) and Undo. All 39
+  recorded values are identical, no page errors.
+- **FR/NFR checked:** FR-HIDDEN-01…07, FR-TREE-10, NFR-A11Y-03, NFR-LIMIT-WEB-27, NFR-LIMIT-DUP-08,
+  NFR-LIMIT-HID-01, -08. Code columns moved to the new files and symbols; FR-HIDDEN-03 now names the
+  tree-data tests (the key handling stays manual) and stays in Coverage gaps.
+- **Checks:** pytest 462 passed; check-ruff within its baseline; check-sizes passes (baseline entry
+  removed); check-test-imports ok (204 files); web 377/377 tests (20 new), lint 153 warnings (was
+  159), typegen, tsc and build pass; desktop 27/27 tests, typecheck passes.
+- **Bundle** (`PHASES=bundle`, ports 9700+, alternating before / after, two pairs; the numbers are
+  deterministic): static JS 9,136,932 → 9,138,196 B (+1,264), first-load JS 2,148,139 → 2,149,403 B
+  (+1,264, 22 files both), CSS 158,047 B both, 167 files both. The dialog is in the first load (the
+  sidebar's eye imports it); the growth is module overhead of the split. No CodeMirror or mermaid
+  module is in a first-load chunk, before or after.
