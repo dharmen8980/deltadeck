@@ -92,7 +92,9 @@ class SecurityMiddleware:
             if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
                 names = {k.lower() for k, _ in headers}
-                headers.extend(h for h in SECURITY_HEADERS if h[0] not in names)
+                for h in SECURITY_HEADERS:  # a loop: a generator costs ~0.5 us on every response
+                    if h[0] not in names:
+                        headers.append(h)
                 message = {**message, "headers": headers}
             await send(message)
 
