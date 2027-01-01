@@ -99,9 +99,17 @@ uv run pytest -q
 ```
 
 The tests use pytest `tmp_path` fixtures only and never touch the real root.
+`server/tests/` mirrors the server's features (`api/`, `fs/`, `edit/`, `hiding/`,
+`search/`, `tree/`, `watch/`, `git/`, `documents/`, `seen/`, `roots/`,
+`desktop/`, `packaging/`). Fixtures live in `conftest.py` files (the top one
+holds the ones every test gets); shared helper functions live in the
+`helpers/` package and are imported as `helpers.<module>`, never from a
+conftest. pytest runs with `--import-mode=importlib` and `server/tests` on its
+`pythonpath` (pyproject.toml), so test files in different folders may share a
+name.
 They cover path safety, the deny list, symlinks, large-file chunking, search,
 security headers and live updates (watcher, reconcile, renames, SSE).
-`test_reconcile.py` covers change detection without polling:
+`watch/` (`test_watch_loop.py`, `test_intervals_mounts.py`, `test_reconciler.py`) covers change detection without polling:
 - updates driven by the watcher alone, with every backstop timer off;
 - the watcher restarting after an error or an unexpected end, and asking for a
   full pass each time;
@@ -128,32 +136,32 @@ security headers and live updates (watcher, reconcile, renames, SSE).
 - 5000 file scopes applied in well under 3 s;
 - the network-volume defaults, including Linux `fuse.*` mounts;
 - the CLI and env options.
-`test_pdf.py` checks that `/api/pdf` refuses traversal, denied and
+`documents/test_pdf.py` checks that `/api/pdf` refuses traversal, denied and
 non-markdown paths and cross-site requests, that the request-blocking route
 and WebSocket handlers abort external URLs, the idle-close deadline and the
 stale-profile sweep, and (only when Chrome and `web/out` exist, otherwise skipped) renders a
 real PDF end to end on a free port and checks the temporary profile is removed.
-`test_edit_*.py` cover editing: off by default (every endpoint 403, nothing
+`edit/test_edit_*.py` cover editing: off by default (every endpoint 403, nothing
 changes), token/Origin/Sec-Fetch-Site/Host/content-type checks, traversal and
 symlink refusals, denied and ignored names, atomic saves and 409 conflicts,
 history pruning and restore, trash, uploads, and that the tree, search and SSE
-see each change exactly once. `test_env_edit.py` covers saving an existing
+see each change exactly once. `edit/test_env_edit.py` covers saving an existing
 `.env` file after reveal (version checks, nested and case-folded names, still
 hidden, not searched or served raw, no history and no copy of its text in the
 data dir), keys and `--deny` files staying read-only, create / rename / copy /
 delete and symlinks refused, and `--no-reveal` and read-only mode blocking it.
-`test_paths.py`, `test_hiding.py` and `test_hidden.py` also cover dotfiles: the `dot` reason and
+`fs/test_paths.py` and the `hiding/` tests also cover dotfiles: the `dot` reason and
 its precedence (never, deny, a choice, a pattern and the ignore list win; git
 tracking does not lift it), hidden dotfolders never walked, showing one dotfile, the Dotfiles group header,
 `hide_dot` saved per folder (on for older files) and off when the data dir
-overlaps the folder. `test_roots.py` covers folder switching: startup
+overlaps the folder. `roots/` (`test_switcher.py`, `test_picker.py`, `test_gate.py`) covers folder switching: startup
 resolution (CLI > env > `state.json`), the no-folder mode, pick (with a fake
 dialog), cancel, switch only to recent folders, forget, the token / Origin /
 Sec-Fetch-Site / content-type gate, `--lock-root`, edit mode per folder and
 the data-dir overlap opening read-only, the old app's SSE streams and background tasks
 ending after a switch, and serialised concurrent switches. No test opens a
 real dialog. All of them use `tmp_path` roots and data dirs.
-`test_seen.py` covers the changes history (`/api/seen*`): commit / get /
+`seen/` (`test_db.py`, `test_routes.py`) covers the changes history (`/api/seen*`): commit / get /
 snapshot / mark / rename / clear, commits by SHA-256 (match, file changed
 again, missing file, over 2 MB, malformed digest), snapshot and record limits with oldest-first
 pruning (and a full disk keeping the record without text), file and folder
@@ -162,7 +170,7 @@ renames, namespacing by root and refusal of a stale root after a switch,
 403) and no-folder mode, the token / Origin / Sec-Fetch-Site / Host /
 content-type gate and body limit, path traversal and denied names, the
 data-dir overlap and unwritable data dir turning it off, and the `seen` SSE
-event. `test_search_index.py` covers the on-disk search index: contentless
+event. `search/` (`test_index_live.py`, `test_query.py`, `test_selection.py`, `test_storage.py`) covers the on-disk search index: contentless
 insert / update / delete / rename (with and without `contentless_delete`, and
 the tombstone rebuild), snippets read from disk (diacritics, NFD text, files
 changed or deleted since indexing, `.docx` from the cache and its time
@@ -180,7 +188,7 @@ restart), changes under a cap applied without a full re-plan (and the result
 matching `plan_selection`), re-plans running throttled on their own thread,
 a failed write retried by a later change, the old-SQLite tombstone rebuild by
 dead bytes in the background, a hit whose file changed on disk before the
-watcher saw it, and a `.lock` file unlinked between open and flock. `test_complete.py` covers completion names: per-language extraction and the per-file cap, the names rows following inserts / updates / renames / deletes (and the tombstone rebuild), an old-schema index being rebuilt (and names cleared on a reset), and `/api/complete` ranking (extensionless files, literal `_` / `%`), the per-query scan cap and validation. `test_git.py` (skipped when git is missing) builds real temporary
+watcher saw it, and a `.lock` file unlinked between open and flock. `search/test_complete.py` covers completion names: per-language extraction and the per-file cap, the names rows following inserts / updates / renames / deletes (and the tombstone rebuild), an old-schema index being rebuilt (and names cleared on a reset), and `/api/complete` ranking (extensionless files, literal `_` / `%`), the per-query scan cap and validation. `git/` (`test_status.py`, `test_blob_blame.py`, `test_detect.py`; skipped when git is missing) builds real temporary
 repositories: status with M/A/D/R/?? and line counts, denied and ignored names
 hidden, a root in a subfolder of the repository, the last commit's version
 (unchanged, new, deleted, renamed, binary), a denied file in history, a rename
@@ -190,7 +198,7 @@ filters, hooks, pager) pointing at a script that would create a marker file
 and never does, nothing written inside the repository, not a repository and
 `--git off` turning git off, a root inside `.git`, cross-site requests and
 other methods refused, timeouts killing git, the output cap, finding git and
-the setting, and an unborn `HEAD`. `test_docx.py` covers `.docx` (documents built by `docx_build.py`, no
+the setting, and an unborn `HEAD`. `documents/test_docx_*.py` cover `.docx` (documents built by `helpers/docx_build.py`, no
 python-docx): headings, lists, tables, links, footnotes and images in both
 the HTML and the markdown, markdown escaping, the server sanitizer
 (script/style/`on*`/`javascript:`/external images), an embedded style map
@@ -205,16 +213,16 @@ bounds, search indexing and reindexing on change, the seen digest of the
 markdown, view-only (415 on save and create), `/api/pdf` accepting `.docx`
 and git's last-commit version as markdown, and a markdown and an HTML request
 for the same document sharing one conversion.
-`test_table_paging.py` covers the CSV / xlsx pages (`/api/csv?offset=`,
+`documents/test_table_paging.py` covers the CSV / xlsx pages (`/api/csv?offset=`,
 `/api/xlsx?sheet=&offset=`): first, middle, last and past-the-end pages,
 offsets off a checkpoint, the byte-offset checkpoints being recorded, reused
 and reset when the file changes, quoted multi-line fields across pages, invalid
 UTF-8 and CR lines, TSV, the estimated total of a huge file and its exact value
 once the end is read, the page size of a wide last page, xlsx sheets (names,
 row counts, the first row as header, a clamped sheet index, cached counts) and
-422 for a bad offset or sheet. `test_security_and_api.py` also checks that
+422 for a bad offset or sheet. `api/test_security_and_api.py` also checks that
 `/api/raw` answers 304 to a matching `If-None-Match`.
-`test_desktop.py` covers desktop mode against a fake bridge: picker success,
+`desktop/` covers desktop mode against a fake bridge: picker success,
 cancel, 409, timeout and token refusal; PDF success, the payload (same-origin
 `/print` URL and query, templates, margins, timeouts) and every error-status
 mapping; the CLI refusing `--desktop` without the bridge env, printing
@@ -311,9 +319,9 @@ node scripts/check-test-imports.mjs     # modules reached from web/test import r
   `@typescript-eslint/no-magic-numbers` (allows -1, 0, 1, 2, array indexes,
   default values, enums and named constants) are warnings.
 - **Timing-sensitive tests** can fail on a loaded machine and pass on a re-run:
-  `test_git.py::test_status_timeout_is_an_error_not_a_crash`,
-  `test_git.py::test_detection_keeps_retrying_while_git_times_out`,
-  `test_hidden.py::test_watch_follows_gitignore`, and the web `line-marks`
+  `git/test_status.py::test_status_timeout_is_an_error_not_a_crash`,
+  `git/test_detect.py::test_detection_keeps_retrying_while_git_times_out`,
+  `hiding/test_hidden_gitignored.py::test_watch_follows_gitignore`, and the web `line-marks`
   "huge diffs" and `outline-css` "preprocess is linear" tests. CI does not skip
   or retry them; re-run the failed job.
 

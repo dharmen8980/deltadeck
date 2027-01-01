@@ -2,9 +2,10 @@
 # tests/types, site lint, and the size / test-import guards. Ubuntu only; jobs run in parallel.
 # Release builds stay in desktop-release.yml and pypi-release.yml (no caches there; caches are fine
 # here because nothing from this workflow ships).
-# Known timing-sensitive tests (docs/development.md "Tests"): test_git.py
-# ::test_status_timeout_is_an_error_not_a_crash and ::test_detection_keeps_retrying_while_git_times_out,
-# test_hidden.py::test_watch_follows_gitignore, web line-marks "huge diffs", outline-css
+# Known timing-sensitive tests (docs/development.md "Tests"):
+# git/test_status.py::test_status_timeout_is_an_error_not_a_crash,
+# git/test_detect.py::test_detection_keeps_retrying_while_git_times_out,
+# hiding/test_hidden_gitignored.py::test_watch_follows_gitignore, web line-marks "huge diffs", outline-css
 # "preprocess is linear". They are not skipped or retried automatically: re-run the failed job.
 # Actions are pinned to commit SHAs (Dependabot keeps them current: .github/dependabot.yml).
 name: ci
