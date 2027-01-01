@@ -4,6 +4,8 @@ hiding/conftest.py) for update, state, the listing, counts and search; tree_of f
 from helpers.roots import canon, post
 from helpers.server import wait_until
 
+TREE_STABLE_TRIES = 20  # tree_of: reads until a watcher batch is not landing mid-read
+
 
 def upd(c, body=None, **kw):
     return post(c, "/api/hiding/update", {"root": c.root, **(body or {})}, **kw)
@@ -64,10 +66,20 @@ def started(c, repo):
 
 def tree_of(c, hidden=False):
     """(files, dirs, {path: entry} of the store's topmost hidden items; the tree only counts them)."""
-    t = c.get("/api/tree").json()
     store, reveal = c.app.state.store, c.app.state.settings.allow_reveal
-    with store._state_lock:
-        hid = {h.path: h.to_json() for h in store.hidden.values() if reveal or h.reason != "deny"}
+
+    def hidden_now():
+        with store._state_lock:
+            return {h.path: h.to_json() for h in store.hidden.values() if reveal or h.reason != "deny"}
+
+    # /api/tree and store.hidden are two reads: a watcher batch between them (test_watch_*) makes
+    # them disagree for a moment, so read until the store is stable across the tree request
+    for _ in range(TREE_STABLE_TRIES):
+        before = hidden_now()
+        t = c.get("/api/tree").json()
+        hid = hidden_now()
+        if hid == before:
+            break
     assert "hidden" not in t and t["hidden_count"] == len(hid)
     hid = hid if hidden else {}
     return {f["path"] for f in t["files"]}, set(t["dirs"]), hid
