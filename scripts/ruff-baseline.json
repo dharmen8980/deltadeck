@@ -11,9 +11,6 @@
   "server/deltadeck/config.py": {
     "UP037": 2
   },
-  "server/deltadeck/desktop.py": {
-    "PLR2004": 9
-  },
   "server/deltadeck/docx.py": {
     "B023": 2,
     "BLE001": 2,

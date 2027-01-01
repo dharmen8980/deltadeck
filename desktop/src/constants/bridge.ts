@@ -1,5 +1,5 @@
 // The Python <-> Electron bridge (bridge/): routes and request limits. The routes, body limit,
-// papers and orientations match server/deltadeck/desktop.py.
+// papers and orientations match server/deltadeck/desktop/ (bridge.py, pdf.py).
 
 export const BRIDGE_ROUTES = { pick: "/pick", pdf: "/pdf" } as const;
 /** A /pdf job may only render the viewer's own print page. */

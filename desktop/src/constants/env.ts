@@ -11,7 +11,7 @@ export const SCRUBBED_NODE_ENV = ["ELECTRON_RUN_AS_NODE", "NODE_OPTIONS"] as con
 export const USER_DATA_DIR_ENV = "DELTADECK_USER_DATA_DIR";
 /** "1" allows the remote-debugging switches in an unpackaged build (Playwright e2e). */
 export const E2E_ENV = "DELTADECK_E2E";
-/** Set for the server child (server/deltadeck/desktop.py reads them). */
+/** Set for the server child (server/deltadeck/desktop/ reads them). */
 export const CHILD_ENV = {
   desktop: "DELTADECK_DESKTOP",
   bridgeUrl: "DELTADECK_BRIDGE_URL",
