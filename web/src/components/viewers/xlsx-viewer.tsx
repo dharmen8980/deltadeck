@@ -5,7 +5,8 @@ import { DownloadIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, errorMessage, rawUrl } from "@/lib/api";
+import { errorMessage, rawUrl } from "@/lib/api";
+import { loadXlsx, peekXlsx } from "@/lib/file-cache";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { DataTable } from "./data-table";
 import { TablePager, tablePage, usePageFollowUp, usePageOffset } from "./table-pager";
@@ -18,8 +19,9 @@ export function XlsxViewer({ file, reloadKey }: ViewerProps) {
   const { data, error, loading } = useAsync(
     file.path,
     reloadKey,
-    (signal) => api.xlsx(file.path, sheet, offset, signal),
+    (signal) => loadXlsx(file, sheet, offset, signal),
     `${sheet}:${offset}:${nonce}`,
+    () => peekXlsx(file, sheet, offset),
   );
   const page = data && data.sheet === sheet ? tablePage(data) : null;
   usePageFollowUp(page, loading, offset, target, go);

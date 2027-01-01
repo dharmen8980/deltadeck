@@ -29,6 +29,7 @@ import { GitContext, useGit, useGitCompare, useGitState, type GitViewMode } from
 import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { usePanelWidth, useReadingWidth } from "@/lib/layout-prefs";
 import { READING_MAX, SIDEBAR_SPEC } from "@/lib/panel-size";
+import { warmHighlighter } from "@/lib/shiki";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileHeader } from "@/components/file-header";
 import { FileTree } from "@/components/file-tree";
@@ -56,6 +57,7 @@ import { setGitIgnored } from "@/lib/git-ignored";
 import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/use-tree";
 import { api, ApiError, errorMessage, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
+import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, rememberFileInfo, startOpening } from "@/lib/file-cache";
 import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/change-rules";
 import { configureEditClient, editMaxBytes } from "@/lib/edit-api";
 import { isEditable } from "@/lib/editor-lang";
@@ -105,16 +107,20 @@ const VIEWERS: Record<FileKind, React.ComponentType<ViewerProps>> = {
   binary: BinaryViewer,
 };
 
-/** A file's metadata; a protected file is refused (403) and, with reveal on, asked for again with reveal. */
+/** A file's metadata; a protected file is refused (403) and, with reveal on, asked for again with reveal.
+ * Kept for the next open (file-cache.ts): a changed mtime or size drops the cached text. */
 function loadFileInfo(path: string, reveal: boolean, signal?: AbortSignal): Promise<FileInfo> {
-  if (reveal && isKnownProtected(path)) return api.file(path, signal, { reveal: true });
-  return api.file(path, signal).catch((e: unknown) => {
-    if (!reveal || !(e instanceof ApiError) || e.status !== 403) throw e;
-    return api.file(path, signal, { reveal: true }).then((f) => {
-      noteProtected(path);
-      return f;
-    });
-  });
+  if (reveal && isKnownProtected(path)) return api.file(path, signal, { reveal: true }).then(rememberFileInfo);
+  return api
+    .file(path, signal)
+    .catch((e: unknown) => {
+      if (!reveal || !(e instanceof ApiError) || e.status !== 403) throw e;
+      return api.file(path, signal, { reveal: true }).then((f) => {
+        noteProtected(path);
+        return f;
+      });
+    })
+    .then(rememberFileInfo);
 }
 
 function FileView({
@@ -304,6 +310,9 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     configRef.current = config;
   });
 
+  // the common grammars load and compile at idle, so the first code opened highlights sooner
+  useEffect(() => warmHighlighter(), []);
+
   useEffect(() => {
     if (initialConfig) return; // the gate already loaded it; only retry after a failed load
     const ctrl = new AbortController();
@@ -339,6 +348,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const onHidingEvent = useCallback(
     (state: HidingState) => {
       if (state.root !== hidingRoot) return;
+      forgetFileInfo();
       setHidingState(state);
       emitHiddenChanged(state.client ?? null);
     },
@@ -366,7 +376,10 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // A route effect, not an unmount cleanup: StrictMode re-runs cleanups.
   const { flushPending, rename: renameChanges, expectOwnWrite, ownSave, onSeenEvent, resync: resyncChanges } = changes;
   const onSaved = useCallback(
-    (path: string, saved: { mtime: number; size: number; text: string }) => ownSave({ path, ...saved }),
+    (path: string, saved: { mtime: number; size: number; text: string }) => {
+      forgetFile(path);
+      ownSave({ path, ...saved });
+    },
     [ownSave],
   );
   useEffect(() => flushPending(route.path), [route.path, flushPending]);
@@ -399,7 +412,10 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const exitEdit = useCallback(() => {
     // A save from the editor is the user's own change: no "changed since viewed" for it.
     const e = editRef.current;
-    if (e) expectOwnWrite(e.path, e.file.mtime);
+    if (e) {
+      expectOwnWrite(e.path, e.file.mtime);
+      forgetFile(e.path);
+    }
     setEdit(null);
     setDirty(false);
     setReloadKey((k) => k + 1);
@@ -521,7 +537,16 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const onChange = useCallback(
     (ev: ChangeEvent) => {
       refresh();
-      if (ev.hidden_changed) emitHiddenChanged();
+      // Before any reload below: a viewer reloading must not find the old text in the cache.
+      for (const p of [...ev.added, ...ev.modified, ...ev.deleted]) forgetFile(p);
+      for (const r of ev.renames) {
+        forgetFile(r.from);
+        forgetFile(r.to);
+      }
+      if (ev.hidden_changed) {
+        forgetFileInfo();
+        emitHiddenChanged();
+      }
       // Before any navigation: following a rename is not leaving the file.
       for (const r of ev.renames) renameChanges(r.from, r.to);
       const cur = pathRef.current;
@@ -596,6 +621,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
       .catch(() => undefined);
   }, [reloadIntoNewRoot]);
   const onReconnect = useCallback(() => {
+    forgetAllFiles();
     refresh();
     setReloadKey((k) => k + 1);
     // Changes may have been missed while disconnected: let the editor compare with the disk.
@@ -646,9 +672,46 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const revealEnabled = Boolean(config?.reveal_enabled);
   // A protected file is refused (403); with reveal on, ask again for its metadata only
   // (straight away when the tree already listed it as protected).
-  const fileState = useAsync<FileInfo | null>(fileKey, reloadKey, (signal) =>
-    fileKey ? loadFileInfo(fileKey, revealEnabled, signal) : Promise.resolve(null),
+  // Opened before: the metadata kept from then renders at once (with the viewers' cached text)
+  // and is asked for again; a changed file then reloads the viewer (viewBump).
+  const fileState = useAsync<FileInfo | null>(
+    fileKey,
+    reloadKey,
+    (signal) => (fileKey ? loadFileInfo(fileKey, revealEnabled, signal) : Promise.resolve(null)),
+    "",
+    () => (fileKey ? peekFileInfo(fileKey) : undefined),
+    true,
   );
+  const [viewBump, setViewBump] = useState(0);
+  const reloadKeyRef = useRef(reloadKey);
+  useEffect(() => {
+    reloadKeyRef.current = reloadKey;
+  });
+  const shownRef = useRef<{ info: FileInfo; reloadKey: number } | null>(null);
+  useEffect(() => {
+    const info = fileState.data;
+    if (!info) return;
+    const prev = shownRef.current;
+    const reload = reloadKeyRef.current;
+    shownRef.current = { info, reloadKey: reload };
+    // A reload refetches by itself; only a cached version replaced by a newer one needs this.
+    if (prev && prev.info.path === info.path && prev.reloadKey === reload && (prev.info.mtime !== info.mtime || prev.info.size !== info.size))
+      setViewBump((n) => n + 1);
+  }, [fileState.data]);
+  // Opened for the first time: its text is asked for alongside the metadata (the kind is the
+  // tree's), and the viewer joins that request. Files not in the tree (hidden, protected) wait.
+  const treeRef = useRef(tree);
+  useEffect(() => {
+    treeRef.current = tree;
+  });
+  useEffect(() => {
+    if (!fileKey || peekFileInfo(fileKey)) return;
+    const entry = treeRef.current?.files.find((f) => f.path === fileKey);
+    if (!entry) return;
+    const ctrl = new AbortController();
+    startOpening(entry, ctrl.signal);
+    return () => ctrl.abort();
+  }, [fileKey]);
 
   const showEditor = edit !== null && (route.path === edit.path || route.path === edit.from);
   // A protected .env offers Edit only after "Show contents", so Edit never skips that confirmation.
@@ -805,7 +868,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   } else if (!tree && loading) {
     body = <ViewerLoading />;
   } else {
-    body = <FileView key={route.path} path={route.path} reloadKey={reloadKey} deleted={deleted} state={fileState} />;
+    body = <FileView key={route.path} path={route.path} reloadKey={reloadKey + viewBump} deleted={deleted} state={fileState} />;
   }
 
   const dropDir = isDir ? route.path : route.path ? dirname(route.path) : "";

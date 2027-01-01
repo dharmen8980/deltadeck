@@ -9,8 +9,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DiagramPreviewDialog, registerPreview, svgNaturalSize, ZoomableSvg } from "@/components/zoomable-svg";
 import { useHighlight } from "@/hooks/use-highlight";
 import { useRoute } from "@/hooks/use-route";
-import { api, errorMessage } from "@/lib/api";
+import { errorMessage } from "@/lib/api";
+import { loadContent, peekContent } from "@/lib/file-cache";
 import { DOC_SKIP } from "@/lib/find/skip";
+import { LruCache } from "@/lib/render-cache";
 import { CodeLines } from "./code-viewer";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 
@@ -29,6 +31,13 @@ function loadMermaid(): Promise<MermaidApi> {
     });
   }
   return mermaidPromise;
+}
+
+const MERMAID_FENCE = /^[ \t]{0,3}(?:`{3,}|~{3,})[ \t]*mermaid\b/im;
+
+/** Starts loading mermaid when a markdown text has a diagram (as soon as the text is fetched). */
+export function preloadMermaidFor(markdown: string): void {
+  if (MERMAID_FENCE.test(markdown)) loadMermaid().catch(() => undefined);
 }
 
 // Placeholder used instead of external images (the app never loads remote resources).
@@ -98,7 +107,13 @@ function scrubSvg(svg: string, blocked: string[]): string {
 
 type Rendered = { svg: string; blocked: string[] };
 
+/** Rendered diagrams by theme and source: one shown again (Back, a theme switch back) draws at once. */
+const rendered = new LruCache<string, Rendered>(40, 8_000_000, (r) => r.svg.length);
+
 function renderMermaid(raw: string, dark: boolean): Promise<Rendered> {
+  const cacheKey = `${dark ? "d" : "l"}:${raw}`;
+  const hit = rendered.get(cacheKey);
+  if (hit) return Promise.resolve(hit);
   const job = queue.then(async () => {
     const mermaid = await loadMermaid();
     mermaid.initialize({
@@ -111,7 +126,9 @@ function renderMermaid(raw: string, dark: boolean): Promise<Rendered> {
     const id = `mermaid-${Date.now().toString(36)}-${counter++}`;
     try {
       const { svg } = await mermaid.render(id, source);
-      return { svg: scrubSvg(svg, blocked), blocked };
+      const out = { svg: scrubSvg(svg, blocked), blocked };
+      rendered.set(cacheKey, out);
+      return out;
     } catch (e) {
       const msg = errorMessage(e) || "Unknown mermaid error";
       if (blocked.length || /cannot be decoded|image/i.test(msg)) {
@@ -191,8 +208,15 @@ export function MermaidDiagram({
     };
   }, [source, dark, key, resolvedTheme]);
 
-  // The previous result stays visible while a re-render (e.g. theme change) is in flight.
-  const current = result;
+  // Rendered before: shown at once. Else the previous result stays visible while a re-render
+  // (e.g. theme change) is in flight.
+  const current = useMemo<Result | null>(() => {
+    if (result?.key === key || resolvedTheme === undefined) return result;
+    const main = rendered.get(key);
+    if (!main) return result;
+    const light = dark ? rendered.get(`l:${source}`) : undefined;
+    return { key, source, svg: main.svg, printSvg: light?.svg, blocked: main.blocked };
+  }, [result, key, source, dark, resolvedTheme]);
   const blocked = Array.from(new Set(current?.blocked ?? []));
   const svg = current?.svg;
   const svgDark = !!current?.key.startsWith("d:");
@@ -282,7 +306,13 @@ export function MermaidDiagram({
 }
 
 export function MermaidViewer({ file, reloadKey }: ViewerProps) {
-  const { data, error, loading } = useAsync(file.path, reloadKey, (signal) => api.content(file.path, signal));
+  const { data, error, loading } = useAsync(
+    file.path,
+    reloadKey,
+    (signal) => loadContent(file, signal),
+    "",
+    () => peekContent(file),
+  );
   const [tab, setTab] = useState<"diagram" | "source">("diagram");
   const { hl, hll } = useRoute();
   const hlRef = useRef<HTMLDivElement>(null);

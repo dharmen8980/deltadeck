@@ -376,11 +376,17 @@ class CellsTarget implements FindTarget {
 
   show(index: number, scroll: boolean) {
     this.current = index;
-    const all = this.all();
-    const cur = all[index] ?? null;
     const m = this.matches[index];
     const root = this.src.root();
-    const cell = m && root ? this.src.cells(root)(m.row, m.col) : null;
+    let cell = m && root ? this.src.cells(root)(m.row, m.col) : null;
+    if (scroll && m && root && !cell && this.src.reveal) {
+      // a row the windowed table does not render: render it, then its ranges are new
+      this.src.reveal(m.row);
+      this.ranges = null;
+      cell = this.src.cells(root)(m.row, m.col);
+    }
+    const all = this.all();
+    const cur = all[index] ?? null;
     this.markCell(cell);
     setFindHighlights(all, cur);
     if (!scroll || !cell) return;

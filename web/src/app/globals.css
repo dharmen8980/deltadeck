@@ -143,9 +143,17 @@
 }
 /* ---------- viewer specific ---------- */
 
-/* shiki dual themes: light colours are inline, dark via CSS variables. The themes' own
-   backgrounds are not used (code sits on --code-bg); a background on every span would also
-   stop at the visible width of a horizontally scrolled block. */
+/* shiki: code is highlighted for the scheme shown, its colours in --shiki-light or --shiki-dark
+   (lib/shiki.ts); code highlighted for the other scheme shows in the plain text colour until it
+   is highlighted again. The themes' own backgrounds are not used (code sits on --code-bg); a
+   background on every span would also stop at the visible width of a horizontally scrolled block. */
+:root:not(.dark) .shiki,
+:root:not(.dark) .shiki span {
+  color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style);
+  font-weight: var(--shiki-light-font-weight);
+  text-decoration: var(--shiki-light-text-decoration);
+}
 .dark .shiki,
 .dark .shiki span {
   color: var(--shiki-dark) !important;
@@ -195,6 +203,16 @@
   opacity: 0.6;
   user-select: none;
   cursor: pointer;
+}
+/* A line far from the screen has no text yet (components/viewers/code-viewer.tsx): no number
+   either, as a generated number per line costs more memory than the rest of the line. It keeps
+   the box of a line, so scrolling to it (anchors, n / p) lands where the filled line will be. */
+.code-lines .line:not([data-filled]) {
+  height: 1lh;
+  vertical-align: top;
+}
+.code-lines .line:not([data-filled])::before {
+  content: none;
 }
 .code-lines .line.is-target {
   background: color-mix(in oklch, var(--color-yellow-300) 35%, transparent);

@@ -384,6 +384,35 @@ def test_busy_conversion_answers_503_and_indexing_has_its_own_lock(root, monkeyp
         assert convert_cached(str(p), images=False, background=True).markdown == "hello\n"
 
 
+
+def test_markdown_and_html_requests_share_one_conversion(root, monkeypatch):
+    """The viewer (HTML) and the change tracker (markdown) asking for one document together: the
+    markdown request that gets the lock first converts with the HTML, the HTML one is then a hit."""
+    import threading
+    import time
+
+    p = root / "a.docx"
+    make_docx(p, para("shared"))
+    calls = []
+    real_convert = docxmod.convert_docx
+    monkeypatch.setattr(docxmod, "convert_docx", lambda *a, **kw: calls.append(kw.get("images")) or real_convert(*a, **kw))
+    out = {}
+    with docxmod._convert_lock:  # another document converting: both requests wait
+        md = threading.Thread(target=lambda: out.setdefault("md", convert_cached(str(p), images=False)))
+        md.start()
+        time.sleep(0.05)
+        html = threading.Thread(target=lambda: out.setdefault("html", convert_cached(str(p))))
+        html.start()
+        wait_until(lambda: docxmod._html_waiting, timeout=5)
+    md.join(5)
+    html.join(5)
+    assert calls == [True]
+    assert out["md"] is out["html"] and out["html"].html == "<p>shared</p>"
+    assert not docxmod._html_waiting
+    # a markdown request on its own still skips the images
+    docxmod.cache_clear()
+    assert convert_cached(str(p), images=False).html is None and calls == [True, False]
+
 def test_background_results_do_not_evict(root, monkeypatch):
     monkeypatch.setattr(docxmod, "CACHE_ENTRIES", 2)
     for i in range(4):

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/toc";
 import { useRoute } from "@/hooks/use-route";
-import { api, type FileInfo } from "@/lib/api";
+import { type FileInfo } from "@/lib/api";
+import { loadContent } from "@/lib/file-cache";
 import { isTypingTarget } from "@/lib/keys";
 import { changedSymbols, type LineMarks } from "@/lib/line-marks";
 import {
@@ -150,7 +151,7 @@ export function CodeWithOutline({
       if (src === null) {
         await new Promise((r) => setTimeout(r, 300)); // let the text viewer load first
         if (ctrl.signal.aborted) return;
-        src = (await api.content(file.path, ctrl.signal)).text;
+        src = (await loadContent({ path: file.path, mtime: file.mtime, size: file.size }, ctrl.signal)).text;
       }
       const key = outlineCacheKey(file.path, file.mtime, file.size, src);
       let symbols = cachedOutline(key);

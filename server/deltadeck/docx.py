@@ -694,6 +694,10 @@ _cache_lock = threading.Lock()
 # indexing a folder full of documents never makes the user's document wait.
 _convert_lock = threading.Lock()
 _background_lock = threading.Lock()
+# Foreground HTML requests waiting for (or running) a conversion, per cache key: a markdown-only
+# request that gets the lock first converts with the HTML then, so the viewer and the change
+# tracker opening the same document share one conversion (guarded by _cache_lock).
+_html_waiting: collections.Counter[tuple] = collections.Counter()
 
 
 def cache_clear() -> None:
@@ -740,7 +744,8 @@ def convert_cached(real: str, *, images: bool = True, st: os.stat_result | None 
                    background: bool = False, wait: float | None = None,
                    recent: bool | None = None) -> DocxResult:
     """convert_docx(real) cached by (real path, mtime, size). A markdown-only result (images=False)
-    is upgraded when HTML is asked for later. background=True (search indexing) uses the
+    is upgraded when HTML is asked for later; one asked for while an HTML request waits for the
+    lock converts with the HTML straight away (one conversion for both). background=True (search indexing) uses the
     background lock, the lower XML limit and does not push other documents out of the cache.
     wait: how long a foreground caller waits for a running conversion (default BUSY_TIMEOUT; 0:
     only a cached result, else 503); recent=False caches like indexing does (search snippets)."""
@@ -753,18 +758,32 @@ def convert_cached(real: str, *, images: bool = True, st: os.stat_result | None 
         return r
     if wait is not None and wait <= 0:  # cache only
         raise DocxError(503, "busy converting another document, try again")
-    lock = _locked(background, wait)
+    waiting = images and not background
+    if waiting:
+        with _cache_lock:
+            _html_waiting[key] += 1
     try:
-        r = _cache_get(key, images)
-        if r is not None:
+        lock = _locked(background, wait)
+        try:
+            r = _cache_get(key, images)
+            if r is not None:
+                return r
+            if not background and not images:
+                with _cache_lock:
+                    images = _html_waiting[key] > 0
+            r = convert_docx(real, images=images, xml_total_max=XML_TOTAL_BACKGROUND_MAX if background else None)
+            after = os.stat(real)
+            if (after.st_mtime_ns, after.st_size) == key[2:]:  # not changed while reading
+                _cache_put(key, r, recent=not background if recent is None else recent)
             return r
-        r = convert_docx(real, images=images, xml_total_max=XML_TOTAL_BACKGROUND_MAX if background else None)
-        after = os.stat(real)
-        if (after.st_mtime_ns, after.st_size) == key[2:]:  # not changed while reading
-            _cache_put(key, r, recent=not background if recent is None else recent)
-        return r
+        finally:
+            lock.release()
     finally:
-        lock.release()
+        if waiting:
+            with _cache_lock:
+                _html_waiting[key] -= 1
+                if _html_waiting[key] <= 0:
+                    del _html_waiting[key]
 
 
 def convert_blob_cached(oid: str, read: typing.Callable[[], bytes]) -> DocxResult:

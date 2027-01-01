@@ -1,5 +1,5 @@
-// "Changed since you last looked" marks on the highlighted code view (CodeLines): its lines
-// are Shiki HTML set with dangerouslySetInnerHTML, so the marks are applied to that DOM
+// "Changed since you last looked" marks on the highlighted code view (CodeLines): its line
+// elements are built outside React (lib/code-window.ts), so the marks are applied to that DOM
 // after it is in place and removed again before the next text or set of marks. Nothing
 // here changes the layout: line marks are attributes (CSS draws bars and tints), removal
 // markers are zero-height until opened, and the changed words are CSS custom highlights.
@@ -120,12 +120,19 @@ export function toggleRemoved(btn: HTMLElement, run: RemovedRun): void {
   if (body) body.hidden = !open;
 }
 
+/** Marks applied to a code view: `refreshWords()` after lines got their text (or lost it), `dispose()` removes them. */
+export interface AppliedCodeMarks {
+  refreshWords(): void;
+  dispose(): void;
+}
+
 /**
  * Applies `marks` to the line elements in `root` (`.line[data-line]`, 1-based). `full`: tints and
  * word highlights and openable removals; otherwise (large files) gutter bars and plain removal ticks.
- * Returns the cleanup.
+ * The changed words are highlighted in the lines that have their text (the view fills lines as
+ * they come near the screen and calls refreshWords).
  */
-export function applyCodeMarks(root: HTMLElement, marks: LineMarks, full: boolean): () => void {
+export function applyCodeMarks(root: HTMLElement, marks: LineMarks, full: boolean): AppliedCodeMarks {
   const owner = {};
   const lines = root.querySelectorAll<HTMLElement>(".line[data-line]");
   const at = (n: number) => lines[n - 1] as HTMLElement | undefined;
@@ -152,20 +159,25 @@ export function applyCodeMarks(root: HTMLElement, marks: LineMarks, full: boolea
     // Before the host line, after the newline that ends the previous one (a block there adds no empty line).
     if (host) host.before(marker);
   });
-  if (full && marks.words.size) {
+  const refreshWords = () => {
+    if (!full || !marks.words.size) return;
     const ranges: Range[] = [];
     for (const [n, spans] of marks.words) {
       const el = at(n);
       if (el) ranges.push(...textRanges(el, spans));
     }
     setWordHighlights(owner, ranges);
-  }
-  return () => {
-    clearWordHighlights(owner);
-    root.querySelectorAll(`.${CHANGE_UI}`).forEach((el) => el.remove());
-    root.querySelectorAll<HTMLElement>("[data-change], [data-change-hunk]").forEach((el) => {
-      for (const a of LINE_ATTRS) el.removeAttribute(a);
-    });
+  };
+  refreshWords();
+  return {
+    refreshWords,
+    dispose: () => {
+      clearWordHighlights(owner);
+      root.querySelectorAll(`.${CHANGE_UI}`).forEach((el) => el.remove());
+      root.querySelectorAll<HTMLElement>("[data-change], [data-change-hunk]").forEach((el) => {
+        for (const a of LINE_ATTRS) el.removeAttribute(a);
+      });
+    },
   };
 }
 

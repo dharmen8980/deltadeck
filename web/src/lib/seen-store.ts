@@ -180,6 +180,23 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
     return null;
   }
 
+  // One snapshot request per path while it loads (the change banner asks again when the tracker
+  // updates meanwhile, e.g. as the file left is committed); a write to that path starts over.
+  const snapshots = new Map<string, Promise<Snapshot | null>>();
+  const snapshotOf = (path: string) => {
+    let p = snapshots.get(path);
+    if (!p) {
+      const req = call<{ snapshot: Snapshot | null }>("GET", `${BASE}/snapshot?${q({ path })}`).then((r) => r.snapshot);
+      const done = () => {
+        if (snapshots.get(path) === req) snapshots.delete(path);
+      };
+      req.then(done, done);
+      snapshots.set(path, req);
+      p = req;
+    }
+    return p;
+  };
+
   const fallback = (v: { path: string; mtime: number; size: number }): SeenRecord => ({
     root,
     path: v.path,
@@ -218,7 +235,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
     },
     async getSnapshot(path, o) {
       try {
-        return (await call<{ snapshot: Snapshot | null }>("GET", `${BASE}/snapshot?${q({ path })}`)).snapshot;
+        return await snapshotOf(path);
       } catch (e) {
         if (o?.throwOnError) throw e;
         console.debug("changes: getSnapshot failed", e);
@@ -226,6 +243,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
       }
     },
     async commit(v, o) {
+      snapshots.delete(v.path);
       try {
         let body: Record<string, unknown> = { path: v.path, mtime: v.mtime, size: v.size };
         if (v.text !== undefined) body.text = v.text; // absent: leave the snapshot alone
@@ -241,6 +259,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
     },
     async markSeen(entries) {
       if (!entries.length) return [];
+      for (const e of entries) snapshots.delete(e.path);
       try {
         return (await call<{ records: SeenRecord[] }>("POST", `${BASE}/mark`, { entries })).records;
       } catch (e) {
@@ -250,6 +269,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
     },
     async forget(paths) {
       if (!paths.length) return;
+      for (const p of paths) snapshots.delete(p);
       try {
         await call("POST", `${BASE}/forget`, { paths });
       } catch (e) {
@@ -258,6 +278,8 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
     },
     async rename(from, to) {
       if (!from || from === to) return;
+      snapshots.delete(from);
+      snapshots.delete(to);
       try {
         await call("POST", `${BASE}/rename`, { from, to });
       } catch (e) {
@@ -265,6 +287,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
       }
     },
     async clear() {
+      snapshots.clear();
       try {
         const r = await call<{ since?: number }>("POST", `${BASE}/clear`, {});
         if (typeof r.since === "number") since = r.since;

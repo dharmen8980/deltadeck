@@ -84,6 +84,7 @@ import { useUncommittedSource } from "@/components/git/uncommitted-source";
 import { formatRelative } from "@/lib/format";
 import { isTypingTarget } from "@/lib/keys";
 import { type FileEntry, type FileKind, type TreeResponse } from "@/lib/api";
+import { cancelPrefetch, prefetchFile } from "@/lib/file-cache";
 import { changedDirsOf } from "@/lib/change-rules";
 import { dirname, viewerHref } from "@/lib/paths";
 import { filterFiles, IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/tree";
@@ -249,6 +250,27 @@ function startRowDrag(e: React.DragEvent, path: string, isDir: boolean) {
   e.dataTransfer.effectAllowed = "copyMove";
 }
 
+// Prefetch the file under the pointer (after a short dwell, so sweeping across the tree loads
+// nothing), and on press or keyboard focus. Navigation still happens on click: rows are draggable.
+let hoverTimer: ReturnType<typeof setTimeout> | null = null;
+const HOVER_DWELL_MS = 80;
+const prefetchHandlers = (file: FileEntry) => ({
+  onPointerEnter: (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    if (hoverTimer) clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => prefetchFile(file), HOVER_DWELL_MS);
+  },
+  onPointerLeave: () => {
+    if (hoverTimer) clearTimeout(hoverTimer);
+    hoverTimer = null;
+    cancelPrefetch(file.path); // a viewer that opened it meanwhile keeps its request
+  },
+  onPointerDown: (e: React.PointerEvent) => {
+    if (e.button === 0) prefetchFile(file, true);
+  },
+  onFocus: () => prefetchFile(file),
+});
+
 function FileLink({
   file,
   active,
@@ -290,6 +312,7 @@ function FileLink({
           onOpen(file.path);
         }}
         onDragStart={ops ? (e) => startRowDrag(e, file.path, false) : undefined}
+        {...prefetchHandlers(file)}
       >
         <FileKindIcon kind={file.kind} className="text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate">{label ?? file.name}</span>

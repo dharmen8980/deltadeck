@@ -48,6 +48,8 @@ export interface CellsSource extends Base {
   cells(root: HTMLElement): (row: number, col: number) => HTMLElement | null;
   /** row (as in rows()) at the top of the page */
   rowAtTop(root: HTMLElement): number | null;
+  /** render a row that is not (a windowed table), synchronously, so its cells can be scrolled to */
+  reveal?(row: number): void;
 }
 
 /** Nothing to search here (PDF, images): the bar says why. */

@@ -29,6 +29,10 @@
     add. The UI then shows a "deleted or moved" notice.
 - `/api/content` refuses files over 2 MB with 413; viewers fall back to the
   chunked text viewer. Code highlighting is limited to files under 300 KB.
+- The code view gives only the lines near the screen their text (unwrapped), so
+  the browser's own page search does not see the others; the find bar searches
+  the whole file. Copying a selection that runs past those lines, or Cmd/Ctrl+A,
+  copies just the code, taken from the file. Printing renders every line.
 - Chunks snap to line boundaries. With very long lines (one line in
   `runtime.log` is about 107 KB), a head or tail chunk can be much smaller than
   128 KB.
@@ -59,7 +63,9 @@
   with values stringified; the pager under the table loads the others (one
   page at a time) or jumps to a row. Wide or long-celled tables get fewer rows
   a page: at most 60,000 cells, 200 columns and 4 MB of text, and a cell is cut
-  after 1000 characters. Sorting covers the current page only. In a CSV file
+  after 1000 characters. Sorting covers the current page only, and so does
+  copying: Cmd/Ctrl+A in the table, or a selection running past the rows on
+  screen, copies the whole page (in its sort order) as tab-separated text. In a CSV file
   over 64 MB, the row count is an estimate (and the pager has no Last button)
   until a page near its end is loaded. An xlsx sheet's first row is its header.
 - Word `.docx` files are shown as plain content, not as Word lays them out:

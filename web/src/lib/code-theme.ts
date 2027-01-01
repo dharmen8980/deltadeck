@@ -13,6 +13,9 @@ export const CODE_THEME_LABELS: Record<CodeTheme, string> = {
   "dark-plus": "Dark+",
 };
 
+/** The app's light or dark mode, resolved: code is highlighted for the one shown. */
+export type ColorScheme = "light" | "dark";
+
 export type ShikiThemeName = "github-light" | "github-dark" | "dracula" | "light-plus" | "dark-plus";
 
 /** The shiki themes for light and dark mode. */

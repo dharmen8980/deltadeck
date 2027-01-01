@@ -5,7 +5,8 @@ import { ChevronRightIcon, ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRoute } from "@/hooks/use-route";
-import { api, ApiError, errorMessage } from "@/lib/api";
+import { ApiError, errorMessage } from "@/lib/api";
+import { loadContent, peekContent } from "@/lib/file-cache";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/code-lines";
 import { cn } from "@/lib/utils";
 import { useFileChange } from "@/components/changes/changes-context";
@@ -130,7 +131,13 @@ const JsonNode = memo(function JsonNode({
 export function JsonViewer({ file, reloadKey }: ViewerProps) {
   const { hash } = useRoute();
   const lineTarget = parseLineHash(hash) !== null;
-  const { data, error, loading } = useAsync(file.path, reloadKey, (signal) => api.content(file.path, signal));
+  const { data, error, loading } = useAsync(
+    file.path,
+    reloadKey,
+    (signal) => loadContent(file, signal),
+    "",
+    () => peekContent(file),
+  );
   const [tab, setTab] = useState<string | null>(null);
   const [expand, setExpand] = useState<{ mode: "default" | "all" | "none"; gen: number }>({ mode: "default", gen: 0 });
   const [pretty, setPretty] = useState<boolean | null>(null);

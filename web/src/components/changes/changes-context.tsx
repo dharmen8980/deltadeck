@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ChangeTracker } from "@/hooks/use-change-tracker";
-import { api, ApiError, type FileInfo } from "@/lib/api";
+import { ApiError, type FileInfo } from "@/lib/api";
+import { trackedText } from "@/lib/file-cache";
 import { isChangedSince, isMarkdownText, isTracked, trackedMax } from "@/lib/change-rules";
 import { basename } from "@/lib/paths";
 import { normalizeText, type LineDiff, type MarkdownBlockDiff } from "@/lib/diff";
@@ -158,8 +159,8 @@ export function useFileChanges(file: FileInfo | null): FileChangeState | null {
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     const run = () => {
       lastFetchAt.current = Date.now();
-      api
-        .trackedText(path, kind, ctrl.signal)
+      // shared with the viewer: the file is fetched (or a .docx converted) once
+      trackedText({ path, mtime, size }, kind, ctrl.signal)
         .then((text) => !ctrl.signal.aborted && setFetched({ key, mtime, size, text }))
         .catch((e) => {
           if (ctrl.signal.aborted || (e as Error)?.name === "AbortError") return;

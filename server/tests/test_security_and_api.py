@@ -93,6 +93,27 @@ def test_kinds_and_raw(tree):
         assert r.headers["x-content-type-options"] == "nosniff"
 
 
+
+def test_raw_answers_304_for_a_matching_etag(tree):
+    with running(tree) as c:
+        r = c.get("/api/raw?path=img.svg")
+        etag = r.headers["etag"]
+        assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+        for inm in (etag, f"W/{etag}", f'"other", {etag}', "*"):
+            r = c.get("/api/raw?path=img.svg", headers={"If-None-Match": inm})
+            assert r.status_code == 304 and r.content == b"", inm
+            assert r.headers["etag"] == etag and "sandbox" in r.headers["content-security-policy"]
+        assert c.get("/api/raw?path=img.svg", headers={"If-None-Match": '"other"'}).status_code == 200
+        # a changed file gets a new ETag: the old one no longer matches
+        st = os.stat(tree / "img.svg")
+        write(tree / "img.svg", '<svg xmlns="http://www.w3.org/2000/svg"><g/></svg>')
+        os.utime(tree / "img.svg", ns=(st.st_atime_ns, st.st_mtime_ns + 10_000_000))
+        r = c.get("/api/raw?path=img.svg", headers={"If-None-Match": etag})
+        assert r.status_code == 200 and r.headers["etag"] != etag and b"<g/>" in r.content
+        # the deny list still applies first
+        write(tree / ".env", "SECRET=1\n")
+        assert c.get("/api/raw?path=.env", headers={"If-None-Match": "*"}).status_code == 403
+
 def test_csv_xlsx(tree):
     from openpyxl import Workbook
 

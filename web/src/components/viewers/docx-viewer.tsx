@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useHighlight } from "@/hooks/use-highlight";
 import { useRoute } from "@/hooks/use-route";
-import { api, errorMessage, rawUrl, type DocxResponse } from "@/lib/api";
+import { errorMessage, rawUrl, type DocxResponse } from "@/lib/api";
+import { loadDocx, peekDocx } from "@/lib/file-cache";
 import { parseLineHash } from "@/lib/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
@@ -101,7 +102,13 @@ function Notes({ data, file }: { data: DocxResponse; file: ViewerProps["file"] }
 }
 
 export function DocxViewer({ file, reloadKey }: ViewerProps) {
-  const { data, error, loading } = useAsync(file.path, reloadKey, (signal) => api.docx(file.path, signal));
+  const { data, error, loading } = useAsync(
+    file.path,
+    reloadKey,
+    (signal) => loadDocx(file, signal),
+    "",
+    () => peekDocx(file),
+  );
   const { hash, hl, hll, navigate, setHash } = useRoute();
   const articleRef = useRef<HTMLElement>(null);
   const [headings, setHeadings] = useState<TocHeading[]>([]);

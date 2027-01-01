@@ -194,6 +194,9 @@ export interface ContentResponse {
   text: string;
   size: number;
   truncated: boolean;
+  /** of the version read (absent on older servers) */
+  mtime?: number;
+  sha256?: string;
 }
 
 export interface TextSegment {

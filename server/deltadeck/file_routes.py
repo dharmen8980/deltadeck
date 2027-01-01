@@ -32,6 +32,14 @@ SVG_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:
 PDF_CSP = "default-src 'none'; object-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
 
 
+def etag_matches(if_none_match: str | None, etag: str) -> bool:
+    """An If-None-Match header names this ETag (weak comparison, as RFC 9110 asks for GET) or is "*"."""
+    if not if_none_match:
+        return False
+    tags = [t.strip() for t in if_none_match.split(",")]
+    return "*" in tags or etag.removeprefix("W/") in (t.removeprefix("W/") for t in tags)
+
+
 def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf, repo_prefix: str,
                          store=None) -> None:
     """Ignored, user-, dot- and git-hidden files are readable by every route here. Denied files only by
@@ -96,7 +104,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
         return reply(out, revealed)
 
     @get("/api/raw")
-    def api_raw(path: str | None = None):
+    def api_raw(request: Request, path: str | None = None):
         r, st = guard.resolve_file(path, allow="ignored")
         name = os.path.basename(r.rel)
         ext = ext_of(name)
@@ -106,10 +114,16 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
                 headers["Content-Security-Policy"] = SVG_CSP
             elif ext == "pdf":
                 headers["Content-Security-Policy"] = PDF_CSP
-            return FileResponse(r.real, media_type=INLINE_MIME[ext], filename=name,
-                                content_disposition_type="inline", headers=headers, stat_result=st)
-        return FileResponse(r.real, media_type="application/octet-stream", filename=name,
-                            content_disposition_type="attachment", headers=headers, stat_result=st)
+            res = FileResponse(r.real, media_type=INLINE_MIME[ext], filename=name,
+                               content_disposition_type="inline", headers=headers, stat_result=st)
+        else:
+            res = FileResponse(r.real, media_type="application/octet-stream", filename=name,
+                               content_disposition_type="attachment", headers=headers, stat_result=st)
+        # no-cache: the browser asks again each time; an unchanged file is answered 304 without its bytes
+        if etag_matches(request.headers.get("if-none-match"), res.headers["etag"]):
+            keep = ("etag", "last-modified", "cache-control", "x-content-type-options", "content-security-policy")
+            return Response(status_code=304, headers={k: v for k, v in res.headers.items() if k in keep})
+        return res
 
     @get("/api/csv")
     def api_csv(path: str | None = None, offset: int = Query(0, ge=0, le=PAGE_OFFSET_MAX)):

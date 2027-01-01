@@ -1,7 +1,8 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { api, errorMessage } from "@/lib/api";
+import { errorMessage } from "@/lib/api";
+import { loadCsv, peekCsv } from "@/lib/file-cache";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { DataTable } from "./data-table";
 import { TablePager, tablePage, usePageFollowUp, usePageOffset } from "./table-pager";
@@ -11,8 +12,9 @@ export function CsvViewer({ file, reloadKey }: ViewerProps) {
   const { data, error, loading } = useAsync(
     file.path,
     reloadKey,
-    (signal) => api.csv(file.path, offset, signal),
+    (signal) => loadCsv(file, offset, signal),
     `${offset}:${nonce}`,
+    () => peekCsv(file, offset),
   );
   const page = data ? tablePage(data) : null;
   usePageFollowUp(page, loading, offset, target, go);

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type FileInfo, type GitFileResponse, type GitStatusFile, type GitStatusResponse } from "@/lib/api";
 import { isMarkdownText, isTracked, trackedMax } from "@/lib/change-rules";
+import { trackedText } from "@/lib/file-cache";
 import { normalizeText } from "@/lib/diff";
 import type { FileChangeState } from "@/components/changes/changes-context";
 import { useVersionDiffs } from "@/components/changes/use-version-diffs";
@@ -115,7 +116,7 @@ export function useGitCompare(path: string, file: FileInfo | null, active: boole
   useEffect(() => {
     if (!active || !path) return;
     const ctrl = new AbortController();
-    const current = file && textual ? api.trackedText(path, file.kind, ctrl.signal) : Promise.resolve(file ? null : "");
+    const current = file && textual ? trackedText(file, file.kind, ctrl.signal) : Promise.resolve(file ? null : "");
     Promise.all([api.gitFile(path, ctrl.signal), current])
       .then(([head, text]) => {
         setData({ key, head, text });

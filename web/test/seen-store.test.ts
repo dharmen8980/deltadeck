@@ -215,3 +215,23 @@ test("since is null when an older server does not send it", async () => {
   const store = (await openChangeStore(ROOT, { token: () => "t", fetch: f }))!;
   assert.equal(store.since, null);
 });
+
+test("snapshot requests for one path share a request while it loads; a write starts over", async () => {
+  const { f, calls } = fake((c) => {
+    if (c.url.startsWith("/api/seen?")) return { json: { records: [] } };
+    if (c.url.startsWith("/api/seen/snapshot")) return { json: { snapshot: { mtime: 1, text: "t" } } };
+    return { json: { record: rec("a.md", 2) } };
+  });
+  const store = await openChangeStore(ROOT, { token: () => "tok", fetch: f });
+  assert.ok(store);
+  const snaps = () => calls.filter((c) => c.url.startsWith("/api/seen/snapshot")).length;
+  const [a, b] = await Promise.all([store.getSnapshot("a.md"), store.getSnapshot("a.md")]);
+  assert.deepEqual(a, b);
+  assert.equal(snaps(), 1);
+  await store.getSnapshot("a.md"); // settled: asks again
+  assert.equal(snaps(), 2);
+  const first = store.getSnapshot("a.md");
+  await store.commit({ path: "a.md", mtime: 2, size: 2, text: "new" });
+  await Promise.all([first, store.getSnapshot("a.md")]);
+  assert.equal(snaps(), 4, "a snapshot asked for after a commit is not the one started before it");
+});

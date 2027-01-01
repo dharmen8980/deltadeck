@@ -12,17 +12,18 @@ import { useFindSource } from "@/components/find/use-find-source";
 import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/toc";
 import { useHighlight } from "@/hooks/use-highlight";
 import { useRoute } from "@/hooks/use-route";
-import { api, errorMessage, rawUrl } from "@/lib/api";
+import { errorMessage, rawUrl } from "@/lib/api";
+import { loadContent, peekContent } from "@/lib/file-cache";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
 import { isExternal, isWebLink, resolveLink, viewerHref } from "@/lib/paths";
-import { useCodeTheme } from "@/lib/code-theme-pref";
-import { highlight, langForFence } from "@/lib/shiki";
+import { useCodeTheme, useColorScheme } from "@/lib/code-theme-pref";
+import { cachedHighlight, highlight, langForFence } from "@/lib/shiki";
 import { rehypeChangeMarks } from "@/lib/rehype-change-marks";
 import { stickyScroll } from "@/lib/sticky-scroll";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
-import { MermaidDiagram } from "./mermaid-viewer";
+import { MermaidDiagram, preloadMermaidFor } from "./mermaid-viewer";
 
 // ---------- helpers ----------
 
@@ -65,9 +66,13 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const codeTheme = useCodeTheme();
+  const scheme = useColorScheme();
   const highlightable = Boolean(shikiLang) && code.length <= HIGHLIGHT_MAX_BYTES;
+  // Highlighted before (Back, another block with the same code): shown at once.
+  const cached = shikiLang && highlightable ? cachedHighlight(code, shikiLang, codeTheme, scheme) : undefined;
+  const shown = cached ?? (html?.code === code ? html.html : undefined);
   // The PDF print page waits until no element is marked pending.
-  const pending = highlightable && html?.code !== code && failed !== code;
+  const pending = highlightable && shown === undefined && failed !== code;
   const lines = code.split("\n");
   const long = lines.length > LONG_CODE_LINES;
   // Longest line (tabs as 4): the PDF layout shrinks the font so wide code fits instead of wrapping.
@@ -76,13 +81,13 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   useEffect(() => {
     if (!shikiLang || code.length > HIGHLIGHT_MAX_BYTES) return;
     let cancelled = false;
-    highlight(code, shikiLang, codeTheme)
+    highlight(code, shikiLang, codeTheme, scheme)
       .then((h) => !cancelled && setHtml({ code, html: h }))
       .catch(() => !cancelled && setFailed(code));
     return () => {
       cancelled = true;
     };
-  }, [code, shikiLang, codeTheme]);
+  }, [code, shikiLang, codeTheme, scheme]);
 
   const copy = async () => {
     try {
@@ -113,8 +118,8 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
       >
         {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
       </button>
-      {html && html.code === code ? (
-        <div className={lang ? "pt-3" : ""} dangerouslySetInnerHTML={{ __html: html.html }} />
+      {shown !== undefined ? (
+        <div className={lang ? "pt-3" : ""} dangerouslySetInnerHTML={{ __html: shown }} />
       ) : (
         <pre className={`shiki ${lang ? "pt-3!" : ""}`}>
           <code>{code}</code>
@@ -346,7 +351,14 @@ export function MarkdownMarkup({
 // ---------- viewer ----------
 
 export function MarkdownViewer({ file, reloadKey }: ViewerProps) {
-  const { data, error, loading } = useAsync(file.path, reloadKey, (signal) => api.content(file.path, signal));
+  const { data, error, loading } = useAsync(
+    file.path,
+    reloadKey,
+    // a diagram in the text: its renderer loads while the text is laid out
+    (signal) => loadContent(file, signal).then((d) => (preloadMermaidFor(d.text), d)),
+    "",
+    () => peekContent(file),
+  );
   const { hash, hl, hll, navigate, setHash } = useRoute();
   const articleRef = useRef<HTMLElement>(null);
   const [headings, setHeadings] = useState<TocHeading[]>([]);
