@@ -3,6 +3,7 @@
 // goes through the NodeCtx the dialog passes in.
 import type { FileKind } from "../api/types/files.ts";
 import type { HiddenCount, HiddenEntry, HiddenGroup, HiddenRow } from "../api/types/hiding.ts";
+import { plural } from "../files/format.ts";
 import { dirname } from "../files/paths.ts";
 import { COMMON_MESSAGES } from "../messages/common.ts";
 import { HIDING_MESSAGES } from "../messages/hiding.ts";
@@ -103,8 +104,6 @@ export function findNode(nodes: TNode[], key: string): TNode | null {
 
 /** A DOM id from a row key (paths can hold any character). */
 export const safeId = (key: string) => `hf-${encodeURIComponent(key).replace(/[^A-Za-z0-9_-]/g, "_")}`;
-
-export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 export function kindWord(rows: HiddenRow[]): string {
   if (rows.every((r) => r.dir)) return "folder";

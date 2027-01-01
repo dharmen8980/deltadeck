@@ -13,7 +13,6 @@ import {
   kindWord,
   markStale,
   nextVisible,
-  plural,
   rowNode,
   safeId,
   userNode,
@@ -59,9 +58,7 @@ test("the caps in the dialog's notes match the server's limits", () => {
   assert.match(limits, new RegExp(`^HIDDEN_LIST_MAX = ${HIDDEN_CHILDREN_CAP}\\b`, "m"));
 });
 
-test("small helpers: plural, kindWord, safeId, expandedFolder, nextVisible", () => {
-  assert.equal(plural(1, "item"), "1 item");
-  assert.equal(plural(1200, "folder"), "1,200 folders");
+test("small helpers: kindWord, safeId, expandedFolder, nextVisible", () => {
   assert.equal(kindWord([row("a", "builtin"), row("b", "builtin")]), "folder");
   assert.equal(kindWord([row("a", "builtin", { dir: false })]), "file");
   assert.equal(kindWord([row("a", "builtin"), row("b", "builtin", { dir: false })]), "item");
