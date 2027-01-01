@@ -19,7 +19,7 @@ import { BasketAddAll } from "@/components/review/basket-menu";
 import { BasketTargets } from "@/components/review/basket-targets";
 import { hasDrag, ownMoves, useEditOps } from "@/components/editor/edit-context";
 import type { EditorPaneHandle } from "@/components/editor/editor-pane";
-import { FileOpsProvider } from "@/components/editor/file-ops";
+import { FileOpsProvider } from "@/components/editor/file-ops/file-ops-provider";
 import { BlameView } from "@/components/git/blame-view";
 import { GitContext, useGit, useGitCompare, useGitState, type GitViewMode } from "@/components/git/git-context";
 import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";

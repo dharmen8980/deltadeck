@@ -12,3 +12,5 @@ export const MAX_DUPLICATE_TRIES = 100;
 export const LIVE_TEXT_DEBOUNCE_MS = 300;
 /** a disk read that matches one of our own saves is read once more after this delay */
 export const DISK_RECHECK_MS = 250;
+/** a move we started is ignored by the live "file was moved" toast this long */
+export const OWN_MOVE_TTL_MS = 10_000;

@@ -2,7 +2,6 @@
   "server/deltadeck/roots.py": 304,
   "web/src/components/app-shell.tsx": 920,
   "web/src/components/changes/whats-new.tsx": 393,
-  "web/src/components/editor/file-ops.tsx": 445,
   "web/src/components/file-header.tsx": 435,
   "web/src/components/file-tree.tsx": 877,
   "web/src/components/hidden-files-dialog.tsx": 1003,
