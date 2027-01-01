@@ -2,7 +2,6 @@
 
 import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { useTheme } from "next-themes";
-import type { Text } from "@codemirror/state";
 import {
   AlertTriangleIcon,
   CheckIcon,
@@ -34,6 +33,7 @@ import { TooltipButton } from "@/components/common/tooltip-button";
 import { ViewerError } from "@/components/viewers/common";
 import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown-viewer";
 import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
+import { useEditorDirty } from "@/hooks/editor/use-editor-dirty";
 import { useEditorImageDrop } from "@/hooks/editor/use-editor-image-drop";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useRoute } from "@/hooks/use-route";
@@ -108,7 +108,6 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
     const def = isMd || file.kind === "text" || isMmd ? "on" : "off";
     return readChoice(editWrapKey(isMd || isMmd ? "doc" : "code"), ["on", "off"] as const, def) === "on";
   });
-  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [missing, setMissing] = useState(false);
   const [conflict, setConflict] = useState<Conflict | null>(null);
@@ -119,7 +118,6 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
   const editorRef = useRef<CodeEditorHandle>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<Base>({ sha256: null, text: "" });
-  const cleanDocRef = useRef<Text | null>(null);
   const savingRef = useRef(false);
   /** the save in flight (a second Cmd-S waits for it, then saves again if still dirty) */
   const inflightRef = useRef<Promise<boolean> | null>(null);
@@ -131,7 +129,6 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
   const doSaveRef = useRef<(skipJsonCheck?: boolean) => Promise<boolean>>(async () => false);
   const pendingCheckRef = useRef<"modified" | "deleted" | "added" | null>(null);
   const missingRef = useRef(false);
-  const dirtyRef = useRef(false);
   const pathRef = useRef(path);
   const editOps = useEditOps();
   const maxBytes = editMaxBytes(editOps?.config);
@@ -167,26 +164,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
     return () => ctrl.abort();
   }, []);
 
-  const updateDirty = useCallback(() => {
-    const ed = editorRef.current;
-    if (!ed) return;
-    const doc = ed.getDoc();
-    // A deleted file alone does not make the editor dirty (the banner offers to recreate it).
-    const d = !ed.isSame(doc, cleanDocRef.current);
-    if (d !== dirtyRef.current) {
-      dirtyRef.current = d;
-      setDirty(d);
-      onDirtyChange(d);
-    }
-  }, [onDirtyChange]);
-
-  const markClean = useCallback(
-    (doc: Text | null) => {
-      cleanDocRef.current = doc;
-      updateDirty();
-    },
-    [updateDirty],
-  );
+  const { dirty, hasEdits, updateDirty, markClean } = useEditorDirty(editorRef, onDirtyChange);
 
   const onDocChange = useCallback(() => {
     updateDirty();
@@ -281,16 +259,14 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         setTimeout(() => void checkDiskRef.current(kind, true), 250);
         return;
       }
-      const ed = editorRef.current;
-      const unsaved = ed ? !ed.isSame(ed.getDoc(), cleanDocRef.current) : false;
-      if (!unsaved) {
+      if (!hasEdits()) {
         replaceWith(theirs);
         toast.info("Reloaded: the file changed on disk", { description: pathRef.current });
         return;
       }
       setConflict({ theirs, reason: "disk" });
     },
-    [replaceWith, updateDirty, adoptIfEqual],
+    [replaceWith, updateDirty, adoptIfEqual, hasEdits],
   );
   useEffect(() => {
     checkDiskRef.current = checkDisk;
@@ -305,9 +281,8 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         const prev = inflightRef.current;
         if (!prev) return false;
         return prev.then((ok) => {
-          const e2 = editorRef.current;
-          if (!ok || !e2) return false;
-          if (e2.isSame(e2.getDoc(), cleanDocRef.current) && !missingRef.current) return true;
+          if (!ok || !editorRef.current) return false;
+          if (!hasEdits() && !missingRef.current) return true;
           return doSaveRef.current(skipJsonCheck);
         });
       }
@@ -393,7 +368,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         if (pending) void checkDisk(pending);
       }
     },
-    [isJson, markClean, onSaved, checkDisk, adoptIfEqual],
+    [isJson, markClean, onSaved, checkDisk, adoptIfEqual, hasEdits],
   );
   useEffect(() => {
     doSaveRef.current = doSave;
