@@ -27,7 +27,7 @@ from .api.security import SecurityMiddleware, loopback_origins, same_site_reques
 from .config import Settings
 from .core.layout import SEARCH_DIR
 from .edit import Editor
-from .edit_routes import register_edit_routes
+from .edit.routes import register_edit_routes
 from .events import register_event_routes
 from .file_routes import register_file_routes
 from .git import GitLink

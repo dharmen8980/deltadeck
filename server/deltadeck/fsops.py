@@ -12,6 +12,7 @@ import ctypes
 import ctypes.util
 import errno
 import os
+import shutil
 import stat as stat_mod
 import sys
 
@@ -19,6 +20,7 @@ from .fs.pathnames import darwin_fd_path
 
 O_DIR = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
 O_NOFOLLOW = os.O_NOFOLLOW
+_AT_FDCWD = -2 if sys.platform == "darwin" else -100  # "relative to the working directory" for *at() calls
 
 
 class SymlinkError(OSError):
@@ -140,3 +142,86 @@ def open_dir_chain_from(fd: int, name: str) -> int:
         if e.errno in (errno.ELOOP, errno.ENOTDIR, errno.EMLINK):
             raise SymlinkError(e.errno, f"not a real folder: {name}") from None
         raise
+
+
+# --- recovery store moves (trash in/out, possibly across file systems) -----------------------
+def fsync_dir(path: str) -> None:
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def _fsync_tree(path: str) -> None:
+    for dirpath, _dirs, files in os.walk(path):
+        for fn in files:
+            p = os.path.join(dirpath, fn)
+            if os.path.islink(p):
+                continue
+            with contextlib.suppress(OSError), open(p, "rb") as f:
+                os.fsync(f.fileno())
+        fsync_dir(dirpath)
+
+
+def move_any(src: str, dst: str, *, src_dir_fd: int | None = None, dst_dir_fd: int | None = None,
+             noreplace: bool = False) -> None:
+    """Rename (relative to optional dir fds), falling back to copy + fsync + remove across file
+    systems. noreplace: fail with FileExistsError instead of replacing dst."""
+    try:
+        if noreplace:
+            rename_noreplace(src, dst, src_dir_fd=_AT_FDCWD if src_dir_fd is None else src_dir_fd,
+                             dst_dir_fd=_AT_FDCWD if dst_dir_fd is None else dst_dir_fd)
+        else:
+            os.replace(src, dst, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+        return
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+    # cross-device fallback works on absolute paths (only between root and data dir)
+    if src_dir_fd is not None:
+        src = os.path.join(fd_path(src_dir_fd), src)
+    if dst_dir_fd is not None:
+        dst = os.path.join(fd_path(dst_dir_fd), dst)
+    if os.path.lexists(dst):
+        raise FileExistsError(errno.EEXIST, "destination exists", dst)
+    try:
+        if os.path.isdir(src) and not os.path.islink(src):
+            shutil.copytree(src, dst, symlinks=True)
+            _fsync_tree(dst)
+        else:
+            shutil.copy2(src, dst, follow_symlinks=False)
+            with open(dst, "rb") as f:
+                os.fsync(f.fileno())
+    except BaseException:
+        if os.path.isdir(dst) and not os.path.islink(dst):
+            shutil.rmtree(dst, ignore_errors=True)
+        else:
+            with contextlib.suppress(OSError):
+                os.unlink(dst)
+        raise
+    if os.path.isdir(src) and not os.path.islink(src):
+        shutil.rmtree(src)
+    else:
+        os.unlink(src)
+
+
+def tree_stats(path: str) -> tuple[int, int]:
+    """(total bytes, file count) of a file or a folder (symlinks not followed)."""
+    st = os.lstat(path)
+    if not stat_mod.S_ISDIR(st.st_mode):
+        return st.st_size, 1
+    size = count = 0
+    for dirpath, _dirs, files in os.walk(path):
+        for fn in files:
+            try:
+                size += os.lstat(os.path.join(dirpath, fn)).st_size
+                count += 1
+            except OSError:
+                pass
+    return size, count
