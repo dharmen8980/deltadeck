@@ -23,17 +23,13 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .app import SecurityMiddleware, config_payload, create_app, mount_ui
-from .config import (
-    RECENT_MAX,
-    ConfigError,
-    Settings,
-    canonical_path,
-    load_state,
-    path_within,
-    save_state,
-)
+from .config import RECENT_MAX, ConfigError, Settings, load_state, save_state
+from .core.errors import HttpError
+from .core.layout import SEARCH_DIR
+from .core.units import KB
 from .edit_routes import DEV_UI_PORT
-from .errors import HttpError, no_store_json
+from .errors import no_store_json
+from .fs.pathnames import canonical_path, path_within
 from .http_common import (
     ALLOWED_HOSTS,
     ROOTS_PREFIX,
@@ -44,14 +40,14 @@ from .http_common import (
     send_json,
 )
 from .hiding_routes import register_hiding_routes
-from .search import INDEX_DIR, prune_indexes
+from .search import prune_indexes
 from .seen import SEEN_JSON_MAX, SeenDB, register_seen_routes, seen_disabled_reason
 
 log = logging.getLogger("deltadeck")
 
 PICK_TIMEOUT = 600.0  # seconds a native folder dialog may stay open
 PICK_PROMPT = "Choose a folder to view"
-ROOTS_JSON_MAX = 64 * 1024
+ROOTS_JSON_MAX = 64 * KB
 
 Picker = Callable[[], Awaitable[str | None]]  # -> chosen folder, or None if cancelled
 
@@ -280,7 +276,7 @@ class RootSwitcher:
             return
         keep = [self.current, *self.state["recent"]]
         try:
-            removed = prune_indexes(os.path.join(s.data_dir, INDEX_DIR), keep)
+            removed = prune_indexes(os.path.join(s.data_dir, SEARCH_DIR), keep)
         except OSError as e:
             log.warning("could not prune search indexes: %s", e)
             return

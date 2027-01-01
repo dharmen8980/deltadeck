@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from urllib.parse import urlencode, urlsplit
 
 from .config import env_var
-from .errors import HttpError
+from .core.errors import HttpError
 
 log = logging.getLogger("deltadeck.pdf")
 

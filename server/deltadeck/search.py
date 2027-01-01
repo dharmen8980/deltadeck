@@ -28,8 +28,11 @@ import threading
 import time
 import unicodedata
 
-from .config import DEFAULT_SEARCH_MAX_FILES, DEFAULT_SEARCH_MAX_TOTAL_MB, path_within, root_key
+from .config import DEFAULT_SEARCH_MAX_FILES, DEFAULT_SEARCH_MAX_TOTAL_MB
+from .core.sqlite import is_disk_full, open_db, use_wal
+from .core.units import MB
 from .docx import DOCX_MAX, DocxError, convert_cached
+from .fs.pathnames import path_within, root_key
 from .names import NAME_MAX, extract, family_exts
 from .paths import PathError, check_rel, ext_of
 from .store import Entry, Store
@@ -45,19 +48,18 @@ COMPLETE_SCAN = 20000  # uses rows read per completion query at most (a 1-2 lett
 LINE_CHARS = 300
 _SUBTOKEN = re.compile(r"[^\W_]+", re.UNICODE)
 
-INDEX_DIR = "search"  # <data_dir>/search/<root key>.sqlite3 (+ -wal, -shm, .lock)
 SCHEMA_VERSION = "5"  # 5: names for editor completion (words/uses/file_words)
 TOKENIZE = "unicode61 remove_diacritics 2"
 # files indexed in all, and the bytes of those files in all (a .docx counts its file size)
 DEFAULT_MAX_FILES, DEFAULT_MAX_TOTAL_MB = DEFAULT_SEARCH_MAX_FILES, DEFAULT_SEARCH_MAX_TOTAL_MB
 CACHE_KIB = 8 * 1024  # SQLite page cache of the index connection
 BATCH_FILES = 500  # build: commit after this many files or BATCH_BYTES of text
-BATCH_BYTES = 4 * 1024 * 1024  # (the WAL cannot be checkpointed inside a batch: keeps it small)
+BATCH_BYTES = 4 * MB  # (the WAL cannot be checkpointed inside a batch: keeps it small)
 SNIPPET_BUDGET = 2.0  # s per query for .docx conversions (cache misses) to make snippets
 TOMBSTONE_REBUILD_MIN = 5000  # old SQLite (no contentless_delete): rebuild when this many dead rows
 # and more dead rows than live ones, or when the dead rows' files add up to this many bytes and more
 # than the live ones (one large file saved over and over)
-TOMBSTONE_REBUILD_BYTES = 64 * 1024 * 1024
+TOMBSTONE_REBUILD_BYTES = 64 * MB
 REPLAN_INTERVAL = 5.0  # s: a cap is in force and a change may alter the choice: re-plan in the
 # background at most this often (a full pass over every file), never in the change handler
 RETRY_INTERVAL = 60.0  # s: after a failed write (disk full, locked) try again on a change this often
@@ -292,12 +294,10 @@ def _try_lock(path: str) -> int | None:
             return None
         # prune_indexes may have unlinked the file between our open and flock: a lock on that
         # inode guards nothing (the next opener creates a new file), so take the current one
-        try:
+        with contextlib.suppress(FileNotFoundError):
             st, now = os.fstat(fd), os.stat(path, follow_symlinks=False)
             if (st.st_dev, st.st_ino) == (now.st_dev, now.st_ino):
                 return fd
-        except FileNotFoundError:
-            pass
         os.close(fd)
     return None
 
@@ -404,7 +404,7 @@ class _Stale(Exception):
 
 class SearchIndex:
     def __init__(self, store: Store, max_bytes: int, *, index_dir: str | None = None,
-                 max_files: int = DEFAULT_MAX_FILES, max_total_bytes: int = int(DEFAULT_MAX_TOTAL_MB * 1024 * 1024),
+                 max_files: int = DEFAULT_MAX_FILES, max_total_bytes: int = int(DEFAULT_MAX_TOTAL_MB * MB),
                  contentless_delete: bool | None = None):
         self.store = store
         self.root = store.root
@@ -517,14 +517,13 @@ class SearchIndex:
                         os.unlink(path + suffix)
         else:
             fresh = True
-        db = sqlite3.connect(path, timeout=5.0, check_same_thread=False, isolation_level=None)
+        db = open_db(path)
         try:
             db.execute(f"PRAGMA cache_size=-{CACHE_KIB}")
             db.execute("PRAGMA mmap_size=0")
             db.execute("PRAGMA temp_store=FILE")
             if path != ":memory:":
-                db.execute("PRAGMA journal_mode=WAL")
-                db.execute("PRAGMA synchronous=NORMAL")
+                use_wal(db)
                 db.execute(f"PRAGMA journal_size_limit={BATCH_BYTES * 2}")
             want = {"schema": SCHEMA_VERSION, "tokenize": TOKENIZE, "root": self.root,
                     "mode": "delete" if self.delete_mode else "tombstone"}
@@ -660,7 +659,7 @@ class SearchIndex:
                 info = dict(self._db.execute("SELECT key, value FROM info WHERE key IN ('dead', 'dead_bytes')"))
                 self._dead, self._dead_bytes = int(info.get("dead") or 0), int(info.get("dead_bytes") or 0)
         self._disk_full = True
-        self._limit = "disk" if "full" in str(e).lower() else "error"
+        self._limit = "disk" if is_disk_full(e) else "error"
 
     # --- maintenance --------------------------------------------------------
     def _read(self, e: Entry) -> tuple[str | None, bool]:
@@ -1039,7 +1038,7 @@ class SearchIndex:
         if self.location == "memory":
             return True
         try:
-            c = sqlite3.connect(self.db_path, timeout=5.0, isolation_level=None)
+            c = open_db(self.db_path, check_same_thread=True)
         except sqlite3.Error:
             return False
         try:

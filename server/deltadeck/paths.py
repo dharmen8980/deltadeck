@@ -13,9 +13,10 @@ import threading
 from collections.abc import Callable, Container, Mapping
 from dataclasses import dataclass
 
-# fold: re-exported for store/edit
-from .config import DEFAULT_DENY_EXCEPT, ENV_DENY, Settings, canonical_path, fold, path_within
-from .errors import HttpError
+from .config import DEFAULT_DENY_EXCEPT, ENV_DENY, Settings
+from .core.errors import HttpError
+from .core.layout import TMP_GLOBS
+from .fs.pathnames import ancestors, canonical_path, fold, fold_rel, path_within
 from .hiding import EMPTY_RULES, UserRules
 
 EXT_KINDS: dict[str, str] = {}
@@ -38,7 +39,7 @@ for _kind, _exts in {
 PATH_MAX = 4096  # longest stored root-relative path check_rel accepts
 # never listed nor served in any mode (also when a user's ignore list lacks them); .ldv-tmp-*:
 # leftover temporary files from the app's former name
-ALWAYS_HIDDEN = (".git", ".deltadeck-tmp-*", ".ldv-tmp-*")
+ALWAYS_HIDDEN = (".git", *TMP_GLOBS)
 
 INLINE_MIME = {
     "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
@@ -139,19 +140,6 @@ SHOWN = Verdict("visible", choice="show")
 DENIED = Verdict("hidden", "deny")
 HIDE_CHOICE = Verdict("hidden", "user", None, "hide")
 _STOP = ("never", "hidden")
-
-
-def fold_rel(rel: str) -> str:
-    """A root-relative path folded component by component (how choices and kept paths are keyed)."""
-    return fold(rel) if "/" not in rel else "/".join(fold(c) for c in rel.split("/"))
-
-
-def ancestors(frel: str):
-    """The proper ancestors of a (folded) root-relative path, nearest last ("a", "a/b" for a/b/c)."""
-    i = frel.find("/")
-    while i != -1:
-        yield frel[:i]
-        i = frel.find("/", i + 1)
 
 
 @dataclass(frozen=True)

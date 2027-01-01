@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import contextlib
 import errno
-import hashlib
 import json
 import os
 import re
@@ -23,10 +22,12 @@ import sys
 import threading
 import time
 
-from .errors import HttpError
+from .core.atomic import read_json_dict, write_json_atomic
+from .core.errors import HttpError
+from .core.hashing import copy_hashed, sha256_hex
+from .core.layout import AUDIT_FILE, HISTORY_DIR, TRASH_DIR
 
 ID_RE = re.compile(r"^[0-9]{20}-[0-9a-f]{8}$")
-COPY_CHUNK = 1024 * 1024
 
 
 class RecoveryError(HttpError):
@@ -43,14 +44,6 @@ def check_id(value: str | None) -> str:
     return value
 
 
-def sha256_file(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(COPY_CHUNK):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def fsync_dir(path: str) -> None:
     try:
         fd = os.open(path, os.O_RDONLY)
@@ -62,29 +55,6 @@ def fsync_dir(path: str) -> None:
         pass
     finally:
         os.close(fd)
-
-
-def _write_json(path: str, data: dict) -> None:
-    tmp = f"{path}.tmp-{secrets.token_hex(4)}"
-    try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
-
-
-def _read_json(path: str) -> dict | None:
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else None
-    except (OSError, ValueError):
-        return None
 
 
 def _fsync_tree(path: str) -> None:
@@ -162,12 +132,12 @@ def tree_stats(path: str) -> tuple[int, int]:
 
 class History:
     def __init__(self, data_dir: str, keep: int):
-        self.base = os.path.join(data_dir, "history")
+        self.base = os.path.join(data_dir, HISTORY_DIR)
         self.keep = keep
         os.makedirs(self.base, mode=0o700, exist_ok=True)
 
     def _dir(self, path: str) -> str:
-        return os.path.join(self.base, hashlib.sha256(path.encode("utf-8")).hexdigest())
+        return os.path.join(self.base, sha256_hex(path))
 
     def save(self, path: str, src, reason: str) -> dict:
         """Copy the current bytes of `src` (an open binary file object for the file at
@@ -176,21 +146,15 @@ class History:
         os.makedirs(d, mode=0o700, exist_ok=True)
         vid = new_id()
         dst = os.path.join(d, vid)
-        h = hashlib.sha256()
-        size = 0
         try:
             src.seek(0)
             with open(dst, "xb") as fo:
-                fi = src
-                while chunk := fi.read(COPY_CHUNK):
-                    h.update(chunk)
-                    size += len(chunk)
-                    fo.write(chunk)
+                sha, size = copy_hashed(src, fo)
                 fo.flush()
                 os.fsync(fo.fileno())
             man = {"id": vid, "path": path, "saved_at": time.time(), "size": size,
-                   "sha256": h.hexdigest(), "reason": reason}
-            _write_json(dst + ".json", man)
+                   "sha256": sha, "reason": reason}
+            write_json_atomic(dst + ".json", man)
         except BaseException:
             for p in (dst, dst + ".json"):
                 with contextlib.suppress(OSError):
@@ -207,7 +171,7 @@ class History:
         out = []
         for n in names:
             if n.endswith(".json") and ID_RE.match(n[:-5]):
-                m = _read_json(os.path.join(d, n))
+                m = read_json_dict(os.path.join(d, n))
                 if m and m.get("id") == n[:-5] and os.path.isfile(os.path.join(d, n[:-5])):
                     out.append(m)
         out.sort(key=lambda m: m["id"], reverse=True)
@@ -225,7 +189,7 @@ class History:
     def get(self, path: str, vid: str) -> tuple[dict, str]:
         check_id(vid)
         d = self._dir(path)
-        man = _read_json(os.path.join(d, vid + ".json"))
+        man = read_json_dict(os.path.join(d, vid + ".json"))
         blob = os.path.join(d, vid)
         if not man or man.get("path") != path or not os.path.isfile(blob):
             raise RecoveryError(404, "version not found")
@@ -248,7 +212,7 @@ class History:
                 nd = self._dir(np)
                 os.makedirs(nd, mode=0o700, exist_ok=True)
                 os.replace(os.path.join(d, m["id"]), os.path.join(nd, m["id"]))
-                _write_json(os.path.join(nd, m["id"] + ".json"), {**m, "path": np})
+                write_json_atomic(os.path.join(nd, m["id"] + ".json"), {**m, "path": np})
                 with contextlib.suppress(OSError):
                     os.unlink(os.path.join(d, m["id"] + ".json"))
                 self._prune(nd)
@@ -258,7 +222,7 @@ class History:
 
 class Trash:
     def __init__(self, data_dir: str):
-        self.base = os.path.join(data_dir, "trash")
+        self.base = os.path.join(data_dir, TRASH_DIR)
         os.makedirs(self.base, mode=0o700, exist_ok=True)
 
     def put(self, src_dir_fd: int, name: str, rel: str) -> dict:
@@ -276,7 +240,7 @@ class Trash:
         item = os.path.join(d, "item")
         try:
             # write the manifest first so an interrupted move is still restorable/purgeable
-            _write_json(os.path.join(d, "manifest.json"), man)
+            write_json_atomic(os.path.join(d, "manifest.json"), man)
             move_any(name, item, src_dir_fd=src_dir_fd)
         except BaseException:
             if not os.path.lexists(item):
@@ -284,14 +248,14 @@ class Trash:
             raise
         size, count = tree_stats(item)
         man.update(size=size, file_count=count)
-        _write_json(os.path.join(d, "manifest.json"), man)
+        write_json_atomic(os.path.join(d, "manifest.json"), man)
         fsync_dir(d)
         return man
 
     def get(self, tid: str) -> tuple[dict, str]:
         check_id(tid)
         d = os.path.join(self.base, tid)
-        man = _read_json(os.path.join(d, "manifest.json"))
+        man = read_json_dict(os.path.join(d, "manifest.json"))
         item = os.path.join(d, "item")
         if not man or man.get("id") != tid or not os.path.lexists(item):
             raise RecoveryError(404, "trash item not found")
@@ -331,7 +295,7 @@ class Trash:
 
 class Audit:
     def __init__(self, data_dir: str):
-        self.path = os.path.join(data_dir, "audit.jsonl")
+        self.path = os.path.join(data_dir, AUDIT_FILE)
         self._lock = threading.Lock()
 
     def log(self, op: str, path: str, **extra) -> dict:

@@ -11,8 +11,8 @@ import threading
 from array import array
 from collections import OrderedDict
 
-KB = 1024
-MB = 1024 * KB
+from .core.units import KB, MB
+
 CONTENT_MAX = 2 * MB  # /api/content limit
 SMALL_TEXT = 256 * KB  # whole file in one segment at or below this
 HEAD_TAIL = 128 * KB

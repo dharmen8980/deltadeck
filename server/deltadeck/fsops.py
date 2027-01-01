@@ -15,6 +15,8 @@ import os
 import stat as stat_mod
 import sys
 
+from .fs.pathnames import darwin_fd_path
+
 O_DIR = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
 O_NOFOLLOW = os.O_NOFOLLOW
 
@@ -85,10 +87,7 @@ def fsync_fd(fd: int) -> None:
 def fd_path(fd: int) -> str:
     """Absolute path of an open directory descriptor (for the cross-device copy fallback)."""
     if sys.platform == "darwin":
-        import fcntl
-
-        buf = fcntl.fcntl(fd, fcntl.F_GETPATH, bytes(1024))
-        return os.fsdecode(buf.split(b"\0", 1)[0])
+        return darwin_fd_path(fd)
     return os.readlink(f"/proc/self/fd/{fd}")
 
 

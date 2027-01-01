@@ -29,8 +29,9 @@ import zlib
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
-from .errors import HttpError
-from .readers import CONTENT_MAX, MB
+from .core.errors import HttpError
+from .core.units import MB
+from .readers import CONTENT_MAX
 
 DOCX_MAX = 20 * MB  # the .docx file itself
 UNCOMPRESSED_MAX = 128 * MB  # sum of the declared uncompressed sizes of every zip member
@@ -103,10 +104,7 @@ def _xml_declares_entities(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
     first = True
     utf16 = None
     with z.open(info) as f:
-        while True:
-            chunk = f.read(1 * MB)
-            if not chunk:
-                return False
+        while chunk := f.read(1 * MB):
             if first:
                 first = False
                 if chunk[:2] in (b"\xff\xfe", b"\xfe\xff") or b"\0" in chunk[:64]:
@@ -117,6 +115,7 @@ def _xml_declares_entities(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
             if _DECL.search(data):
                 return True
             tail = data[-32:]
+    return False
 
 
 def check_package(z: zipfile.ZipFile, *, xml_total_max: int | None = None) -> None:

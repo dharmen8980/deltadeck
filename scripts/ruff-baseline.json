@@ -55,7 +55,6 @@
     "SIM905": 1
   },
   "server/deltadeck/paths.py": {
-    "I001": 1,
     "PIE810": 1
   },
   "server/deltadeck/pdf.py": {
@@ -81,7 +80,6 @@
     "PLR2004": 1
   },
   "server/deltadeck/search.py": {
-    "I001": 1,
     "PLR2004": 2
   },
   "server/deltadeck/seen.py": {

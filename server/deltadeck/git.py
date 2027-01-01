@@ -25,22 +25,22 @@ history. See docs/security.md and docs/git.md."""
 
 from __future__ import annotations
 
-import contextlib
 import logging
 import os
 import re
-import selectors
 import shutil
-import signal
 import subprocess
 import sys
 import threading
 import time
 from dataclasses import dataclass
 
-from .config import Settings, canonical_path
+from .config import Settings
+from .core.errors import HttpError
+from .core.proc import OutputTooLarge, ProcTimeout, SpawnError, run_capped
+from .core.units import KB, MB
 from .docx import DOCX_MAX, DocxError, convert_blob_cached
-from .errors import HttpError
+from .fs.pathnames import canonical_path
 from .paths import PathError, PathGuard, check_rel, ext_of, kind_of
 from .readers import CONTENT_MAX
 
@@ -53,8 +53,8 @@ GIT_TIMEOUT = 10.0  # seconds per git call
 STATUS_TIMEOUT = 20.0  # status hashes changed files: allow more
 DETECT_TIMEOUT = 5.0
 DETECT_RETRY_S = 30.0  # a detection that timed out is tried again this long after, not cached
-OUTPUT_MAX = 32 * 1024 * 1024  # bytes of stdout read from one git call
-STDERR_MAX = 64 * 1024
+OUTPUT_MAX = 32 * MB  # bytes of stdout read from one git call
+STDERR_MAX = 64 * KB
 STATUS_MAX_ENTRIES = 5000
 STATUS_CACHE_S = 1.5  # one status serves a burst of requests (feed + file view)
 COUNT_MAX_FILES = 1000  # untracked/new files whose lines are counted by reading them
@@ -232,58 +232,18 @@ def version_of(exe: str) -> tuple[int, int]:
 
 # -- running git ------------------------------------------------------------------------------------
 
-def _kill(p: subprocess.Popen) -> None:
-    with contextlib.suppress(ProcessLookupError, PermissionError, OSError):
-        os.killpg(p.pid, signal.SIGKILL)
-    with contextlib.suppress(Exception):
-        p.kill()
-    with contextlib.suppress(Exception):
-        p.wait(timeout=5)
-
-
 def run_git(exe: str, args: list[str], *, cwd: str, env: dict[str, str], timeout: float = GIT_TIMEOUT,
             limit: int = OUTPUT_MAX) -> tuple[int, bytes, bytes]:
     """(returncode, stdout, stderr). GitError 504 on timeout, 413 when stdout exceeds `limit`.
     The child runs in its own session so a timeout kills anything it started too."""
     try:
-        p = subprocess.Popen([exe, *args], cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE, start_new_session=True, close_fds=True)
-    except OSError as e:
-        raise GitError(503, f"could not run git: {e.strerror or e}")
-    out, err = bytearray(), bytearray()
-    deadline = time.monotonic() + timeout
-    sel = selectors.DefaultSelector()
-    try:
-        sel.register(p.stdout, selectors.EVENT_READ)
-        sel.register(p.stderr, selectors.EVENT_READ)
-        while sel.get_map():
-            left = deadline - time.monotonic()
-            if left <= 0:
-                raise GitError(504, "git took too long")
-            for key, _ in sel.select(left):
-                chunk = os.read(key.fd, 65536)
-                if not chunk:
-                    sel.unregister(key.fileobj)
-                    continue
-                if key.fileobj is p.stdout:
-                    out += chunk
-                    if len(out) > limit:
-                        raise GitError(413, "git output too large")
-                elif len(err) < STDERR_MAX:
-                    err += chunk
-        try:
-            rc = p.wait(timeout=max(0.1, deadline - time.monotonic()))
-        except subprocess.TimeoutExpired:
-            raise GitError(504, "git took too long")
-    except BaseException:
-        _kill(p)
-        raise
-    finally:
-        sel.close()
-        for f in (p.stdout, p.stderr):
-            with contextlib.suppress(Exception):
-                f.close()
-    return rc, bytes(out), bytes(err)
+        return run_capped([exe, *args], cwd=cwd, env=env, timeout=timeout, limit=limit, stderr_max=STDERR_MAX)
+    except SpawnError as e:
+        raise GitError(503, f"could not run git: {e.error.strerror or e.error}") from e.error
+    except ProcTimeout:
+        raise GitError(504, "git took too long") from None
+    except OutputTooLarge:
+        raise GitError(413, "git output too large") from None
 
 
 def _first_line(err: bytes) -> str:
@@ -347,7 +307,7 @@ class GitRepo:
         Git older than NO_LAZY_FETCH_VERSION ignores GIT_NO_LAZY_FETCH, so a partial clone is
         refused there (GitError 503) rather than relying on the transport settings alone."""
         rc, out, err = self._call(["config", "--list", "-z", "--name-only"], self._env([]),
-                                  timeout=GIT_TIMEOUT, limit=4 * 1024 * 1024)
+                                  timeout=GIT_TIMEOUT, limit=4 * MB)
         if rc != 0:
             raise GitError(502, f"git config failed: {_first_line(err)}")
         drivers, protocols, remotes, partial = set(), set(), set(), False
@@ -782,7 +742,7 @@ def open_repo(settings: Settings, guard: PathGuard) -> GitRepo | None:
     try:
         rc, out, err = run_git(exe, ["--no-pager", "rev-parse", "--is-inside-work-tree", "--show-toplevel",
                                      "--show-object-format"],
-                               cwd=settings.root, env=env, timeout=DETECT_TIMEOUT, limit=64 * 1024)
+                               cwd=settings.root, env=env, timeout=DETECT_TIMEOUT, limit=64 * KB)
     except GitError as e:
         if e.status == 504:
             raise DetectTimeout(e.detail) from None

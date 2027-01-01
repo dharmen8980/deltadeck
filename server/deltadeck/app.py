@@ -15,6 +15,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .config import Settings
+from .core.layout import SEARCH_DIR
+from .core.units import KB, MB
 from .edit import Editor
 from .edit_routes import DEV_UI_PORT, MAX_UPLOAD_FILES, EditGate, is_edit_path, register_edit_routes
 from .errors import register_error_handler
@@ -40,7 +42,7 @@ from .names import NAME_MAX
 from .paths import PathGuard
 from .pdf import PdfRenderer
 from .reconcile import Reconciler, backstop_intervals, watch_loop
-from .search import INDEX_DIR, MAX_COMPLETE, SearchIndex
+from .search import MAX_COMPLETE, SearchIndex
 from .store import Change, Store
 
 log = logging.getLogger("deltadeck")
@@ -186,7 +188,7 @@ def search_index_dir(settings: Settings) -> str | None:
     inside the browsed folder; the index then goes to a temporary file, see deltadeck.search)."""
     if settings.data_dir_overlaps_root():
         return None
-    return os.path.join(settings.data_dir, INDEX_DIR)
+    return os.path.join(settings.data_dir, SEARCH_DIR)
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -345,8 +347,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     origins = {f"http://{h}:{p}" for h in ALLOWED_HOSTS for p in (settings.port, DEV_UI_PORT)}
     app.add_middleware(EditGate, token=editor.token if editor else None, origins=origins,
-                       json_max=settings.edit_max_bytes * 6 + 64 * 1024,
-                       upload_max=settings.upload_max_bytes * MAX_UPLOAD_FILES + 1024 * 1024)
+                       json_max=settings.edit_max_bytes * 6 + 64 * KB,
+                       upload_max=settings.upload_max_bytes * MAX_UPLOAD_FILES + 1 * MB)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     app.add_middleware(ActivityMiddleware, reconciler=reconciler)
     app.add_middleware(SecurityMiddleware)  # outermost: also covers TrustedHost rejections

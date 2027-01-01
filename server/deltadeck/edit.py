@@ -4,7 +4,6 @@ one process-wide lock, inside Store.mutate so the tree/search/SSE are updated im
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import os
 import posixpath
 import secrets
@@ -15,11 +14,16 @@ import unicodedata
 from dataclasses import dataclass
 
 from .config import ConfigError, Settings
-from .errors import HttpError
+from .core.atomic import read_json_dict, write_json_atomic
+from .core.errors import HttpError
+from .core.hashing import copy_hashed, sha256_hex, sha256_stream
+from .core.layout import ROOT_MARKER_FILE, TMP_PREFIX
+from .core.units import MB
+from .fs.pathnames import fold, nfc
 from .fsops import (SymlinkError, fsync_fd, lstat_at, open_dir_chain, open_dir_chain_from, open_regular,
                     parent_fd, rename_noreplace)
-from .paths import PathError, PathGuard, ext_of, fold
-from .recovery import COPY_CHUNK, Audit, History, RecoveryError, Trash, _read_json, _write_json
+from .paths import PathError, PathGuard, ext_of
+from .recovery import Audit, History, RecoveryError, Trash
 from .store import Store
 
 # bidi overrides / zero-width characters that can disguise a name
@@ -27,7 +31,7 @@ _DISGUISE = set("\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e"
                 "\u2066\u2067\u2068\u2069\ufeff")
 _UNSAFE_UPLOAD = set('<>:"|?*')
 MAX_SUFFIX = 999
-HISTORY_TEXT_MAX = 2 * 1024 * 1024
+HISTORY_TEXT_MAX = 2 * MB
 # Shown converted (deltadeck.docx): writing text into one would destroy the document.
 VIEW_ONLY_EXT = frozenset({"docx"})
 
@@ -239,7 +243,7 @@ class WriteGuard:
 
 def _sanitize_upload_name(raw: str) -> str:
     n = (raw or "").replace("\\", "/").split("/")[-1]
-    n = unicodedata.normalize("NFC", n)
+    n = nfc(n)
     n = "".join("_" if (_bad_char(c) or c in _UNSAFE_UPLOAD or unicodedata.category(c) in ("Zl", "Zp", "Cf")
                         or any(x in unicodedata.normalize("NFKC", c) for x in "/\\"))
                 else c for c in n)
@@ -262,15 +266,6 @@ def _suffixed(name: str, i: int) -> str:
     if not dot or not stem:
         return f"{name}-{i}"
     return f"{stem}-{i}.{ext}"
-
-
-def _sha_of(f) -> str:
-    h = hashlib.sha256()
-    f.seek(0)
-    while chunk := f.read(COPY_CHUNK):
-        h.update(chunk)
-    f.seek(0)
-    return h.hexdigest()
 
 
 class Editor:
@@ -296,12 +291,12 @@ class Editor:
     def _check_marker(self) -> None:
         """Each root has its own store under <data>/roots/<key>; root.json records which root it
         belongs to, and a store that belongs to a different root is never used."""
-        marker = os.path.join(self.store_dir, "root.json")
-        data = _read_json(marker)
+        marker = os.path.join(self.store_dir, ROOT_MARKER_FILE)
+        data = read_json_dict(marker)
         if data is None:
             if os.path.exists(marker):
                 raise ConfigError(f"unreadable recovery store marker {marker}")
-            _write_json(marker, {"root": self.s.root, "created_at": time.time()})
+            write_json_atomic(marker, {"root": self.s.root, "created_at": time.time()})
         elif data.get("root") != self.s.root:
             raise ConfigError(f"recovery store {self.store_dir} belongs to {data.get('root')!r}, "
                               f"not {self.s.root!r}")
@@ -329,7 +324,7 @@ class Editor:
     def _current(self, rel: str) -> dict:
         with open_regular(self.root, rel) as f:
             st = os.fstat(f.fileno())
-            return {"sha256": _sha_of(f), "size": st.st_size, "mtime": st.st_mtime_ns / 1e9}
+            return {"sha256": sha256_stream(f), "size": st.st_size, "mtime": st.st_mtime_ns / 1e9}
 
     def _history_save(self, rel: str, reason: str) -> str:
         with open_regular(self.root, rel) as f:
@@ -341,7 +336,7 @@ class Editor:
         appeared at rel meanwhile. Returns (sha256, size). Never leaves the temp file behind."""
         with parent_fd(self.root, rel) as (pfd, name):
             for _ in range(16):
-                tmp = f".deltadeck-tmp-{secrets.token_hex(6)}"
+                tmp = f"{TMP_PREFIX}{secrets.token_hex(6)}"
                 try:
                     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600,
                                  dir_fd=pfd)
@@ -350,19 +345,13 @@ class Editor:
                     continue
             else:
                 raise EditError(500, "could not create a temporary file")
-            h = hashlib.sha256()
-            size = 0
             try:
                 with os.fdopen(fd, "wb") as f:
                     if isinstance(source, (bytes, bytearray)):
                         f.write(source)
-                        h.update(source)
-                        size = len(source)
+                        sha, size = sha256_hex(source), len(source)
                     else:
-                        while chunk := source.read(COPY_CHUNK):
-                            f.write(chunk)
-                            h.update(chunk)
-                            size += len(chunk)
+                        sha, size = copy_hashed(source, f)
                     f.flush()
                     os.fchmod(f.fileno(), mode)
                     os.fsync(f.fileno())
@@ -378,7 +367,7 @@ class Editor:
                     os.unlink(tmp, dir_fd=pfd)
                 raise
             fsync_fd(pfd)
-        return h.hexdigest(), size
+        return sha, size
 
     def _mkdirs(self, names: list[str], first_missing: int, upto: int) -> str | None:
         """Create names[first_missing:upto] (each relative to its parent's descriptor);
@@ -414,7 +403,7 @@ class Editor:
         data = content.encode("utf-8")
         if len(data) > self.s.edit_max_bytes:
             raise EditError(413, f"content larger than {self.s.edit_max_bytes} bytes")
-        new_sha = hashlib.sha256(data).hexdigest()
+        new_sha = sha256_hex(data)
 
         def fn():
             # an existing .env file, after reveal: saved in place with no history copy (it holds secrets)
@@ -631,7 +620,7 @@ class Editor:
                 raise EditError(e.status, e.detail)
             with open(blob, "rb") as f:
                 old = f.read()  # before saving the current version, which may prune this one
-            old_sha = hashlib.sha256(old).hexdigest()
+            old_sha = sha256_hex(old)
             if self._current(loc.rel)["sha256"] == old_sha:
                 # identical to the current file: nothing to write, no no-op version
                 res = {**self._result(loc, old_sha, len(old), None), "restored_id": vid,

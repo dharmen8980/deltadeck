@@ -11,6 +11,7 @@ under it only what differs.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import posixpath
@@ -19,8 +20,9 @@ import threading
 import time
 from dataclasses import dataclass, field
 
+from .fs.pathnames import fold, fold_rel
 from .hidden import SCOPED_MAX, GitIgnored, HiddenEntry
-from .paths import PathGuard, Verdict, ext_of, fold, fold_rel, kind_of
+from .paths import PathGuard, Verdict, ext_of, kind_of
 
 log = logging.getLogger("deltadeck.store")
 
@@ -933,10 +935,8 @@ class Store:
     def _put(self, data) -> None:
         for q in list(self._subscribers):
             if q.full():
-                try:
+                with contextlib.suppress(asyncio.QueueEmpty):
                     q.get_nowait()
-                except asyncio.QueueEmpty:
-                    pass
             q.put_nowait(data)
 
 
