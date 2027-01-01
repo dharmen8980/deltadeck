@@ -33,7 +33,12 @@ On another host, set `NEXT_PUBLIC_SITE_URL` at build time.
 
 ## Layout
 
-- `src/app/page.tsx`: the page, section by section.
+- `src/app/page.tsx`: the page, composed from the sections in order.
+- `src/components/sections/`: one file per section (header, hero, how it works,
+  features, install, FAQ, footer).
+- `src/content/`: the section copy as data (nav links, steps, features, FAQ,
+  the example prompt).
+- `src/components/layout/`: `Section` and `Kbd`, shared by the sections.
 - `src/components/mock-app.tsx`: the hand-made picture of the app.
 - `src/components/install-tabs.tsx`: the install guide.
 - `src/components/ui/`: button, badge and tabs, copied from `web/`.
