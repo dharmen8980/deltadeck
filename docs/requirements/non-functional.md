@@ -314,7 +314,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-LIMIT-WEB-01 | Highlighting cut-off (code → text viewer; JSON/markdown lose colour) | 300 KB | web/src/lib/highlight/code-lines.ts (HIGHLIGHT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-WEB-04 | Prefetch: max size / kinds / concurrency | 300 KB; markdown, mermaid, code, json; 2 | web/src/lib/files/cache/constants.ts (PREFETCH_MAX_BYTES, PREFETCH_CONCURRENCY); web/src/lib/files/file-cache.ts (queue, CONTENT_KINDS) | files/cache/prefetch-queue.test.ts::PrefetchQueue runs at most… |
-| NFR-LIMIT-WEB-05 | Hover before prefetch | 80 ms (mousedown at once) | web/src/components/file-tree.tsx (HOVER_DWELL_MS, prefetchHandlers) | UNTESTED |
+| NFR-LIMIT-WEB-05 | Hover before prefetch | 80 ms (mousedown at once) | web/src/lib/files/constants.ts (HOVER_DWELL_MS); web/src/components/tree/file-link.tsx (prefetchHandlers) | UNTESTED |
 | NFR-LIMIT-WEB-07 | Highlight plan: first lines / context / slice / chunk | 100 / 50 / 8 ms / 10-2000 lines | web/src/lib/highlight/constants.ts (FIRST_LINES … CHUNK_MAX_LINES); web/src/lib/highlight/highlight-plan.ts (nextChunkLines) | highlight/highlight-plan.test.ts (3) |
 | NFR-LIMIT-WEB-08 | Grammars warmed at idle | python, typescript, tsx, markdown, json …; 3 s idle timeout | web/src/lib/highlight/warm-samples.ts (WARM_SAMPLES); web/src/lib/highlight/constants.ts (WARM_IDLE_TIMEOUT_MS, WARM_IDLE_FALLBACK_MS); web/src/lib/highlight/warm.ts (warmHighlighter) | UNTESTED |
 | NFR-LIMIT-WEB-09 | afterPaint idle timeout / fallback | 300 / 16 ms | web/src/lib/util/scheduling.ts (AFTER_PAINT_TIMEOUT_MS) (FRAME_MS in lib/constants/layout.ts) | UNTESTED |
@@ -428,7 +428,7 @@ not weaken.
 | NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/layout/panel-size.ts (KEY_STEP); components/resize-handle.tsx | layout/panel-size.test.ts::keyboard… |
 | NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/app/globals.css (.outline-flash reduced-motion rule) | UNTESTED |
 | NFR-A11Y-08 | Tooltips on keyboard focus | 1000 ms tab-focus window | web/src/components/ui/tooltip.tsx (TAB_FOCUS_MS) | UNTESTED |
-| NFR-A11Y-09 | Changed folders have text, not just a dot | sr-only "N changed files" | web/src/components/file-tree.tsx (DirItem) | UNTESTED |
+| NFR-A11Y-09 | Changed folders have text, not just a dot | sr-only "N changed files" | web/src/components/tree/dir-item.tsx (DirItem) | UNTESTED |
 | NFR-A11Y-10 | Virtual tables expose full size | aria-rowcount / aria-rowindex | web/src/components/viewers/data-table.tsx (DataTable) | UNTESTED |
 
 ## Compatibility and packaging
