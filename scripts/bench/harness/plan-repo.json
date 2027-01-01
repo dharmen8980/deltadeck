@@ -1,5 +1,5 @@
 {"files":[
- {"path":"server/deltadeck/names.py","needle":"Identifier extraction"},
+ {"path":"server/deltadeck/fs/names.py","needle":"Identifier extraction"},
  {"path":"server/deltadeck/hiding.py","needle":"Per-folder hidden-file"},
  {"path":"README.md","needle":"Your agent just rewrote"},
  {"path":"web/package.json","needle":"\"name\""},
@@ -11,5 +11,5 @@
 "rapid":[
  {"path":"server/deltadeck/store.py"},{"path":"server/deltadeck/git.py"},{"path":"server/deltadeck/seen.py"},
  {"path":"docs/git.md"},{"path":"docs/find.md"},{"path":"server/deltadeck/readers.py"},{"path":"docs/review.md"},
- {"path":"server/deltadeck/paths.py"},{"path":"docs/layout.md"},{"path":"server/deltadeck/search.py","needle":"\"\"\""}
+ {"path":"server/deltadeck/paths.py"},{"path":"docs/layout.md"},{"path":"server/deltadeck/search/maintenance.py","needle":"\"\"\""}
 ]}

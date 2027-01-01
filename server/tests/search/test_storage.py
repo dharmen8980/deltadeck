@@ -7,10 +7,10 @@ import sqlite3
 import tempfile
 
 import pytest
-from deltadeck import search as searchmod
 from deltadeck.config import Settings, canonical_path
+from deltadeck.fs.pathnames import root_key
 from deltadeck.paths import PathGuard
-from deltadeck.search import SearchIndex, index_file, prune_indexes, root_key
+from deltadeck.search import SearchIndex, index_file, prune_indexes, storage
 from deltadeck.store import Store
 from helpers.fs import write
 from helpers.search import bump, make_index, paths, rescan
@@ -246,7 +246,7 @@ def test_sweep_temp_removes_only_abandoned(root, tmp_path, monkeypatch):
         os.utime(d, (past, past))
     try:
         assert live.location == "temp"
-        assert searchmod.sweep_temp(str(tmp)) == ["deltadeck-search-dead"]
+        assert storage.sweep_temp(str(tmp)) == ["deltadeck-search-dead"]
         assert not old.exists() and young.exists() and other.exists() and os.path.isdir(live._tmp_dir)
         assert paths(live, "zqsweep") == ["a.md"]
     finally:
@@ -319,7 +319,7 @@ def test_damage_found_by_a_query_rebuilds_once(root, idir):
 
 def test_lock_on_an_unlinked_lock_file_is_not_taken(tmp_path, monkeypatch):
     path = str(tmp_path / "x.lock")
-    real = searchmod.fcntl.flock
+    real = storage.fcntl.flock
     calls = []
 
     def flock(fd, op):
@@ -327,11 +327,11 @@ def test_lock_on_an_unlinked_lock_file_is_not_taken(tmp_path, monkeypatch):
             os.unlink(path)
         calls.append(1)
         return real(fd, op)
-    monkeypatch.setattr(searchmod.fcntl, "flock", flock)
-    fd = searchmod._try_lock(path)
+    monkeypatch.setattr(storage.fcntl, "flock", flock)
+    fd = storage.try_lock(path)
     try:
         assert fd is not None and len(calls) == 2
         assert os.fstat(fd).st_ino == os.stat(path).st_ino
-        assert searchmod._try_lock(path) is None  # held: the file on disk is the locked one
+        assert storage.try_lock(path) is None  # held: the file on disk is the locked one
     finally:
         os.close(fd)

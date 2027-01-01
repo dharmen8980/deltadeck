@@ -489,3 +489,62 @@ Left for later: `scripts/bench/harness/plan-repo.json` (`rapid`) and `driver.mjs
 `git.py`, `seen.py`, `search.py` and `paths.py`, which S4b–S5 move, so they are re-pointed once after the
 S4 merges instead of in four conflicting edits. `DOCX_FORMATS` (plan §4.1) is not added: the only use is
 the `/api/docx` format check in `file_routes.py`, which moves in S6.
+
+## S4B
+
+`search.py` (1280 lines) became the `search/` package and `names.py` moved to `fs/names.py`. The package
+keeps its name, so `search/__init__.py` is the compatibility barrel and `app.py`, `roots.py` and
+`cli.self_check` import unchanged.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S4B | `names.py` (whole module) | moved to `fs/names.py`; no shim | Plan §2.1. Every importer switched (app.py import line, search, tests/search/test_complete.py), so a shim would have no user | app, search, test_complete | FR-SEARCH-11, NFR-LIMIT-SRCH-06 |
+| S4B | `names.py`: the two literal `2`s in `extract`, `KEYWORDS = frozenset("""…""".split())` | `NAME_MIN = 2`, `MIN_USES = 2`; the keyword text is `_KEYWORDS_TEXT` | Named constants (PLR2004, SIM905); same values. The file's ruff baseline entry is gone | — | FR-SEARCH-11 |
+| S4B | `search.py` module constants (INDEXED_KINDS … CONTENTLESS_DELETE, TEMP_PREFIX, TEMP_SWEEP_AGE) | moved to `search/constants.py` | Plan §4.1: one place per feature | the package modules | NFR-LIMIT-SRCH-*, NFR-MEM-CAP-07, NFR-COMPAT-08 |
+| S4B | `search.log = logging.getLogger("deltadeck.search")` | one `logging.getLogger(__package__)` per module that logs (db, maintenance, builder, querying) | Same logger name, no repeated string. An imported `log` hides the logger from ruff, which then flags the two `except Exception` + `log.exception` handlers (BLE001) | — | NFR-REL-08 |
+| S4B | `_MARKS`, `_HAS_MARK`, `_fold_tables`, `fold_diacritics`, `_loose`, `_needle_pattern` | moved to `search/fold.py` (HAS_MARK, loose, needle_pattern lose the underscore: query.py uses them) | Plan §2.1 | query | FR-SEARCH-04 |
+| S4B | `build_match_query`, `needles_for`, `_types_filter`, `_folder_ok`, `merge_ranges`, `match_lines` | moved to `search/query.py` (types_filter, folder_ok public: querying.py uses them) | Plan §2.1 | querying | FR-SEARCH-03, -04 |
+| S4B | `selection_key`, `plan_selection`, `_plan`, `indexable` | moved to `search/selection.py` (`_plan` → `plan`) | Plan §2.1 | maintenance, builder | FR-SEARCH-05, -06 |
+| S4B | `index_file`, `_DB_SUFFIXES`, `_unlink_db`, `_try_lock`, `prune_indexes`, `sweep_temp` | moved to `search/storage.py` (DB_SUFFIXES, unlink_db, try_lock public) | Plan §2.1 | db, schema, test_storage | FR-API-16, FR-SEARCH-07, NFR-SEC-15 |
+| S4B | `_pack`, `_unpack`; the static methods `SearchIndex._insert_names`, `SearchIndex._delete_names` | moved to `search/words.py` as pack, unpack, insert_names, delete_names (plain functions: they never used `self`); the varint `0x7F` / `0x80` named `_LOW7`, `_MORE` | Not in the plan tree; added so maintenance.py stays under 250 lines and the names tables have one home | maintenance, test_complete | FR-SEARCH-07, -10 |
+| S4B | `SearchIndex._connect` (80 lines) | split: `search/schema.py` prepare_file (lstat / create 0600 / drop stale journals), configure (pragmas), info_for, create, load (the table probes and `info` check), totals; `_connect` in db.py keeps the order and error mapping (open_db outside the try, DatabaseError → Stale only for a non-fresh file) | Plan §1.6 offender. `_Stale` → `schema.Stale` | db | FR-SEARCH-07, -09, NFR-SEC-15, NFR-LIMIT-SRCH-14, -15 |
+| S4B | the FTS `CREATE VIRTUAL TABLE docs …` in `_connect` and in `_rebuild_tombstoned`; `SELECT count(*), coalesce(sum(size), 0) FROM files` in `_connect` and `_write_failed` | merged into `schema.docs_table(delete_mode)` (`schema.clear` uses `docs_table(False)`, the same string as before) and `schema.totals` | Duplicates | db, maintenance | FR-SEARCH-09, NFR-COMPAT-08 |
+| S4B | `class SearchIndex` (875 lines) | `search/index.py` SearchIndex (`__init__`, the state) composed from `IndexDb` (db.py: open, connect, close, reset, transactions, `_write_failed`), `IndexMaintenance` (maintenance.py: read, upsert, remove, failures, tombstones, `apply_change`, `_broken`), `IndexBuilder` (builder.py: build, sync, re-plan, `_check`, stop, status), `IndexQueries` (querying.py: search, `_hit`, `_snippet_text`, complete; `_NO_TIME`) | Plan §2.1 (db / maintenance / builder / querying / index); each file under 250 lines. Method bodies unchanged apart from the renamed helpers | — | FR-SEARCH-01…10, FR-HIDE-17 |
+| S4B | `querying._snippet_text`: `err.status == 503` | `err.status == HTTPStatus.SERVICE_UNAVAILABLE` | Named (PLR2004); IntEnum, same comparison | — | FR-SEARCH-04, NFR-LIMIT-SRCH-09 |
+| S4B | `deltadeck.search` namespace | `__init__` re-exports CONTENTLESS_DELETE, MAX_COMPLETE, MAX_FILES, TOKENIZE, SearchIndex, index_file, match_lines, needles_for, plan_selection, prune_indexes, selection_key | What app, roots, cli and the tests import. `root_key` (only there because search.py imported it) is no longer re-exported: test_storage imports it from `fs.pathnames`. The plan's `INDEX_DIR` has no definition in search (the dir name is `core.layout.SEARCH_DIR`), so it is not exported | test_storage | FR-CLI-07 (self-check import) |
+| S4B | 8 monkeypatch targets: `searchmod.TOMBSTONE_REBUILD_MIN`, `.TOMBSTONE_REBUILD_BYTES`, `.RETRY_INTERVAL` (test_index_live), `.SNIPPET_BUDGET` (test_query), `.REPLAN_INTERVAL` (test_selection), `.COMPLETE_SCAN` (test_complete), `searchmod.fcntl.flock` (test_storage), `namesmod.MAX_PER_FILE` (test_complete); plus the direct uses `searchmod.sweep_temp`, `._try_lock`, `._pack`, `._unpack`, `.CONTENTLESS_DELETE` | retargeted to the module that reads the name: `search.maintenance`, `search.querying`, `search.builder`, `search.storage` (fcntl), `fs.names`; `storage.sweep_temp`, `storage.try_lock`, `words.pack/unpack`, `deltadeck.search.CONTENTLESS_DELETE` | R1. Each patched name is read in exactly one module (grep). Mutation check: pointing the 8 patches at `search.constants` instead fails 7 tests; the REPLAN_INTERVAL one passes either way (it only shortens that test's wait), as it would have before | tests/search/* | the rows above |
+| S4B | `scripts/bench/harness/plan-repo.json`, `driver.mjs`: `server/deltadeck/names.py`, `server/deltadeck/search.py` | `server/deltadeck/fs/names.py` (same text and needle; open metrics are keyed by basename, so NFR-PERF-OPEN-03 stays comparable) and `server/deltadeck/search/maintenance.py` (the largest module) | The files were gone. The rapid10 list and the mem navigation now open a 255-line file instead of a 1280-line one: re-baseline those at F | — | NFR-PERF-OPEN-03 |
+| S4B | ruff baseline `names.py` (PLR2004 2, SIM905 1), `search.py` (PLR2004 2); size baseline `search.py` 1123 | removed (`--update`) | Files gone; the package has no findings and no file over 250 code lines | — | — |
+| S4B | kept as is | — | `cli.self_check` still imports `.search.CONTENTLESS_DELETE, TOKENIZE` (the barrel). The FTS statement in self_check stays its own literal (it tests SQLite, not the schema module). `MAX_COMPLETE` stays a default argument and `COMPLETE_SCAN` a module global, as before | — | FR-CLI-07 |
+
+### S4B verification (§8, §8.2)
+
+- **Checks:** pytest 462 passed (462 collected before and after); check-ruff within the baseline
+  (names.py and search.py entries dropped); check-sizes with the search.py entry dropped (largest new
+  file maintenance.py, under the 250 code-line warning); check-test-imports ok; web test (357), lint
+  (177 warnings), typegen, tsc; desktop test (27) and typecheck. The first commit (names move only) was
+  checked on its own tree: search and api tests 69 passed, check-ruff and check-sizes ok.
+- **Parity:** a script built an index from the same folder with the old and the new sources, in both
+  delete modes (contentless_delete and tombstone), and dumped `sqlite_master` (every CREATE statement),
+  `info`, the file rows, the word count, six searches (accents, a prefix, an FTS syntax error, a type
+  filter), a completion and the status: byte-identical JSON for `docs/` (18 files) and `web/src` (252
+  files, 4855 names).
+- **FR/NFR:** FR-SEARCH-01…11, FR-API-16, FR-HIDE-17 through their tests and the parity run; FR-FIND-*
+  is web-side only (the server side is /api/search, FR-SEARCH-01). NFR-LIMIT-SRCH-*, NFR-REL-08,
+  NFR-COMPAT-08, NFR-SEC-15, NFR-MEM-CAP-07 point at the new modules (values unchanged); NFR-PERF-IDX-04
+  file counts equal before/after in every pair (repo 854, 20k 20,001). Code columns updated for those
+  rows.
+- **Perf (`SKIP_BUILD=1 PHASES='start lat'`, ports 9050+):** three before/after pairs, "before" from an
+  export of the base commit on `PYTHONPATH`, load average 17 to 36. `lat.*` was mixed and mostly faster
+  after (search −19% to −32% in pairs 1 and 3, +1% to +30% in pair 2). `start.*.repo` flagged in every
+  pair, but `cold_start_ms` clusters at ~1000 or ~2000 ms (the poll's 1 s timeout under load); the best
+  "after" runs equal "before" (949 vs 947 ms). Interleaved re-measurements with a 0.2 s poll: warm start
+  to /api/config 1045 vs 1054 ms median (12 each), cold repo index 4831 vs 5125 ms (8 each, minimums
+  2893 vs 4305), 20k cold index 26.5 vs 28.4 s with minimums of 5.6 vs 9.4 s (noise dominates).
+  In-process CPU time for a 20k build once warmed up: 6.22 / 6.12 s old vs 6.04 / 6.06 s new; 200
+  searches + completions 16.0 / 15.7 vs 15.9 / 16.0 s. Import of `deltadeck.app` 0.20 to 0.21 s for
+  both. Verdict: noise, no regression.
+- **V-pkg self-check:** the wheel (`uv build --wheel`) has `deltadeck/search/*` (13 modules),
+  `deltadeck/fs/names.py` and `ui/index.html`, and no `search.py` or `names.py`. Installed in a fresh venv:
+  `deltadeck --self-check` prints `DELTADECK_SELF_CHECK ok sqlite 3.53.1 fts5 contentless_delete docx
+  watchfiles`, so the CONTENTLESS_DELETE / TOKENIZE path through the barrel works.
