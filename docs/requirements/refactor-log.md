@@ -25,3 +25,22 @@ columns; phase F reviews them all.
 | W1 | editor-pane.tsx:readPref | merged into lib/prefs.ts:readChoice (tested) | Shorter component; pure pref logic belongs with prefs | editor-pane.tsx | FR-EDITOR-03 |
 | W1 | magic strings/numbers: `viewer.*` / `ldv.pdf-options` keys, `ddIdx`, `p`/`hl`/`hll`, PDF params, SSE names, API routes and token headers, TOP=96 (×2), docs URL, 1024-based sizes, time units, 1e12 | named in lib/constants/{storage-keys,url-params,events,units,time,layout,links,http-status}.ts and lib/api/{routes,messages}.ts | Values byte-identical (a test pins the storage keys); CHANGE_SCROLL_OFFSET_PX pairs with the 6rem scroll-margin in globals.css | api.ts, edit-api.ts, roots-api.ts, hiding-api.ts, seen-store.ts, use-events.ts, use-route.ts, paths.ts, history-index.ts, code-theme.ts, panel-size.ts, format.ts, git.ts, change-rules.ts, diff.ts, code-lines.ts, edit-limits.ts, file-cache.ts, app-shell.tsx, editor-pane.tsx, pdf-menu.tsx, print-document.tsx, change-banner.tsx, basket-targets.tsx, hidden-files-dialog.tsx | FR-UI-03, -12, -14, -16, FR-TREE-03, -04, -08, FR-EDITOR-03, FR-PRINT-02, NFR-LIMIT-* |
 | W1 | complete.ts:decodeEntities (markdown) vs outline/html.ts:decodeEntities | kept separate (not merged) | Behaviour differs: complete's regex caps numeric references at 7 decimal / 6 hex digits and knows 4 names; html's takes any length and 6 names ("&#x0000041;" decodes in one, not the other) | — | — |
+
+### W1 verification (§8, §8.2)
+
+- **Perf check (`SKIP_BUILD=1 PHASES='bundle open code mem'`, TOL 0.15).** There was no recorded `results/P0`, so P0 (01965ba) and W1 were built and run one after the other on the same machine. The mem phase ran twice for each, giving three W1-vs-P0 pairs in all.
+  - **Bundle, open and code:** no flags. Static JS is +6.6 KB (+0.07%) and first-load JS +2.3 KB (+0.1%).
+  - **Memory after GC is unchanged** (within 0.1 MB in every pair): S1-idle-gc, S5-after-2min-README-gc, S4-big-idle-gc and S3-after-leaving-tables-gc.
+  - **Flags, all on heap or DOM counts taken before GC:**
+
+    | Metric (before GC) | P0 | W1 (three runs) | Flagged |
+    |---|---|---|---|
+    | S1-idle js_heap_used | 20.4 / 20.5 MB | 19.6, 24.1, 24.2 MB | 2 of 3 runs |
+    | big S3-csv-first-page js_heap_used | 34.6 / 35.4 MB | 44.4, 38.1, 43.7 MB | 2 of 3 runs, higher in all 3 |
+    | S5-mid-navigation and S5-after-2min dom_nodes | — | — | different runs each time |
+
+    Two identical W1 runs flag each other on the same kind of metric (+19% to +36%), and P0 flags against the committed baseline on S1-idle heap too. Tab renderer footprint stays within ±6%. This is garbage that can still be collected, or GC timing, not memory kept. Still, the higher csv-first-page heap before GC is open: it needs sign-off, or a look in W2 or phase F.
+- **Browser smoke checks** (a temporary Playwright script, headless Chrome, a fresh data dir). All pass on both W1 and P0:
+  - **FR-TREE-03:** Sort by Modified reorders the tree, is stored as `viewer.sort=mtime` and survives a reload.
+  - **FR-HIDDEN-07:** right-click Hide shows the "Hidden z.md" toast and the row leaves the tree.
+  - **FR-HIDDEN-06:** the second tab drops the row and shows "1 hidden" through SSE. The dialog eye toggles at once, rolls back when `/api/hiding/update` returns 500 (with an error toast), then applies, and the row comes back in the second tab.

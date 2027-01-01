@@ -313,20 +313,20 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-04 | Prefetch: max size / kinds / concurrency | 300 KB; markdown, mermaid, code, json; 2 | web/src/lib/file-cache.ts:155-158 | file-cache-core.test.ts::PrefetchQueue runs at most… |
 | NFR-LIMIT-WEB-05 | Hover before prefetch | 80 ms (mousedown at once) | web/src/components/file-tree.tsx:256, 269 | UNTESTED |
 | NFR-LIMIT-WEB-07 | Highlight plan: first lines / context / slice / chunk | 100 / 50 / 8 ms / 10-2000 lines | web/src/lib/highlight-plan.ts:8-12, 45 | highlight-plan.test.ts (3) |
-| NFR-LIMIT-WEB-08 | Grammars warmed at idle | python, typescript, tsx, markdown, json …; 3 s idle timeout | web/src/lib/shiki.ts:318-331, 351 | UNTESTED |
+| NFR-LIMIT-WEB-08 | Grammars warmed at idle | python, typescript, tsx, markdown, json …; 3 s idle timeout | web/src/lib/shiki.ts:294-307, 327 | UNTESTED |
 | NFR-LIMIT-WEB-09 | afterPaint idle timeout / fallback | 300 / 16 ms | web/src/lib/util/scheduling.ts:7 (FRAME_MS in lib/constants/layout.ts) | UNTESTED |
 | NFR-LIMIT-WEB-10 | Text viewer chunk / max / auto-loads on change / find reads | 256 KB / 1 MB / 4 / 32 MB | web/src/components/viewers/text-viewer.tsx:20-25 | UNTESTED |
 | NFR-LIMIT-WEB-11 | Find: max matches / budget / worker timeout / main-thread max / worker idle | 5000 / 400 ms / 2000 ms / 1 MB / 30 s | web/src/lib/find/core.ts:20-22; web/src/lib/find/run.ts:23-25; web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | find.test.ts::cap…, ::budget…, ::runFind… |
 | NFR-LIMIT-WEB-12 | Find debounce typing / change; wrap cue / SR announce; early-open window | 120 / 60 ms; 1200 / 500 ms; 3000 ms | web/src/components/find/use-find.ts:12-13; find-bar.tsx:16, 18; find-controller.tsx:15 | UNTESTED |
 | NFR-LIMIT-WEB-13 | Menu echo window | 400 ms | web/src/lib/find/keys.ts:67 | find.test.ts::menu echo… |
 | NFR-LIMIT-WEB-14 | Find seed length | 200 | web/src/lib/find/keys.ts:39 | find.test.ts::seedFromSelection… |
-| NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff.ts:13-17, 191, 295 | diff.test.ts::maxEditLength gives up; line-marks.test.ts::huge diffs… |
+| NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff.ts:14-18, 192, 296 | diff.test.ts::maxEditLength gives up; line-marks.test.ts::huge diffs… |
 | NFR-LIMIT-WEB-16 | Removed lines kept inline | 500 | web/src/lib/line-marks.ts:57 | line-marks.test.ts::removed lines kept for the inline view are capped |
 | NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/change-rules.ts:9, 12 | change-rules.test.ts::tracked kinds… |
 | NFR-LIMIT-WEB-18 | Outline max bytes / budget / worker idle | 2 MB / 1500 ms / 30 s | web/src/lib/outline/index.ts:26-28; web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | outline-index.test.ts |
 | NFR-LIMIT-WEB-19 | Completion name limit | 50 | web/src/lib/complete.ts:23 | complete.test.ts::NameCache does not narrow a result cut by the limit |
 | NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/seen-store.ts:100 | seen-store.test.ts::keepalive… |
-| NFR-LIMIT-WEB-21 | Basket lines per item | 60 | web/src/lib/review-basket.ts:286 | review-basket.test.ts::clipLines… |
+| NFR-LIMIT-WEB-21 | Basket lines per item | 60 | web/src/lib/review-basket.ts:277 | review-basket.test.ts::clipLines… |
 | NFR-LIMIT-WEB-22 | What's new summary concurrency / feed diff timeout | 3 / 200 ms | web/src/components/changes/whats-new.tsx:72, 78; web/src/lib/whats-new.ts:119 | whats-new.test.ts::loader: bounded concurrency… |
 | NFR-LIMIT-WEB-23 | Changes refetch gap / retry | 2000 / 3000 ms | web/src/components/changes/changes-context.tsx:66-68 | UNTESTED |
 | NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/hooks/use-change-tracker.ts:77-79 | UNTESTED |
