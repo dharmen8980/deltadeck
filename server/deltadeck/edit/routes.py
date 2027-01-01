@@ -7,59 +7,26 @@ import asyncio
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import ConfigDict, Field
 from starlette.formparsers import MultiPartException
 
-from .api.constants import MAX_UPLOAD_FIELDS, MAX_UPLOAD_FILES
-from .api.headers import HISTORY_SHA256, HISTORY_SIZE, HISTORY_TRUNCATED, NO_STORE
-from .api.models import LenientBody
-from .api.multipart import LimitedMultiPart, UploadTooLarge
-from .api.paths import EDIT_PREFIX, EDIT_UPLOAD
-from .api.routing import read_route
-from .config import truthy
-from .edit import EditError, Editor
-
-
-class _Body(LenientBody):
-    model_config = ConfigDict(populate_by_name=True)  # MoveBody/CopyBody also accept "src"
-
-
-class SaveBody(_Body):
-    path: str
-    content: str
-    base_sha256: str | None = None
-    create: bool = False
-
-
-class PathBody(_Body):
-    path: str
-
-
-class MoveBody(_Body):
-    src: str = Field(alias="from")
-    to: str
-    overwrite: bool = False
-    create_parents: bool = False
-
-
-class CopyBody(_Body):
-    src: str = Field(alias="from")
-    to: str
-
-
-class TrashRestoreBody(_Body):
-    id: str
-    to: str | None = None
-
-
-class PurgeBody(_Body):
-    id: str | None = None
-    all: bool = False
-
-
-class HistoryRestoreBody(_Body):
-    path: str
-    id: str
+from ..api.constants import MAX_UPLOAD_FIELDS, MAX_UPLOAD_FILES
+from ..api.headers import HISTORY_SHA256, HISTORY_SIZE, HISTORY_TRUNCATED, NO_STORE
+from ..api.multipart import LimitedMultiPart, UploadTooLarge
+from ..api.paths import EDIT_PREFIX, EDIT_UPLOAD
+from ..api.routing import read_route
+from ..config import truthy
+from .editor import Editor
+from .errors import EditError
+from .models import (
+    CopyBody,
+    HistoryRestoreBody,
+    MoveBody,
+    PathBody,
+    PurgeBody,
+    SaveBody,
+    TrashRestoreBody,
+)
+from .recovery.audit import AUDIT_RECENT_DEFAULT
 
 
 def register_edit_routes(app: FastAPI, editor: Editor, on_change) -> None:
@@ -135,7 +102,7 @@ def register_edit_routes(app: FastAPI, editor: Editor, on_change) -> None:
         return await run(editor.history_restore, b.path, b.id)
 
     @get("/audit")
-    async def edit_audit(limit: int = 100):
+    async def edit_audit(limit: int = AUDIT_RECENT_DEFAULT):
         return await read(editor.audit_recent, limit)
 
     @app.post(EDIT_UPLOAD)

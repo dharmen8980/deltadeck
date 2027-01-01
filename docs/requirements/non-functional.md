@@ -154,7 +154,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers/delimited.py (CSV_CHECKPOINTS_MAX); readers/table.py (CSV_INDEX_FILES) | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search/constants.py (CACHE_KIB) | UNTESTED |
 | NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | store.py (Store.subscribe) | UNTESTED |
-| NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
+| NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen/constants.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
 | NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx (OVERSCAN) | highlight/code-window.test.ts; layout/virtual-rows.test.ts |
 | NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots.py (RootSwitcher._start, RootSwitcher.startup, RootSwitcher.shutdown, RootSwitcher.switch_to) | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
 
@@ -185,15 +185,15 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-LIMIT-SRV-17 | Text save max | 2 MB | config.py (EDIT_MAX_BYTES, Settings.edit_max_bytes); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | api/test_edit_disabled_and_auth.py::test_body_size_limit |
-| NFR-LIMIT-SRV-18 | Upload per file (`--upload-max-mb`) | 25 MB | config.py (DEFAULT_UPLOAD_MAX_MB, Settings.upload_max_bytes); edit_routes.py (POST /api/edit/upload) | edit/test_edit_ops.py::test_upload |
-| NFR-LIMIT-SRV-19 | Files / fields per upload | 20 / 20 | api/constants.py (MAX_UPLOAD_FILES, MAX_UPLOAD_FIELDS); edit_routes.py (POST /api/edit/upload) | UNTESTED |
+| NFR-LIMIT-SRV-18 | Upload per file (`--upload-max-mb`) | 25 MB | config.py (DEFAULT_UPLOAD_MAX_MB, Settings.upload_max_bytes); edit/routes.py (POST /api/edit/upload) | edit/test_edit_ops.py::test_upload |
+| NFR-LIMIT-SRV-19 | Files / fields per upload | 20 / 20 | api/constants.py (MAX_UPLOAD_FILES, MAX_UPLOAD_FIELDS); edit/routes.py (POST /api/edit/upload) | UNTESTED |
 | NFR-LIMIT-SRV-20 | Upload body cap | upload max × 20 + 1 MB | api/limits.py (UPLOAD_HEADROOM, upload_budget); app.py (create_app) | UNTESTED |
 | NFR-LIMIT-SRV-21 | Upload extensions | png jpg jpeg gif webp svg pdf md mmd txt csv json yaml yml py sh log | config.py (DEFAULT_UPLOAD_EXT) | edit/test_edit_ops.py::test_upload; edit/test_edit_safety.py::test_upload_name_rules |
-| NFR-LIMIT-SRV-22 | Name length | 255 UTF-8 bytes (upload extension ≤32) | edit.py (WriteGuard.check_name, _sanitize_upload_name) | edit/test_edit_safety.py::test_traversal_and_bad_names |
-| NFR-LIMIT-SRV-23 | Clash suffix ` (n)` | up to 999 | edit.py (MAX_SUFFIX, Editor.upload) | UNTESTED |
-| NFR-LIMIT-SRV-24 | History text per version | 2 MB | edit.py (HISTORY_TEXT_MAX, Editor.history_content) | UNTESTED |
+| NFR-LIMIT-SRV-22 | Name length | 255 UTF-8 bytes (upload extension ≤32) | edit/guard.py (WriteGuard.check_name); edit/names.py (sanitize_upload_name); edit/constants.py (MAX_NAME_BYTES, MAX_UPLOAD_EXT_BYTES) | edit/test_edit_safety.py::test_traversal_and_bad_names |
+| NFR-LIMIT-SRV-23 | Clash suffix ` (n)` | up to 999 | edit/constants.py (MAX_SUFFIX); edit/upload.py (UploadOps.upload) | UNTESTED |
+| NFR-LIMIT-SRV-24 | History text per version | 2 MB | edit/constants.py (HISTORY_TEXT_MAX); edit/recovery_ops.py (RecoveryOps.history_content) | UNTESTED |
 | NFR-LIMIT-SRV-25 | History versions per file (`--history-keep`) | 50 (min 1) | config.py (DEFAULT_HISTORY_KEEP, Settings.__post_init__) | edit/test_edit_ops.py::test_save_atomic_conflict_history |
-| NFR-LIMIT-SRV-26 | View-only kinds with editing on | docx | edit.py (VIEW_ONLY_EXT, Editor.save) | documents/test_docx_cache.py::test_docx_not_editable |
+| NFR-LIMIT-SRV-26 | View-only kinds with editing on | docx | edit/constants.py (VIEW_ONLY_EXT); edit/ops.py (FileOps.save) | documents/test_docx_cache.py::test_docx_not_editable |
 
 ### Control APIs
 
@@ -201,7 +201,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-LIMIT-SRV-28 | Recent folders | 10 | config.py (RECENT_MAX) | roots/test_picker.py::test_pick_switch_forget |
 | NFR-LIMIT-SRV-29 | `/api/roots`, `/api/hiding` JSON body | 64 KB | roots.py (ROOTS_JSON_MAX); api/gates.py (RootGate.__call__) | UNTESTED |
-| NFR-LIMIT-SRV-30 | `/api/seen` JSON body | 2M × 6 + 4 MB | seen.py (SEEN_JSON_MAX); api/limits.py (JSON_ESCAPE_FACTOR, SEEN_JSON_HEADROOM, json_budget) | seen/test_routes.py::test_body_limit |
+| NFR-LIMIT-SRV-30 | `/api/seen` JSON body | 2M × 6 + 4 MB | seen/models.py (SEEN_JSON_MAX); api/limits.py (JSON_ESCAPE_FACTOR, SEEN_JSON_HEADROOM, json_budget) | seen/test_routes.py::test_body_limit |
 | NFR-LIMIT-SRV-33 | Client id length (seen, hiding) | 64 | api/limits.py (CLIENT_ID_MAX); api/models.py (ClientBody) | UNTESTED |
 | NFR-LIMIT-PDF-07 | Native folder picker open | 600 s, then cancel | roots.py (PICK_TIMEOUT) | desktop/test_bridge_client.py::test_picker_timeout_is_cancel |
 
@@ -221,7 +221,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-SRCH-11 | Re-plan throttle under a cap | 5.0 s | search/constants.py (REPLAN_INTERVAL) | search/test_selection.py::test_replans_are_throttled_and_off_the_change_handler |
 | NFR-LIMIT-SRCH-12 | Retry after failed write | 60 s | search/constants.py (RETRY_INTERVAL) | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change |
 | NFR-LIMIT-SRCH-13 | Abandoned temp index swept after | 60 s | search/constants.py (TEMP_SWEEP_AGE) | search/test_storage.py::test_sweep_temp_removes_only_abandoned |
-| NFR-LIMIT-SRCH-14 | SQLite busy timeout | 5.0 s | core/sqlite.py SQLITE_BUSY_TIMEOUT_S (search/db.py IndexDb._connect, search/builder.py IndexBuilder._check; seen.py _conn) | UNTESTED |
+| NFR-LIMIT-SRCH-14 | SQLite busy timeout | 5.0 s | core/sqlite.py SQLITE_BUSY_TIMEOUT_S (search/db.py IndexDb._connect, search/builder.py IndexBuilder._check; seen/db.py SeenDB._conn) | UNTESTED |
 | NFR-LIMIT-SRCH-15 | Index schema version (bump forces rebuild) | "5" | search/constants.py (SCHEMA_VERSION) | UNTESTED |
 
 ### Word documents
@@ -247,8 +247,8 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-PDF-02 | Headless Chrome idle close | 60 s | pdf/renderer.py (IDLE_CLOSE_S) | documents/test_pdf.py::test_idle_closer_closes_at_the_idle_deadline |
 | NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf/job.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/components/print-document.tsx (PAPER); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
 | NFR-LIMIT-PDF-04 | Stale Chrome profile swept after | 600 s | pdf/chrome.py (STALE_PROFILE_S) | documents/test_pdf.py::test_sweep_stale_profiles |
-| NFR-LIMIT-PDF-05 | Bridge request / response | 1 MB / 512 MB | desktop.py (REQUEST_MAX, RESPONSE_MAX); desktop/src/constants/bridge.ts BODY_MAX | desktop/test_bridge_client.py::test_check_bridge; bridge/http.test.js::bridge refuses bad requests |
-| NFR-LIMIT-PDF-06 | Extra time for the bridge PDF round trip | 60 s Python; 30 s Electron (shorter on purpose) | desktop.py (PDF_SLACK_S); desktop/src/constants/pdf.ts PRINT_SLACK_MS | bridge/within.test.js::within: settles, times out, never leaks |
+| NFR-LIMIT-PDF-05 | Bridge request / response | 1 MB / 512 MB | desktop/bridge.py (REQUEST_MAX, RESPONSE_MAX); desktop/src/constants/bridge.ts BODY_MAX | desktop/test_bridge_client.py::test_check_bridge; bridge/http.test.js::bridge refuses bad requests |
+| NFR-LIMIT-PDF-06 | Extra time for the bridge PDF round trip | 60 s Python; 30 s Electron (shorter on purpose) | desktop/pdf.py (PDF_SLACK_S); desktop/src/constants/pdf.ts PRINT_SLACK_MS | bridge/within.test.js::within: settles, times out, never leaks |
 
 ### Git
 
@@ -302,7 +302,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-PROC-01 | Desktop server graceful / hard exit on stdin EOF | 2 s / 3 s | desktop.py (HARD_EXIT_S, GRACEFUL_S) | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof |
+| NFR-LIMIT-PROC-01 | Desktop server graceful / hard exit on stdin EOF | 2 s / 3 s | desktop/server.py (HARD_EXIT_S, GRACEFUL_S) | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof |
 | NFR-LIMIT-PROC-02 | Electron: wait for READY / stop grace / SIGTERM grace | 30 s / 5 s / 2 s | desktop/src/constants/server.ts READY_TIMEOUT_MS, STOP_GRACE_MS, TERM_GRACE_MS | E2E smoke only |
 | NFR-LIMIT-PROC-03 | Desktop server log rotation | 5 MB | desktop/src/constants/server.ts SERVER_LOG_MAX_BYTES | UNTESTED |
 | NFR-LIMIT-PROC-04 | Default port | 8765 | config.py (DEFAULT_PORT) | UNTESTED |
@@ -376,16 +376,16 @@ not weaken.
 | NFR-SEC-03 | GET/HEAD only outside the four gated prefixes | 405 otherwise | api/constants.py (READ_METHODS); api/security.py (SecurityMiddleware) | api/test_security_and_api.py::test_headers_hosts_methods; git/test_status.py::test_cross_site_and_methods |
 | NFR-SEC-04 | CSP, no-referrer, nosniff on every response | api/constants.py (CSP, SECURITY_HEADERS) | api/security.py (SecurityMiddleware.__call__) | api/test_security_and_api.py::test_headers_hosts_methods, ::test_static_ui_mounted_after_api |
 | NFR-SEC-05 | SVG sandboxed, PDF locked-down CSP | api/constants.py (SVG_CSP, PDF_CSP) | file_routes.py (GET /api/raw) | api/test_security_and_api.py::test_kinds_and_raw |
-| NFR-SEC-06 | Edit token 32 random bytes per root app, constant-time compare; root token per launch | | edit.py (Editor.__init__); api/gates.py (TokenGate.caller_refusal, EditGate._refusal, RootGate) | api/test_edit_disabled_and_auth.py::test_auth; roots/test_gate.py::test_gate |
+| NFR-SEC-06 | Edit token 32 random bytes per root app, constant-time compare; root token per launch | | edit/editor.py (Editor.__init__); api/gates.py (TokenGate.caller_refusal, EditGate._refusal, RootGate) | api/test_edit_disabled_and_auth.py::test_auth; roots/test_gate.py::test_gate |
 | NFR-SEC-07 | Same-site check for tokens, reveal, pdf, git, hiding | Sec-Fetch-Site + Origin | api/security.py (same_site_request); api/deps.py (require_same_site) | documents/test_pdf.py::test_pdf_refuses_cross_site_requests; documents/test_docx_cache.py::test_pdf_export_accepts_docx_only_same_site |
 | NFR-SEC-08 | Editing default: on from the CLI, off in `Settings` unless set (tests and embedders start read-only) | `allow_edit: bool = False` | config.py (Settings.allow_edit, build_parser) | api/test_edit_disabled_and_auth.py::test_disabled_by_default, ::test_cli_edit_default_and_read_only |
 | NFR-SEC-09 | Deny list and template exemptions | `.env`, `.env.*`, `*.pem`, `*.key`; not `.env*.example/.sample/.template` | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT) | api/test_deny.py::test_denied_refused_everywhere, ::test_custom_deny_and_no_default |
 | NFR-SEC-10 | Denied files only with `reveal=1`; `--no-reveal` turns it off | | config.py (Settings.allow_reveal) | hiding/test_tree_listing.py::test_items_no_deny_with_no_reveal; edit/test_env_edit.py::test_env_edit_needs_reveal_and_editing |
 | NFR-SEC-11 | Always-hidden names | `.git`, `.deltadeck-tmp-*`, `.ldv-tmp-*` | paths.py (ALWAYS_HIDDEN) | api/test_security_and_api.py::test_ignore_list; hiding/test_tree_listing.py::test_count_skips_git_dir |
 | NFR-SEC-12 | No symlink escapes; swap races refused | O_NOFOLLOW, dir fds | fsops.py (O_DIR, O_NOFOLLOW) | edit/test_edit_safety.py::test_symlinks_refused; edit/test_edit_integrity.py::test_symlink_swap_race_never_writes_outside; fs/test_paths.py::test_outside_symlinks_absent_from_tree_and_search |
-| NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit.py (_DISGUISE, _UNSAFE_UPLOAD) | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
-| NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py (Settings.data_dir_overlaps_root … Settings.validate); edit.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
-| NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen.py (SeenDB._conn); search/storage.py try_lock; search/db.py (IndexDb._open_data); search/schema.py prepare_file; recovery.py (History.__init__, History.save); desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
+| NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit/constants.py (DISGUISE, UNSAFE_UPLOAD) | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
+| NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py (Settings.data_dir_overlaps_root … Settings.validate); edit/editor.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
+| NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen/db.py (SeenDB._conn); search/storage.py try_lock; search/db.py (IndexDb._open_data); search/schema.py prepare_file; edit/recovery/history.py (History.__init__, History.save); desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py (create_app); pdf/chrome.py (CHROME_ARGS); pdf/guards.py (make_route_guard) | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git/constants.py (GIT_MIN_VERSION, SAFE_CONFIG, FILTER_KEY … EMPTY_TREE); git/exe.py (base_env) | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
 | NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx/package.py (_DECL); docx/sanitize.py (BLOCK_TAGS … _CTRL); web/src/lib/markdown/docx-hast.ts (DATA_IMAGE, SAFE_HREF, DOCX_SCHEMA) | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; markdown/docx-hast.test.ts |
@@ -393,27 +393,27 @@ not weaken.
 | NFR-SEC-20 | Electron renderer lockdown | sandbox, contextIsolation, no node, webSecurity, loopback DNS, no remote debugging, guarded navigation/popups/permissions | desktop/src/security/hardening.ts | E2E-dev (webPreferences only) |
 | NFR-SEC-21 | Electron fuses | RunAsNode, NODE_OPTIONS, inspect off; asar integrity; asar only | desktop/scripts/after-pack.js (FUSES) | UNTESTED |
 | NFR-SEC-22 | Desktop page events and bridge accept only known values | closed lists; bridge token 64 hex, no Origin | desktop/src/shared/page-events.ts, shared/contract.ts; desktop/src/bridge/http.ts | shared/page-events.test.js; bridge/http.test.js::bridge refuses bad requests |
-| NFR-SEC-23 | Desktop server exits without bridge env; never imports Playwright | | desktop.py; cli.py (main) | desktop/test_ready_and_shutdown.py::test_desktop_without_bridge_env_exits, ::test_desktop_never_imports_playwright |
+| NFR-SEC-23 | Desktop server exits without bridge env; never imports Playwright | | desktop/ (package); cli.py (main) | desktop/test_ready_and_shutdown.py::test_desktop_without_bridge_env_exits, ::test_desktop_never_imports_playwright |
 | NFR-SEC-24 | Installer verifies sha256 before installing | SHA256SUMS.txt | install.sh (asset_suffix … fetch_release) | UNTESTED |
 
 ## Reliability
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-REL-01 | Atomic saves | temp (O_EXCL, no follow, 0600), fsync, rename, dir fsync | edit.py _atomic_write; core/hashing.py copy_hashed | edit/test_edit_ops.py::test_save_atomic_conflict_history, ::test_atomic_write_failure_leaves_no_temp |
-| NFR-REL-02 | No lost updates | `base_sha256` mismatch / exists / gone → 409 with current state | edit.py (Editor.save); edit_routes.py (SaveBody.base_sha256) | edit/test_edit_ops.py::test_save_atomic_conflict_history |
-| NFR-REL-03 | Exclusive renames re-checked under race | renamex / renameat2 | fsops.py (_RENAME_EXCL_DARWIN, _RENAME_NOREPLACE_LINUX); edit.py (Editor.move) | edit/test_edit_ops.py::test_case_only_rename, ::test_history_follows_move |
-| NFR-REL-04 | Recoverable deletes and overwrites | history (50/file), trash, audit; cross-device copy + fsync + remove | recovery.py (move_any, tree_stats) | edit/test_edit_ops.py::test_delete_restore_purge; edit/test_edit_integrity.py::test_recovery_store_is_per_root |
+| NFR-REL-01 | Atomic saves | temp (O_EXCL, no follow, 0600), fsync, rename, dir fsync | edit/editor.py (Editor._atomic_write); core/hashing.py copy_hashed | edit/test_edit_ops.py::test_save_atomic_conflict_history, ::test_atomic_write_failure_leaves_no_temp |
+| NFR-REL-02 | No lost updates | `base_sha256` mismatch / exists / gone → 409 with current state | edit/ops.py (FileOps.save); edit/models.py (SaveBody.base_sha256) | edit/test_edit_ops.py::test_save_atomic_conflict_history |
+| NFR-REL-03 | Exclusive renames re-checked under race | renamex / renameat2 | fsops.py (_RENAME_EXCL_DARWIN, _RENAME_NOREPLACE_LINUX); edit/ops.py (FileOps.move) | edit/test_edit_ops.py::test_case_only_rename, ::test_history_follows_move |
+| NFR-REL-04 | Recoverable deletes and overwrites | history (50/file), trash, audit; cross-device copy + fsync + remove | fsops.py (move_any, tree_stats) | edit/test_edit_ops.py::test_delete_restore_purge; edit/test_edit_integrity.py::test_recovery_store_is_per_root |
 | NFR-REL-05 | State and settings JSON atomic | | core/atomic.py write_json_atomic; config.py save_state; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
 | NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py (_state_path, load_state, save_state); core/atomic.py read_json_dict; hiding.py (hiding_disabled_reason … save_prefs); desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
 | NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; store.py (Store.full_scan … Store.bind_loop) | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search/constants.py (RETRY_INTERVAL, TEMP_PREFIX); search/db.py (IndexDb._begin … IndexDb._write_failed); search/maintenance.py (IndexMaintenance._read) | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
 | NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx (Shell.onBeforeUnload); desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
-| NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop.py (_stdin_eof, start_stdin_watchdog); desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
+| NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop/server.py (_stdin_eof, start_stdin_watchdog); desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
 | NFR-REL-11 | Git timeouts are errors, not crashes | | git/process.py (run_git); core/proc.py run_capped | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx/limits.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
 | NFR-REL-13 | A stale upsert never drops a fresh row | | store.py | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
-| NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen.py (SeenDB, text_if_digest, docx_text_if_digest); core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
+| NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen/db.py (SeenDB); seen/digest.py (text_if_digest, docx_text_if_digest); core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
 | NFR-REL-15 | Hung PDF renderer cannot wedge export | crashed and destroyed before Python's deadline | desktop/src/bridge/within.ts; desktop/src/bridge/pdf-render.ts renderOne (finally) | bridge/within.test.js::within…; E2E-dev (hung page) |
 
 ## Accessibility

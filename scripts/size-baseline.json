@@ -1,11 +1,9 @@
 {
-  "server/deltadeck/edit.py": 622,
   "server/deltadeck/hidden.py": 339,
   "server/deltadeck/hiding.py": 706,
   "server/deltadeck/paths.py": 514,
   "server/deltadeck/reconcile.py": 383,
   "server/deltadeck/roots.py": 304,
-  "server/deltadeck/seen.py": 420,
   "server/deltadeck/store.py": 852,
   "web/src/components/app-shell.tsx": 935,
   "web/src/components/changes/whats-new.tsx": 398,

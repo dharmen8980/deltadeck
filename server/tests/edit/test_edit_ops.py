@@ -250,7 +250,7 @@ def test_upload(tree, data_dir):
 def test_history_content_headers_and_truncation(tree, data_dir, monkeypatch):
     """history/content answers no-store text with the version's full sha256 and size; past the text
     cap (2 MB, lowered here) the body is cut and X-History-Truncated says so."""
-    monkeypatch.setattr("deltadeck.edit.HISTORY_TEXT_MAX", 8)
+    monkeypatch.setattr("deltadeck.edit.recovery_ops.HISTORY_TEXT_MAX", 8)  # the module that reads it
     with editing(tree, data_dir) as c:
         base = c.get("/api/content?path=doc.md").json()["sha256"]
         base = save(c, "doc.md", "short\n", base).json()["sha256"]

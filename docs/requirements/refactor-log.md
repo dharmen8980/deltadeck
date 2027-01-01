@@ -601,3 +601,86 @@ other importers, and `deltadeck.git` is now the package. No status, message, hea
   `GitRepo._status()`, `file()` and `blame()` on this worktree, 15 calls each, base and new taking
   turns over 5 rounds. Medians of the round medians, in ms: status 202 → 178, file 304 → 200,
   blame 206 → 179. Verdict: noise, no regression. Response bytes were the same in every pair.
+
+## S4D
+
+New packages `server/deltadeck/edit/` (with `edit/recovery/`), `seen/` and `desktop/`. `edit.py`,
+`edit_routes.py`, `recovery.py`, `seen.py` and `desktop.py` are gone. `edit`, `seen` and `desktop` kept
+their names, so each package's `__init__` is the compatibility barrel (`cli`, `roots` and the tests import
+through it unchanged). No importer was left for `edit_routes` or `recovery`: `app.py` changed one import
+line to `.edit.routes`, and `edit.editor` imports `.recovery` directly. So no shim was added, and S6 has
+nothing to remove for this track. No route, route order, body, message, status or header changed (see
+the S4D verification below).
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S4d | `edit.py`: `_DISGUISE`, `_UNSAFE_UPLOAD`, MAX_SUFFIX, HISTORY_TEXT_MAX, VIEW_ONLY_EXT; the literals 255 (twice), 32 and 16 | moved to `edit/constants.py` as DISGUISE, UNSAFE_UPLOAD, MAX_SUFFIX, HISTORY_TEXT_MAX, VIEW_ONLY_EXT, MAX_NAME_BYTES (cross-referenced with `web/src/lib/edit/constants.ts`), MAX_UPLOAD_EXT_BYTES and TMP_NAME_TRIES | Plan §1.3 and §4.1. WriteGuard.check_name and the upload-name shortening spelled 255 separately | edit/* | NFR-LIMIT-SRV-22…24, -26, NFR-SEC-13 |
+| S4d | `edit.py`: EditError | moved to `edit/errors.py` | Needed: every edit refusal and the routes' `err()` | edit/* | FR-EDIT-14 |
+| S4d | `edit.py`: `_bad_char`, `_sanitize_upload_name`, `_suffixed` | moved to `edit/names.py` as bad_char, sanitize_upload_name, suffixed | Shared by the guard and uploads across modules, so now public (plan §1.2) | edit/guard.py, edit/upload.py | FR-EDIT-10, -11, NFR-LIMIT-SRV-22 |
+| S4d | `edit.py`: Loc, WriteGuard | moved to `edit/guard.py`; `rel.startswith("/") or rel.startswith("\\")` became `rel.startswith(("/", "\\"))` | Plan §2.1. Same test (ruff PIE810) | edit/editor.py | FR-EDIT-11, -12, NFR-SEC-12, -13 |
+| S4d | `edit.py`: Editor (init, marker, `_run`, `_current`, `_history_save`, `_atomic_write`, `_mkdirs`, `_make_parents`, `_result`) | moved to `edit/editor.py`; `class Editor(FileOps, RecoveryOps, UploadOps)` | Keeps the one Editor type that app, routes and tests use (`editor.wg`, the `wg.locate` swap in test_edit_integrity.py still works on the instance). The mixins import nothing from editor.py, so there is no cycle | app (import unchanged, through the barrel) | FR-EDIT-02, -13, -14, NFR-REL-01, NFR-SEC-06, -14 |
+| S4d | `edit.py`: Editor.save, mkdir, move, copy, delete | moved to `edit/ops.py` (FileOps); `e.errno == 18  # EXDEV` became `errno.EXDEV` (18 on macOS and Linux) | Plan §2.1 | — | FR-EDIT-02…06, NFR-REL-02, -03 |
+| S4d | `edit.py`: Editor.trash_list … history_restore, audit_recent | moved to `edit/recovery_ops.py` (RecoveryOps); the unused `man` in history_restore became `_man` | Plan §2.1 | — | FR-EDIT-07…09 |
+| S4d | `edit.py`: Editor.prepare_upload_name, upload | moved to `edit/upload.py` (UploadOps) | Plan §2.1 | — | FR-EDIT-10, NFR-LIMIT-SRV-23 |
+| S4d | `edit_routes.py`: `_Body`, SaveBody … HistoryRestoreBody | moved to `edit/models.py` | Plan §2.1 | edit/routes.py | FR-EDIT-02…10 |
+| S4d | `edit_routes.py`: register_edit_routes (file removed) | moved to `edit/routes.py`; `GET /api/edit/audit`'s `limit: int = 100` now reads AUDIT_RECENT_DEFAULT (100) | Plan §2.1. No shim: app.py was the only importer | app.py (one import line) | FR-EDIT-*, NFR-LIMIT-SRV-18, -19 |
+| S4d | `recovery.py` (file removed): ID_RE, RecoveryError, new_id, check_id; History; Trash; Audit | moved to `edit/recovery/{ids,history,trash,audit}.py`, re-exported by `edit/recovery/__init__`. Audit's 100 / 1000 / 2048 named AUDIT_RECENT_DEFAULT, AUDIT_RECENT_MAX, AUDIT_LINE_BYTES | Plan §2.1. No shim: edit.py was the only importer | edit/editor.py, edit/recovery_ops.py | FR-EDIT-06…09, NFR-REL-04 |
+| S4d | `recovery.py`: fsync_dir, `_fsync_tree`, move_any, tree_stats | moved to `fsops.py` (S5 moves fsops to `fs/fsops.py`, as plan §2.1 says). move_any's lazy `from .fsops import …` is gone; the AT_FDCWD expression is `fsops._AT_FDCWD`; `_fsync_tree` joins its two `with` lines (ruff SIM117) | Needed by Trash only. File-system primitives belong with rename_noreplace and fd_path. The lazy import was a workaround, not an optional dependency | edit/recovery/trash.py | NFR-REL-04, FR-EDIT-06, -07 |
+| S4d | `seen.py`: SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT, SHA256_HEX; `available()`'s literal 30 | moved to `seen/constants.py`; the 30 s is named RETRY_AFTER_FAILURE_S | Plan §4.1 | seen/* | NFR-MEM-CAP-09, FR-SEEN-10 |
+| S4d | `seen.py`: SCHEMA, `_UNSET`, utf16_len, `_rec`, SeenDB, seen_disabled_reason | moved to `seen/db.py`; `_UNSET` became UNSET (routes use it too). The `# noqa: S608` (a rule this repo does not enable, ruff RUF100) is now a plain comment | Plan §2.1 | roots (through the barrel) | FR-SEEN-10, NFR-REL-14, NFR-SEC-15 |
+| S4d | `seen.py`: text_if_digest, docx_text_if_digest | moved to `seen/digest.py`; the lazy docx import stays (mammoth loads on first use) | Plan §2.1 | seen/routes.py | FR-SEEN-04, -09 |
+| S4d | `seen.py`: GetBody … RenameBody, SEEN_JSON_MAX | moved to `seen/models.py` (SEEN_JSON_MAX is RootGate's body budget, so it lives with the HTTP bodies, not in the domain constants, which import no `deltadeck.api`) | Plan §1.1: the domain does not import api | roots (through the barrel) | FR-SEEN-11, NFR-LIMIT-SRV-30 |
+| S4d | `seen.py`: register_seen_routes and the ten closures inside it (invalid_body, ctx, hidden_of, notify, run, seen_load … seen_not_found) | moved to `seen/routes.py` at module level. register_seen_routes keeps `SeenState(db, current)` in `app.state.seen`, adds the same exception handler, and registers the same functions in the same order (catch-all last). `ctx(request, root)` returns a `Ctx` (inner, db; `.root`, `.store`, `.hidden()`, `.notify()`) or the same refusal; hidden_of and notify became Ctx methods. The commit-text choice in seen_commit is now `_commit_text` | Plan §2.1 ("handlers moved to module level with a ctx() helper"). Shorter handlers, no per-app closures. The handlers take `request: Request` (FastAPI injects it; no query or body field added) | roots (call unchanged) | FR-API-04, FR-SEEN-01…12 |
+| S4d | `tests/seen/test_routes.py`: `from deltadeck.seen import SEEN_FILE` | now `from deltadeck.core.layout import SEEN_FILE` | seen only re-exported a layout constant by accident. The barrel does not carry it | — | FR-SEEN-10 |
+| S4d | `desktop.py` (file removed): BridgeError, check_bridge, BridgeClient, `_read_response`, REQUEST_MAX, RESPONSE_MAX | moved to `desktop/bridge.py`; `64 * KB` and `1 << 16` named BRIDGE_STREAM_LIMIT (same 65536); 16, 33/127 and 2 named TOKEN_MIN, PRINTABLE_FIRST/PRINTABLE_END, STATUS_LINE_PARTS | Plan §2.1, §4.1 | desktop/* | FR-CLI-09, NFR-LIMIT-PDF-05 |
+| S4d | `desktop.py`: `_detail` | moved to `desktop/bridge.py` as bridge_detail | Used by two modules now (picker, pdf) | desktop/picker.py, desktop/pdf.py | FR-CLI-09 |
+| S4d | `desktop.py`: bridge_picker; BridgePdfRenderer, PDF_SLACK_S, PDF_STATUSES | moved to `desktop/picker.py`, `desktop/pdf.py`; status literals 200/401/409 compare against HTTPStatus (an IntEnum, the same ints) | Plan §2.1 | — | FR-CLI-09, FR-DESK-PDF-* (server side), NFR-LIMIT-PDF-06 |
+| S4d | `desktop.py`: READY_PREFIX, HARD_EXIT_S, GRACEFUL_S, ready_line, bound_port, make_server, `_stdin_eof`, start_stdin_watchdog | moved to `desktop/server.py` | Plan §2.1 | cli (through the barrel) | FR-CLI-08, NFR-LIMIT-PROC-01, NFR-REL-10 |
+| S4d | `desktop.py`: `log = logging.getLogger("deltadeck.desktop")` | removed | Not needed: never used, and no handler or config names that logger | — | — |
+| S4d | `tests/edit/test_edit_ops.py`: `monkeypatch.setattr("deltadeck.edit.HISTORY_TEXT_MAX", 8)` | retargeted to `deltadeck.edit.recovery_ops.HISTORY_TEXT_MAX`, the module that reads it. With the old string the test fails (checked): the barrel patch is a no-op | Monkeypatch rule (§1.4). It is the only string or module-attribute patch on these modules. The other two patches are on instances (`db._write_commit`, `editor.wg.locate`) and still apply | — | FR-EDIT-08, NFR-LIMIT-SRV-24 |
+| S4d | `scripts/size-baseline.json` (edit.py, seen.py), `scripts/ruff-baseline.json` (desktop.py, edit.py, recovery.py, seen.py) | entries removed (`--update`) | Every new module is under 250 code lines (seen/db.py is the largest at 253 lines with blanks) and ruff-clean, with no new baseline pair | — | — |
+| S4d | cross-reference comments in `web/src/lib/changes/seen-store.ts`, `desktop/src/constants/{bridge,server,env}.ts` | re-pointed at `server/deltadeck/seen/`, `desktop/` (bridge.py, pdf.py, server.py) | The paths moved | — | — |
+| S4d (review) | the `edit`, `edit.recovery`, `seen` and `desktop` barrels: re-exports nobody imports (edit: HISTORY_TEXT_MAX, MAX_SUFFIX, VIEW_ONLY_EXT, EditError, Loc, WriteGuard; recovery: ID_RE, check_id, new_id; seen: the four limits, utf16_len, text_if_digest, docx_text_if_digest; desktop: REQUEST_MAX, RESPONSE_MAX, BridgeError, PDF_SLACK_S, PDF_STATUSES, HARD_EXIT_S, READY_PREFIX, bound_port) | removed from the barrels; each `__init__` now re-exports only what `app`, `cli`, `roots`, `edit.editor`, `edit.recovery_ops` and the tests import | Not needed (plan §1.4: the barrel carries what importers use). A re-exported constant such as `deltadeck.edit.HISTORY_TEXT_MAX` invites the silently dead patch the monkeypatch rule forbids; without it, such a patch fails with AttributeError | — (no importer used them) | — |
+
+Left alone: `scripts/bench/harness/driver.mjs` and `plan-repo.json` still open `server/deltadeck/edit.py` and
+`seen.py` in the `open`/`mem` phases (also `readers.py`, `git.py`, `search.py`, `store.py` from S4a–c and S5).
+They are re-pointed once, after the parallel S4 tracks, so that the tracks do not conflict on the same lines
+and the open/mem numbers change in one place. The `lat` phase opens none of them.
+
+### S4D verification (§8, §8.2)
+
+- **Checks:** pytest 461 passed, 1 skipped (462 collected, as before); check-ruff within the baseline (the
+  desktop, edit, recovery and seen entries dropped: 76 findings in 25 files); check-sizes with the baseline
+  shrunk (edit.py 622 and seen.py 420 gone, no new warning); check-test-imports ok; web test (357), lint
+  (177 warnings), typegen, tsc; desktop test (27) and typecheck. Each commit was checked on its own: the
+  edit commit's tree (exported, on `PYTHONPATH`) passes the edit, api, seen, roots and desktop tests
+  (137). `import deltadeck.{edit,edit.routes,edit.recovery,seen,desktop,desktop.server,app,cli}` works in
+  a fresh interpreter for each.
+- **Parity:** a TestClient script sent 84 requests to a RootSwitcher with editing and reveal on, on the
+  old and the new sources: every edit operation, with its refusals (409 conflicts with `current`, 404,
+  413, 415, the path and name rules, symlinks, the deny list, trash and history ids, bad uploads and
+  multipart, 422 bodies, the missing token) and every /api/seen* route (the ctx refusals, commit by text,
+  by digest and .docx digest, 403 paths, 422, the catch-all 404, the missing root token). Status, every
+  header (in order) and the body were identical, after masking times, ids and tokens.
+- **FR/NFR:** FR-EDIT-01…14, FR-SEEN-01…12, FR-CLI-08, -09, FR-DESK-PY-* (server side: the bridge
+  picker, the PDF renderer, the ready line and the watchdog) and FR-API-04; NFR-REL-01…04, -10, -14;
+  NFR-SEC-06, -12…15, -23; NFR-LIMIT-SRV-18, -19, -22…24, -26, -30; NFR-LIMIT-PDF-05, -06;
+  NFR-LIMIT-PROC-01; NFR-MEM-CAP-09. They hold through their tests and the parity run. Code columns are
+  updated for every row that named edit.py, edit_routes.py, recovery.py, seen.py or desktop.py.
+- **Perf (`SKIP_BUILD=1 PHASES=lat`, ports 9150+):** four valid runs, alternating. The "before" runs used
+  an export of the base commit on `PYTHONPATH`. One more "before" run lost its repo server to an outside
+  shutdown and was thrown away. The machine was loaded by the other tracks (load average 11 to 34).
+  Pair 1 (before without `web/out`, after with it, because the wheel check built the UI): tree-repo and
+  search-repo-render moved by +41% / +49%. tree-repo also served 44% more bytes, so the browsed repo
+  changed, not the code. The other metrics were −9% to −87%. Pair 3 (load falling from 27 to 11): after
+  faster on every metric (−12% to −75%). Cross pair (after 2 against before 3, load rising to 34 during
+  after 2): mixed, −42% to +23%, plus git-status-repo +310% (25 ms; 3 ms in the other after runs). None
+  of the `lat` routes runs code that moved. An interleaved TestClient microbenchmark (3 × old/new, 2000
+  requests per route) of GET /api/seen, POST /api/seen/get and GET /api/edit/trash gave new ≤ old in
+  each pair (e.g. 2965 vs 3120 µs, 2916 vs 2747 µs, 2120 vs 2187 µs in the quietest pair). Verdict:
+  noise, no regression.
+- **V-pkg self-check:** the wheel (`uv build --wheel`, after `npm run build`) contains `deltadeck/edit/*`,
+  `deltadeck/edit/recovery/*`, `deltadeck/seen/*`, `deltadeck/desktop/*` and `ui/index.html`, and none of
+  the removed modules. Installed in a fresh venv, `deltadeck --self-check` prints `DELTADECK_SELF_CHECK
+  ok`. A server started from the wheel serves the UI (`/` 200), saves through PUT /api/edit/file with the
+  edit token, and answers GET /api/seen and POST /api/seen/commit with the root token.

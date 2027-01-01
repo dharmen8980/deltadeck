@@ -11,15 +11,6 @@
   "server/deltadeck/config.py": {
     "UP037": 2
   },
-  "server/deltadeck/desktop.py": {
-    "PLR2004": 9
-  },
-  "server/deltadeck/edit.py": {
-    "I001": 1,
-    "PIE810": 1,
-    "PLR2004": 4,
-    "RUF059": 1
-  },
   "server/deltadeck/file_routes.py": {
     "BLE001": 1
   },
@@ -44,14 +35,6 @@
     "PLR2004": 1,
     "PLW1510": 1,
     "SIM102": 1
-  },
-  "server/deltadeck/recovery.py": {
-    "SIM117": 1
-  },
-  "server/deltadeck/seen.py": {
-    "I001": 1,
-    "PLR2004": 1,
-    "RUF100": 1
   },
   "server/deltadeck/store.py": {
     "PLR2004": 2
