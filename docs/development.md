@@ -233,54 +233,54 @@ Frontend checks: `cd web && npm run lint && npx tsc --noEmit`.
 
 Frontend unit tests: `cd web && npm test`. They use `node --test`, which runs the
 TypeScript files in `web/test/` directly (Node 23.6 or newer), and cover the
-diff engine and the change summary (`src/lib/diff.ts`), the change rules (`src/lib/change-rules.ts`),
-the What's new list and its lazy summary loader (`src/lib/whats-new.ts`: order,
+diff engine and the change summary (`src/lib/diff/`), the change rules (`src/lib/changes/change-rules.ts`),
+the What's new list and its lazy summary loader (`src/lib/changes/whats-new.ts`: order,
 cache keys, bounded concurrency, LRU, retry after a failure),
-the markdown change marks (`src/lib/rehype-change-marks.ts`), the `.docx`
-tree and its client-side sanitizing (`src/lib/docx-hast.ts`, including
+the markdown change marks (`src/lib/diff/rehype-change-marks.ts`), the `.docx`
+tree and its client-side sanitizing (`src/lib/markdown/docx-hast.ts`, including
 bookmark targets) and the
-server-backed history client (`src/lib/seen-store.ts`, against a fake
+server-backed history client (`src/lib/changes/seen-store.ts`, against a fake
 `fetch`: the keepalive cap and the digest fallback, clear, snapshot requests
 for one path sharing a fetch) and the git views'
-pure parts (`src/lib/git.ts`: Uncommitted rows and details, blame grouping
+pure parts (`src/lib/git/git.ts`: Uncommitted rows and details, blame grouping
 and chunk merging), the search dialog's coverage notice
-(`src/lib/search-coverage.ts`), and the code outline (`src/lib/outline/`: one test file
+(`src/lib/find/search-coverage.ts`), and the code outline (`src/lib/outline/`: one test file
 per language against realistic samples in `web/test/fixtures/outline/`,
 asserting exact names, kinds, lines and nesting; plus the loader, the size
 cap, the time budget, abort, the cache, the active-symbol search, the worker's
 one-budget run (`run.ts`) and the SCSS / LESS preprocessing staying linear).
-The code and text change marks (`src/lib/line-marks.ts`) are covered too:
+The code and text change marks (`src/lib/diff/line-marks.ts`) are covered too:
 added, modified and removed lines at the start, middle and end, CRLF and the
 final newline, whitespace-only edits, the word-highlight caps and time budget,
 the cap on removed lines kept inline, which outline symbols hold a change
 (including a Python body's last line removed and the last function of a file
 removed), the changes in an unloaded part of a large file, and the
 whitespace-only summary with its line counts.
-The panel sizes (`src/lib/panel-size.ts`, `test/panel-size.test.ts`): clamping
+The panel sizes (`src/lib/layout/panel-size.ts`, `test/layout/panel-size.test.ts`): clamping
 to the limits and to a share of the window, drag direction per edge, the
 keyboard steps, Home / End / Enter, and parsing saved widths and the reading width.
-The tables (`test/table-pager.test.ts`, `virtual-rows.test.ts`,
-`tsv.test.ts`): the pager's first, middle, last and estimated pages, Go to row
+The tables (`test/layout/table-pager.test.ts`, `layout/virtual-rows.test.ts`,
+`util/tsv.test.ts`): the pager's first, middle, last and estimated pages, Go to row
 and a file that shrank; the rows in view plus overscan, scrolling a row to the
 middle, the spacers and the column-width sample; TSV quoting and padding.
-The code view (`code-window.test.ts`, `highlight-plan.test.ts`,
-`render-cache.test.ts`): which lines reach the viewport (also of different
+The code view (`highlight/code-window.test.ts`, `highlight/highlight-plan.test.ts`,
+`files/cache/lru-cache.test.ts`): which lines reach the viewport (also of different
 heights), filling and emptying lines as they come into and leave view (pinned
 lines kept), tab columns, a selection's text taken from the source; the first
 highlighted chunk and the later ones scaled to the time budget; the LRU of
-highlighted lines and mermaid diagrams. The open-file cache (`file-cache-core.test.ts`):
+highlighted lines and mermaid diagrams. The open-file cache (`test/files/cache/`):
 values used only for the exact version read, the path and byte limits,
 forgetting a path or a folder, shared requests (aborted only when every
 caller gave up, errors passed to all, detached ones) and the prefetch queue.
-Shortcuts and history (`app-keys.test.ts`, `history-index.test.ts`):
+Shortcuts and history (`keys/app-keys.test.ts`, `history-index.test.ts`):
 Cmd/Ctrl+I and Cmd/Ctrl+[ / ] per platform and on other keyboard layouts,
 Shift / Alt never counting, the desktop menu's commands and their echo filter,
 the labels; back / forward positions from the history state or the Navigation
-API. Code themes (`code-theme.test.ts`, `semantic-tokens.test.ts`): each
+API. Code themes (`highlight/code-theme.test.ts`, `highlight/semantic-tokens.test.ts`): each
 option's light and dark shiki themes, the saved value, the colour replacements;
 Dark+'s semantic colours (identifier classes, context across tokens, only
 default-foreground text recoloured, code grammars only).
-Find in the file (`src/lib/find/`, `test/find.test.ts`) is covered too: query
+Find in the file (`src/lib/find/`, `test/find/`) is covered too: query
 compiling (match case, whole word, regex and its errors), the match cap and
 time budget, the worker's hard timeout, offsets to lines and to table cells,
 next / previous with wrap-around, the counter, the shortcuts, the selection and
@@ -323,8 +323,8 @@ node scripts/check-test-imports.mjs     # modules reached from web/test import r
 - **Timing-sensitive tests** can fail on a loaded machine and pass on a re-run:
   `git/test_status.py::test_status_timeout_is_an_error_not_a_crash`,
   `git/test_detect.py::test_detection_keeps_retrying_while_git_times_out`,
-  `hiding/test_hidden_gitignored.py::test_watch_follows_gitignore`, and the web `line-marks`
-  "huge diffs" and `outline-css` "preprocess is linear" tests. CI does not skip
+  `hiding/test_hidden_gitignored.py::test_watch_follows_gitignore`, and the web `diff/line-marks`
+  "huge diffs" and `outline/css` "preprocess is linear" tests. CI does not skip
   or retry them; re-run the failed job.
 
 ## Benchmarks

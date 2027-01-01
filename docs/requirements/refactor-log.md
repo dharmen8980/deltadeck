@@ -345,3 +345,29 @@ itself, so no shims are left at the old web paths. The test glob was already `te
 **W2 review fixes.**
 - NFR line references left stale by track (a) now point at the constants again: NFR-LIMIT-SRV-17, -DOCX-01, -HID-05, -WEB-17, -19, -20, -22, -28, -DUP-01, -02, -03, -05, -09 and NFR-SEC-09. Also renumbered rows whose file moved by an import line: NFR-LIMIT-WEB-12 (find-controller.tsx:16), NFR-A11Y-04 (editor-pane.tsx:659), FR-EDITOR-11 (find-controller.tsx:101-151), FR-DESK-NAV-02 (find-controller.tsx:123-126). Every FR/NFR `file:line` ref was then compared with the same row at f201ecf (old text at old lines = new text at new lines). The only differences left are whole-file ranges whose imports changed, and constants already moved to `constants.ts`.
 - Comments naming web/src/lib/app-keys.ts now name lib/keys/app-keys.ts: desktop/src/constants/menu.ts:1 and the contract comment at desktop/src/shared/contract.ts:11 = web/src/lib/desktop/contract.ts:11 (both edited together, still byte-identical). This is done here, so X1 no longer needs to do it.
+
+## X1
+
+Site page split, docs and comment paths after S1/W1/W2/D1/S2, shared ESLint base. No `server/deltadeck`,
+`web/src` or `desktop/src` change. The exported `site/out/index.html` is identical outside the inline RSC
+payload (which now carries the nav links' React keys); page text and markup compare equal. `eslint
+--print-config` for sample files (site page and lib, web app, constants, ui and test files) and the
+linted file set with per-file warning counts are unchanged in both packages.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| X1 | `site/src/app/page.tsx`: Header, Hero, HowItWorks, Features, Install, Faq, Footer | moved to `site/src/components/sections/{header,hero,how-it-works,features,install,faq,footer}.tsx`; `page.tsx` keeps `Home()` and `dynamic` | Needed (the page). Shorter: 465 lines became a 29-line composition | size baseline entry removed; `site/README.md` layout | FR-DIST-SITE-01 |
+| X1 | `site/src/app/page.tsx`: PROMPT, STEPS, FEATURES, FAQ | moved to `site/src/content/{prompt.ts,steps.tsx,features.ts,faq.ts}` | Copy as data, apart from markup. STEPS is `.tsx`: its bodies hold `<Kbd>` and `<strong>` | the section components | FR-DIST-SITE-01 |
+| X1 | `site/src/app/page.tsx`: Kbd, Section | moved to `site/src/components/layout/{kbd,section}.tsx` | Shared by the sections and the steps content | sections, `content/steps.tsx` | FR-DIST-SITE-01 |
+| X1 | `site/src/app/page.tsx` Header: four hand-written nav anchors | merged into `content/nav.ts:NAV_LINKS` mapped in `header.tsx` (`NAV_LINK_CLASS`, `NAV_LINK_DESKTOP_CLASS`) | DRY: the anchors differed only in href, label and `hidden … sm:block`. Same DOM and classes | — | FR-DIST-SITE-01 |
+| X1 | `web/eslint.config.mjs`, `site/eslint.config.mjs`: the `no-unused-vars` `_` override and the next ignores (`globalIgnores`) | merged into the root `eslint.base.mjs` (plain objects, no imports; `{ ignores }` is what `globalIgnores` returns) | Byte-identical duplicates. A root file cannot import the packages' plugins, so the presets stay per package. Desktop has no ESLint | both configs; `docs/development.md` Checks | NFR-COMPAT-01 (CI lint) |
+| X1 | `docs/development.md`: web unit test paths (`src/lib/{diff,change-rules,whats-new,rehype-change-marks,docx-hast,seen-store,git,search-coverage,line-marks,panel-size}.ts`, flat `test/*.test.ts` names, the `line-marks` / `outline-css` flaky-test names) | re-pointed at the W1/W2 feature folders | Left for X1 by W2 (every "Left for X1" note above) | — | docs links |
+| X1 | `docs/desktop.md` Checks: "`npm test` (bridge request refusals)" | describes the D1 test folders | Stale after D1 added security, storage, server, page-event, contract and fuse tests | — | FR-DESK-* (docs) |
+| X1 | `docs/requirements/functional.md` FR-PRINT-02, -03 Tests: `bridge.test.js`, `pdf.test.js` | `bridge/http.test.js`, `bridge/within.test.js` | Files moved in D1 | — | FR-PRINT-02, -03 |
+| X1 | `docs/install.md`: link `../README.md#get-it` | `../README.md#from-source` | Broken anchor (the README has no "Get it" section) | — | docs links |
+
+Checked and left: `web/src/lib/highlight/index.ts` names "the old lib/shiki.ts" on purpose (history, not a
+path to follow). Every other grep hit for a moved file's old path outside this log is an import of a folder
+that kept the name (`@/lib/api`, `@/lib/diff`, `@/lib/find/targets`) or a new path. All relative links in
+README, `docs/*.md`, `docs/requirements/*.md`, `site/README.md` and `web/README.md` resolve (anchors included);
+the three remaining "links" are examples inside code spans.

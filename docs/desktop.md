@@ -86,7 +86,9 @@ Linux x64; tests and a packaged-app smoke test first; the release is created
 as a draft).
 
 Dev run: `cd desktop && npm start` (uses `uv run deltadeck` from this checkout
-and the current `web/out`). Checks: `npm test` (bridge request refusals) and
+and the current `web/out`). Checks: `npm test` (the
+bridge request refusals, window hardening, settings and profile storage, the
+server process, the page events and the desktop-web contract, the fuses) and
 `npm run e2e` (Playwright drives the dev app with a throw-away profile and a
 seeded folder: tree, open a file, PDF export, FTS5 search, clean quit);
 `npm run e2e:packaged` runs the same API checks against the packaged app,
