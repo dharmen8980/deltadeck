@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from .fs.pathnames import fold_rel, nfc
-from .git import GitError, GitRepo
+from .git.repo import GitError, GitRepo  # GitError: git/process.py
 from .paths import DENIED, PathError, PathGuard, Verdict, ext_of, kind_of
 
 log = logging.getLogger("deltadeck")

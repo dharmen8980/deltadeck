@@ -1,6 +1,5 @@
 {
   "server/deltadeck/edit.py": 622,
-  "server/deltadeck/git.py": 672,
   "server/deltadeck/hidden.py": 339,
   "server/deltadeck/hiding.py": 706,
   "server/deltadeck/paths.py": 514,

@@ -254,14 +254,14 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-GIT-01 | Timeout per call / status | 10 s / 20 s | git.py (GIT_TIMEOUT, STATUS_TIMEOUT) | git/test_status.py::test_timeout_kills_git, ::test_status_timeout_is_an_error_not_a_crash |
-| NFR-LIMIT-GIT-02 | Detection timeout / retry | 5 s / 30 s | git.py (DETECT_TIMEOUT, DETECT_RETRY_S) | git/test_detect.py::test_detection_timeout_is_retried_after_a_backoff |
-| NFR-LIMIT-GIT-03 | stdout / stderr per call | 32 MB / 64 KB | git.py (OUTPUT_MAX, STDERR_MAX) | git/test_status.py::test_output_limit |
-| NFR-LIMIT-GIT-04 | Status entries / cache | 5000 / 1.5 s | git.py (STATUS_MAX_ENTRIES, STATUS_CACHE_S) | UNTESTED |
-| NFR-LIMIT-GIT-05 | New files whose lines are counted | 1000 | git.py (COUNT_MAX_FILES) | UNTESTED |
-| NFR-LIMIT-GIT-06 | Blame chunk default / max | 2000 / 5000 lines | git.py (BLAME_CHUNK, BLAME_MAX_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | git/test_blob_blame.py::test_blame |
-| NFR-LIMIT-GIT-07 | Concurrent git per root | 4 | git.py (CONCURRENCY) | UNTESTED |
-| NFR-LIMIT-GIT-08 | Bytes sniffed for binary | 8000 | git.py (BINARY_SNIFF) | UNTESTED |
+| NFR-LIMIT-GIT-01 | Timeout per call / status | 10 s / 20 s | git/constants.py (GIT_TIMEOUT, STATUS_TIMEOUT) | git/test_status.py::test_timeout_kills_git, ::test_status_timeout_is_an_error_not_a_crash |
+| NFR-LIMIT-GIT-02 | Detection timeout / retry | 5 s / 30 s | git/constants.py (DETECT_TIMEOUT, DETECT_RETRY_S) | git/test_detect.py::test_detection_timeout_is_retried_after_a_backoff |
+| NFR-LIMIT-GIT-03 | stdout / stderr per call | 32 MB / 64 KB | git/constants.py (OUTPUT_MAX, STDERR_MAX) | git/test_status.py::test_output_limit |
+| NFR-LIMIT-GIT-04 | Status entries / cache | 5000 / 1.5 s | git/constants.py (STATUS_MAX_ENTRIES, STATUS_CACHE_S) | UNTESTED |
+| NFR-LIMIT-GIT-05 | New files whose lines are counted | 1000 | git/constants.py (COUNT_MAX_FILES) | UNTESTED |
+| NFR-LIMIT-GIT-06 | Blame chunk default / max | 2000 / 5000 lines | git/constants.py (BLAME_CHUNK, BLAME_MAX_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | git/test_blob_blame.py::test_blame |
+| NFR-LIMIT-GIT-07 | Concurrent git per root | 4 | git/constants.py (CONCURRENCY) | UNTESTED |
+| NFR-LIMIT-GIT-08 | Bytes sniffed for binary | 8000 | git/constants.py (BINARY_SNIFF); git/blob.py (looks_binary) | UNTESTED |
 | NFR-LIMIT-GIT-09 | Ignored-file query timeout full / scoped | 10 s / 5 s | hidden.py (IGNORED_TIMEOUT, SCOPED_TIMEOUT) | UNTESTED |
 | NFR-LIMIT-GIT-10 | Scopes before one full query | 200 | hidden.py (SCOPED_MAX) | UNTESTED |
 | NFR-LIMIT-GIT-11 | Tracked paths kept / timeout / refresh gap | 200,000 / 10 s / 5 s | hiding.py (TRACKED_MAX, TRACKED_TIMEOUT, TRACKED_EVERY_S) | hiding/test_tracked.py::test_new_commit_shows_after_pass |
@@ -360,7 +360,7 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding.py (MAX_ADD); web/src/components/hidden-files-dialog.tsx (ADD_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding_routes.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers/text.py (CHUNK_MAX); web/src/components/viewers/text-viewer.tsx (MAX_CHUNK) | UNTESTED |
-| NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git.py (BLAME_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | UNTESTED |
+| NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git/constants.py (BLAME_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | UNTESTED |
 | NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/shared/contract.ts = web/src/lib/desktop/contract.ts (byte-identical); web listeners (FR-DESK-NAV-02) | contract.test.js::FR-DESK-NAV-02; desktop-contract.test.ts::FR-DESK-NAV-02; shared/page-events.test.js |
 
 ## Security
@@ -387,7 +387,7 @@ not weaken.
 | NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py (Settings.data_dir_overlaps_root … Settings.validate); edit.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
 | NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen.py (SeenDB._conn); search/storage.py try_lock; search/db.py (IndexDb._open_data); search/schema.py prepare_file; recovery.py (History.__init__, History.save); desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py (create_app); pdf/chrome.py (CHROME_ARGS); pdf/guards.py (make_route_guard) | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
-| NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git.py (GIT_MIN_VERSION … _base_env) | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
+| NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git/constants.py (GIT_MIN_VERSION, SAFE_CONFIG, FILTER_KEY … EMPTY_TREE); git/exe.py (base_env) | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
 | NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx/package.py (_DECL); docx/sanitize.py (BLOCK_TAGS … _CTRL); web/src/lib/markdown/docx-hast.ts (DATA_IMAGE, SAFE_HREF, DOCX_SCHEMA) | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; markdown/docx-hast.test.ts |
 | NFR-SEC-19 | Markdown raw HTML sanitised; external images never fetched | rehype-sanitize default schema | web/src/components/viewers/markdown-viewer.tsx (MdImage, MarkdownMarkup) | UNTESTED |
 | NFR-SEC-20 | Electron renderer lockdown | sandbox, contextIsolation, no node, webSecurity, loopback DNS, no remote debugging, guarded navigation/popups/permissions | desktop/src/security/hardening.ts | E2E-dev (webPreferences only) |
@@ -410,7 +410,7 @@ not weaken.
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search/constants.py (RETRY_INTERVAL, TEMP_PREFIX); search/db.py (IndexDb._begin … IndexDb._write_failed); search/maintenance.py (IndexMaintenance._read) | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
 | NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx (Shell.onBeforeUnload); desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
 | NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop.py (_stdin_eof, start_stdin_watchdog); desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
-| NFR-REL-11 | Git timeouts are errors, not crashes | | git.py run_git; core/proc.py run_capped | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
+| NFR-REL-11 | Git timeouts are errors, not crashes | | git/process.py (run_git); core/proc.py run_capped | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx/limits.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
 | NFR-REL-13 | A stale upsert never drops a fresh row | | store.py | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
 | NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen.py (SeenDB, text_if_digest, docx_text_if_digest); core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
@@ -441,7 +441,7 @@ not weaken.
 | NFR-COMPAT-04 | Node | ≥23.6 (CI 24) | web/package.json (engines); workflows | CI |
 | NFR-COMPAT-05 | Next / React | 16.5.3 / 19.3.0, static export to web/out | web/package.json (dependencies: next, react) | packaging/test_packaging.py::test_ui_bundled_in_package_wins |
 | NFR-COMPAT-06 | Electron / electron-builder | ^45.1.0 / ^26.18.0 | desktop/package.json (devDependencies: electron, electron-builder) | CI desktop-release |
-| NFR-COMPAT-07 | git | ≥2.32; 2.40 adds GIT_ATTR_SOURCE; 2.45 adds GIT_NO_LAZY_FETCH (older git refuses partial clones) | git.py (GIT_MIN_VERSION, ATTR_SOURCE_VERSION, NO_LAZY_FETCH_VERSION) | git/test_status.py, git/test_detect.py |
+| NFR-COMPAT-07 | git | ≥2.32; 2.40 adds GIT_ATTR_SOURCE; 2.45 adds GIT_NO_LAZY_FETCH (older git refuses partial clones) | git/constants.py (GIT_MIN_VERSION, ATTR_SOURCE_VERSION, NO_LAZY_FETCH_VERSION) | git/test_status.py, git/test_detect.py |
 | NFR-COMPAT-08 | SQLite | FTS5 required; contentless_delete from 3.43, else tombstone rebuilds | search/constants.py (CONTENTLESS_DELETE) | search/test_index_live.py::test_tombstones_rebuilt_when_too_many; `--self-check` |
 | NFR-COMPAT-09 | macOS app | dmg per arch (arm64, x64), min macOS 12, ad-hoc signed, no hardened runtime | desktop/electron-builder.yml (mac, dmg); desktop/scripts/after-pack.js | CI desktop-release + E2E-pkg |
 | NFR-COMPAT-10 | Linux app | AppImage + deb built on ubuntu-22.04, fixed deb deps; installer x86_64 only | desktop/electron-builder.yml (linux, deb); install.sh | CI desktop-release + E2E-pkg (xvfb) |

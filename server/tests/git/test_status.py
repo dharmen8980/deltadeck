@@ -3,10 +3,15 @@ config never runs, partial clones never fetch, nothing is written; cross-site re
 and output limits."""
 
 import os
+import re
 import time
 
 import pytest
-from deltadeck import git as gitmod
+from deltadeck.git import link
+from deltadeck.git import repo as repomod
+from deltadeck.git.constants import ATTR_SOURCE_VERSION, STATUS_TIMEOUT
+from deltadeck.git.exe import base_env, version_of
+from deltadeck.git.process import GitError, run_git
 from helpers.fs import snapshot_fs, write
 from helpers.git import GIT, files_of, g
 from helpers.server import running
@@ -110,11 +115,13 @@ def test_partial_clone_never_fetches(repo, tmp_path, monkeypatch, case):
     write(repo / "docs" / "lazy.md", "changed\n")
     if case == "no-lazy-fetch-env":
         # as git before 2.45, which ignores GIT_NO_LAZY_FETCH: the protocol overrides must hold
-        base = gitmod._base_env
-        monkeypatch.setattr(gitmod, "_base_env", lambda exe=None: {
-            k: v for k, v in base(exe).items() if k != "GIT_NO_LAZY_FETCH"})
+        def no_lazy_fetch_env(exe=None):
+            return {k: v for k, v in base_env(exe).items() if k != "GIT_NO_LAZY_FETCH"}
+
+        for mod in (repomod, link):  # the repository's calls and the detection
+            monkeypatch.setattr(mod, "base_env", no_lazy_fetch_env)
     if case == "old-git":
-        monkeypatch.setattr(gitmod, "version_of", lambda exe: (2, 44))
+        monkeypatch.setattr(repomod, "version_of", lambda exe: (2, 44))
     with running(repo) as c:
         res = c.get("/api/git/file", params={"path": "docs/lazy.md"})
         c.get("/api/git/blame", params={"path": "docs/lazy.md"})
@@ -127,7 +134,7 @@ def test_partial_clone_never_fetches(repo, tmp_path, monkeypatch, case):
 def test_worktree_attributes_assign_no_filter(repo, tmp_path, monkeypatch):
     """Attributes come from the empty tree: a driver missed by the config listing (e.g. added
     between the listing and the call) still never runs from a .gitattributes in the work tree."""
-    if gitmod.version_of(GIT) < gitmod.ATTR_SOURCE_VERSION:
+    if version_of(GIT) < ATTR_SOURCE_VERSION:
         pytest.skip("GIT_ATTR_SOURCE needs git 2.40+")
     marker = tmp_path / "pwned-attr"
     script = tmp_path / "evil.sh"
@@ -136,7 +143,7 @@ def test_worktree_attributes_assign_no_filter(repo, tmp_path, monkeypatch):
     g(repo, "config", "filter.evil.clean", str(script))
     write(repo / ".gitattributes", "*.md filter=evil\n")
     write(repo / "docs" / "a.md", "# A\n\nchanged\n")
-    monkeypatch.setattr(gitmod, "FILTER_KEY", gitmod.re.compile(r"(?!)"))  # no driver is blanked
+    monkeypatch.setattr(repomod, "FILTER_KEY", re.compile(r"(?!)"))  # no driver is blanked
     with running(repo) as c:
         assert files_of(c)["docs/a.md"]["status"] == "M"
         assert c.get("/api/git/blame", params={"path": "docs/a.md"}).json()["tracked"]
@@ -173,29 +180,29 @@ def test_timeout_kills_git(repo, tmp_path):
     slow.write_text("#!/bin/sh\nsleep 30\n")
     slow.chmod(0o755)
     t = time.monotonic()
-    with pytest.raises(gitmod.GitError) as e:
-        gitmod.run_git(str(slow), ["status"], cwd=str(repo), env={"PATH": "/usr/bin:/bin"}, timeout=0.5)
+    with pytest.raises(GitError) as e:
+        run_git(str(slow), ["status"], cwd=str(repo), env={"PATH": "/usr/bin:/bin"}, timeout=0.5)
     assert e.value.status == 504 and time.monotonic() - t < 5
 
 
 def test_output_limit(repo):
-    with pytest.raises(gitmod.GitError) as e:
-        gitmod.run_git(GIT, ["cat-file", "-p", "HEAD"], cwd=str(repo), env={"PATH": "/usr/bin:/bin"}, limit=10)
+    with pytest.raises(GitError) as e:
+        run_git(GIT, ["cat-file", "-p", "HEAD"], cwd=str(repo), env={"PATH": "/usr/bin:/bin"}, limit=10)
     assert e.value.status == 413
 
 
 def test_status_timeout_is_an_error_not_a_crash(repo, monkeypatch):
     """A status query that hits its timeout answers 504. The timeout is simulated: a real git racing
     a tiny STATUS_TIMEOUT sometimes finished first on fast machines (flaky in CI)."""
-    real, seen = gitmod.run_git, []
+    real, seen = repomod.run_git, []
 
     def fake(exe, args, **kw):
         if "status" in args:
             seen.append(kw.get("timeout"))
-            raise gitmod.GitError(504, "git took too long")
+            raise GitError(504, "git took too long")
         return real(exe, args, **kw)
 
-    monkeypatch.setattr(gitmod, "run_git", fake)
+    monkeypatch.setattr(repomod, "run_git", fake)
     with running(repo) as c:
         assert c.get("/api/git/status").status_code == 504
-    assert seen and all(t == gitmod.STATUS_TIMEOUT for t in seen)
+    assert seen and all(t == STATUS_TIMEOUT for t in seen)

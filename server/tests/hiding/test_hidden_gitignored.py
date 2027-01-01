@@ -5,9 +5,10 @@ watcher."""
 import asyncio
 
 import pytest
-from deltadeck import git as gitmod
 from deltadeck.config import Settings, canonical_path
-from deltadeck.git import GitError, GitLink
+from deltadeck.git.link import GitLink
+from deltadeck.git.process import GitError
+from deltadeck.git.repo import GitRepo
 from deltadeck.hidden import GitIgnored
 from deltadeck.paths import PathGuard
 from deltadeck.reconcile import Reconciler
@@ -100,8 +101,8 @@ def test_no_git_or_git_failing(ignored_repo, monkeypatch):
             raise GitError(504, "git took too long")
         return orig(self, args, **kw)
 
-    orig = gitmod.GitRepo.run
-    monkeypatch.setattr(gitmod.GitRepo, "run", boom)
+    orig = GitRepo.run
+    monkeypatch.setattr(GitRepo, "run", boom)
     with running(ignored_repo, hide_git=True) as c:
         files, _, _ = tree_of(c)
         assert {"a.log", "gen/gen.md"} <= files

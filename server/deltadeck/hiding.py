@@ -318,7 +318,7 @@ def tracked_keep(repo, entries) -> dict[str, str]:
     specs = [s for p in pats for s in (f":(glob,icase){pre}**/{p}", f":(glob,icase){pre}**/{p}/**")]
     env = repo._env(repo._repo_overrides())
     env.pop("GIT_LITERAL_PATHSPECS", None)  # the specs above are ours, with glob magic
-    from .git import OUTPUT_MAX
+    from .git.constants import OUTPUT_MAX
 
     rc, out, err = repo._call(["ls-files", "-z", "--cached", "--", *specs], env,
                               timeout=TRACKED_TIMEOUT, limit=OUTPUT_MAX)

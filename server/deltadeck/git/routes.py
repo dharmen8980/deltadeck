@@ -5,14 +5,15 @@ from __future__ import annotations
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
-from .api.deps import require_same_site
-from .api.headers import NO_STORE
-from .api.paths import API_GIT_BLAME, API_GIT_FILE, API_GIT_STATUS
-from .api.responses import detail
-from .api.routing import read_route
-from .core.errors import HttpError
-from .git import BLAME_CHUNK, BLAME_MAX_CHUNK, GitError
-from .paths import PathError
+from ..api.deps import require_same_site
+from ..api.headers import NO_STORE
+from ..api.paths import API_GIT_BLAME, API_GIT_FILE, API_GIT_STATUS
+from ..api.responses import detail
+from ..api.routing import read_route
+from ..core.errors import HttpError
+from ..paths import PathError
+from .constants import BLAME_CHUNK, BLAME_MAX_CHUNK
+from .process import GitError
 
 
 def register_git_routes(app: FastAPI, repo_of) -> None:

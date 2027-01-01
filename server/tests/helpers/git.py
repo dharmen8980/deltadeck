@@ -5,9 +5,9 @@ import os
 import subprocess
 
 import pytest
-from deltadeck import git as gitmod
+from deltadeck.git.exe import find_git
 
-GIT = gitmod.find_git("")
+GIT = find_git("")
 needs_git = pytest.mark.skipif(GIT is None, reason="git (2.32+) not available")
 
 
