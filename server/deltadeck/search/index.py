@@ -12,6 +12,7 @@ from .constants import CONTENTLESS_DELETE, DEFAULT_MAX_FILES, DEFAULT_MAX_TOTAL_
 from .db import IndexDb
 from .maintenance import IndexMaintenance
 from .querying import IndexQueries
+from .schema import MEMORY
 
 
 class SearchIndex(IndexDb, IndexMaintenance, IndexBuilder, IndexQueries):
@@ -31,7 +32,7 @@ class SearchIndex(IndexDb, IndexMaintenance, IndexBuilder, IndexQueries):
         self._index_dir = index_dir
         self._lock_fd: int | None = None
         self._tmp_dir: str | None = None
-        self.db_path = ":memory:"
+        self.db_path = MEMORY
         self.location = "memory"  # "data" | "temp" | "memory"
         # cap state (plan_selection)
         self._allowed: set[str] | None = None
