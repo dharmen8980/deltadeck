@@ -28,12 +28,6 @@
   "server/deltadeck/file_routes.py": {
     "BLE001": 1
   },
-  "server/deltadeck/git.py": {
-    "FURB167": 3,
-    "PLR2004": 13,
-    "PLW1510": 2,
-    "UP031": 1
-  },
   "server/deltadeck/hidden.py": {
     "UP035": 1
   },

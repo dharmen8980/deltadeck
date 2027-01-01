@@ -30,8 +30,8 @@ from .edit import Editor
 from .edit_routes import register_edit_routes
 from .events import register_event_routes
 from .file_routes import register_file_routes
-from .git import GitLink
-from .git_routes import register_git_routes
+from .git.link import GitLink
+from .git.routes import register_git_routes
 from .hidden import GitIgnored, list_hidden_dir
 from .hiding import Hiding, HidingPrefs, load_prefs
 from .names import NAME_MAX

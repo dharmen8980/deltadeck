@@ -3,7 +3,7 @@
 import os
 
 import pytest
-from deltadeck import git as gitmod
+from deltadeck.git import blame, blob, status
 from helpers.fs import write
 from helpers.git import GIT, files_of, g
 from helpers.server import running
@@ -96,7 +96,8 @@ def test_blame(repo):
 
 
 def test_blame_too_large(repo, monkeypatch):
-    monkeypatch.setattr(gitmod, "CONTENT_MAX", 10)
+    for mod in (blame, blob, status):  # blame, the HEAD blob and the status line counts
+        monkeypatch.setattr(mod, "CONTENT_MAX", 10)
     with running(repo) as c:
         assert c.get("/api/git/blame", params={"path": "docs/a.md"}).status_code == 413
         assert c.get("/api/git/file", params={"path": "docs/a.md"}).json()["head"]["tooLarge"] is True
