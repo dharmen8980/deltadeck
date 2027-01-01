@@ -143,16 +143,16 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-MEM-CAP-01 | Open-file cache | 40 files / 30 MB / 4 MB per item | web/src/lib/file-cache.ts:27 | file-cache-core.test.ts::FileStore drops the least recently used paths beyond its limits |
-| NFR-MEM-CAP-02 | File info entries cached | 200 | web/src/lib/file-cache.ts:30 | UNTESTED |
-| NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts:5-9; web/src/lib/highlight/render.ts:45, 74-78; components/viewers/mermaid-viewer.tsx:47 | render-cache.test.ts (LruCache) |
+| NFR-MEM-CAP-01 | Open-file cache | 40 files / 30 MB / 4 MB per item | web/src/lib/files/cache/constants.ts:6-8; web/src/lib/files/file-cache.ts:38 | files/cache/file-store.test.ts::FileStore drops the least recently used paths beyond its limits |
+| NFR-MEM-CAP-02 | File info entries cached | 200 | web/src/lib/files/cache/constants.ts:10 | UNTESTED |
+| NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts:5-9; web/src/lib/highlight/render.ts:45, 74-78; components/viewers/mermaid-viewer.tsx:47 | files/cache/lru-cache.test.ts (LruCache) |
 | NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/cache.ts (LruCache); outline/constants.ts OUTLINE_CACHE_MAX | outline/cache.test.ts::cache… |
 | NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx.py:50-51 | documents/test_docx_cache.py::test_cache_is_bounded |
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers.py:31-32 | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search.py:53 | UNTESTED |
 | NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | store.py:909 | UNTESTED |
 | NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen.py:38-41 | seen/test_db.py::test_limits_and_pruning |
-| NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx:31-36 | highlight/code-window.test.ts; virtual-rows.test.ts |
+| NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx:31-36 | highlight/code-window.test.ts; layout/virtual-rows.test.ts |
 | NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots.py:315-354 | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
 
 ## Limits and thresholds
@@ -174,7 +174,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-SRV-11 | Cell text per page | 4 MB | readers.py:28 | UNTESTED |
 | NFR-LIMIT-SRV-12 | CSV rows counted up to, estimated past | 64 MB | readers.py:29 | api/test_security_and_api.py::test_csv_huge_file_row_count_estimated |
 | NFR-LIMIT-SRV-13 | CSV checkpoint interval | every 1000 rows | readers.py:30 | documents/test_table_paging.py (fixture small_pages) |
-| NFR-LIMIT-SRV-16 | Largest page offset | 10^12 | readers.py:33; web/src/lib/table-pager.ts:31 | table-pager.test.ts::pager: go to row and shrunken files |
+| NFR-LIMIT-SRV-16 | Largest page offset | 10^12 | readers.py:33; web/src/lib/layout/table-pager.ts:31 | layout/table-pager.test.ts::pager: go to row and shrunken files |
 | NFR-LIMIT-SRV-27 | Longest root-relative path | 4096 | paths.py:38 | UNTESTED |
 
 ### Editing and uploads
@@ -310,7 +310,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-LIMIT-WEB-01 | Highlighting cut-off (code → text viewer; JSON/markdown lose colour) | 300 KB | web/src/lib/highlight/code-lines.ts:7 | UNTESTED |
-| NFR-LIMIT-WEB-04 | Prefetch: max size / kinds / concurrency | 300 KB; markdown, mermaid, code, json; 2 | web/src/lib/file-cache.ts:155-158 | file-cache-core.test.ts::PrefetchQueue runs at most… |
+| NFR-LIMIT-WEB-04 | Prefetch: max size / kinds / concurrency | 300 KB; markdown, mermaid, code, json; 2 | web/src/lib/files/cache/constants.ts:11-14; web/src/lib/files/file-cache.ts:166-169 | files/cache/prefetch-queue.test.ts::PrefetchQueue runs at most… |
 | NFR-LIMIT-WEB-05 | Hover before prefetch | 80 ms (mousedown at once) | web/src/components/file-tree.tsx:256, 269 | UNTESTED |
 | NFR-LIMIT-WEB-07 | Highlight plan: first lines / context / slice / chunk | 100 / 50 / 8 ms / 10-2000 lines | web/src/lib/highlight/constants.ts:12-19; web/src/lib/highlight/highlight-plan.ts:39 | highlight/highlight-plan.test.ts (3) |
 | NFR-LIMIT-WEB-08 | Grammars warmed at idle | python, typescript, tsx, markdown, json …; 3 s idle timeout | web/src/lib/highlight/warm-samples.ts:5-20; web/src/lib/highlight/constants.ts:22-24; web/src/lib/highlight/warm.ts:27 | UNTESTED |
@@ -334,11 +334,11 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-26 | SSE reconnect backoff | min(30 s, 1 s × 2^n) | web/src/hooks/use-events.ts:95 | UNTESTED |
 | NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/components/hidden-files-dialog.tsx:74-77 | UNTESTED |
 | NFR-LIMIT-WEB-28 | Hiding API path batch / own-echo / optimistic max | 200 / 3000 ms / 15 s | web/src/lib/hiding/constants.ts:16, 22, 24 | UNTESTED |
-| NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/components/viewers/data-table.tsx:31-36 | virtual-rows.test.ts |
+| NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/components/viewers/data-table.tsx:31-36 | layout/virtual-rows.test.ts |
 | NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json-viewer.tsx:21; toc.tsx:24; diff/diff-view.tsx:7; web/src/lib/diff/constants.ts:12 | diff/line-diff.test.ts::collapseContext keeps context around changes |
-| NFR-LIMIT-WEB-31 | Panel widths | sidebar 320 (192-640, ≤50%); TOC 240 (160-448, ≤35%); content ≥480; step 16 (Shift 64) | web/src/lib/panel-size.ts:14-22 | panel-size.test.ts |
+| NFR-LIMIT-WEB-31 | Panel widths | sidebar 320 (192-640, ≤50%); TOC 240 (160-448, ≤35%); content ≥480; step 16 (Shift 64) | web/src/lib/layout/panel-size.ts:14-22 | layout/panel-size.test.ts |
 | NFR-LIMIT-WEB-32 | Pan-zoom min / max / step | 0.1 / 8 / 1.25 | web/src/hooks/use-pan-zoom.ts:31-33 | UNTESTED |
-| NFR-LIMIT-WEB-33 | Sticky scroll quiet / max; highlight ranges / debounce | 2500 / 15000 ms; 2000 / 120 ms | web/src/lib/sticky-scroll.ts:19-20; web/src/hooks/use-highlight.ts:38, 137 | UNTESTED |
+| NFR-LIMIT-WEB-33 | Sticky scroll quiet / max; highlight ranges / debounce | 2500 / 15000 ms; 2000 / 120 ms | web/src/lib/layout/constants.ts:5-6; web/src/lib/layout/sticky-scroll.ts:21-22; web/src/hooks/use-highlight.ts:38, 137 | UNTESTED |
 | NFR-LIMIT-WEB-34 | Mobile breakpoint | 768 px | web/src/hooks/use-mobile.ts:3 | UNTESTED |
 
 ### Constants duplicated across server, web and desktop
@@ -350,7 +350,7 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers.py:16; web/src/lib/changes/change-rules.ts:87 | changes/change-rules.test.ts (client copy only) |
 | NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx.py:35; web/src/lib/changes/change-rules.ts:90 | changes/change-rules.test.ts (client copy only) |
 | NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config.py:73; web/src/lib/edit/constants.ts:14 | UNTESTED |
-| NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers.py:33; web/src/lib/table-pager.ts:31 | UNTESTED |
+| NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers.py:33; web/src/lib/layout/table-pager.ts:31 | UNTESTED |
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py:20-34; web/src/lib/edit/name-rules.ts:122-124 | UNTESTED (agreement) |
 | NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf.py:45; web/src/components/print-document.tsx:24 | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf.py:42-43; desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
@@ -385,7 +385,7 @@ not weaken.
 | NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | config.py:367-383; seen.py:108-110; search.py:287, 466, 511; recovery.py:167, 176; desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py:275-280; pdf.py:48-71, 160 | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git.py:49-145 | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
-| NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx.py:76, 174-185; web/src/lib/docx-hast.ts:11-15 | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; docx-hast.test.ts |
+| NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx.py:76, 174-185; web/src/lib/markdown/docx-hast.ts:11-15 | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; markdown/docx-hast.test.ts |
 | NFR-SEC-19 | Markdown raw HTML sanitised; external images never fetched | rehype-sanitize default schema | web/src/components/viewers/markdown-viewer.tsx:130-176, 325-341 | UNTESTED |
 | NFR-SEC-20 | Electron renderer lockdown | sandbox, contextIsolation, no node, webSecurity, loopback DNS, no remote debugging, guarded navigation/popups/permissions | desktop/src/security/hardening.ts | E2E-dev (webPreferences only) |
 | NFR-SEC-21 | Electron fuses | RunAsNode, NODE_OPTIONS, inspect off; asar integrity; asar only | desktop/scripts/after-pack.js:9-16 | UNTESTED |
@@ -421,8 +421,8 @@ not weaken.
 | NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/edit/editor-pane.tsx; edit/file-ops.tsx; viewers/table-pager.tsx | UNTESTED |
 | NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hidden-files-dialog.tsx:224-330 | UNTESTED |
 | NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx:174; ui/alert.tsx:29; edit/editor-pane.tsx:666 | UNTESTED |
-| NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/return-focus.ts:13 | UNTESTED |
-| NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/panel-size.ts:18-19; components/resize-handle.tsx | panel-size.test.ts::keyboard… |
+| NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/layout/return-focus.ts:13 | UNTESTED |
+| NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/layout/panel-size.ts:18-19; components/resize-handle.tsx | layout/panel-size.test.ts::keyboard… |
 | NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/app/globals.css:230 | UNTESTED |
 | NFR-A11Y-08 | Tooltips on keyboard focus | 1000 ms tab-focus window | web/src/components/ui/tooltip.tsx:33 | UNTESTED |
 | NFR-A11Y-09 | Changed folders have text, not just a dot | sr-only "N changed files" | web/src/components/file-tree.tsx:353-380 | UNTESTED |
