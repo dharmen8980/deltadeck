@@ -8,8 +8,8 @@ import threading
 import httpx
 import pytest
 from deltadeck.config import Settings, save_state
+from deltadeck.core.layout import SEEN_FILE
 from deltadeck.roots import RootSwitcher
-from deltadeck.seen import SEEN_FILE
 from helpers.fs import snapshot_fs
 from helpers.roots import canon, outer, post
 from helpers.seen import load, seen_post, snap

@@ -154,7 +154,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers.py (CSV_CHECKPOINTS_MAX, CSV_INDEX_FILES) | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search.py (CACHE_KIB) | UNTESTED |
 | NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | store.py (Store.subscribe) | UNTESTED |
-| NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
+| NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen/constants.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
 | NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx (OVERSCAN) | highlight/code-window.test.ts; layout/virtual-rows.test.ts |
 | NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots.py (RootSwitcher._start, RootSwitcher.startup, RootSwitcher.shutdown, RootSwitcher.switch_to) | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
 
@@ -201,7 +201,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-LIMIT-SRV-28 | Recent folders | 10 | config.py (RECENT_MAX) | roots/test_picker.py::test_pick_switch_forget |
 | NFR-LIMIT-SRV-29 | `/api/roots`, `/api/hiding` JSON body | 64 KB | roots.py (ROOTS_JSON_MAX); api/gates.py (RootGate.__call__) | UNTESTED |
-| NFR-LIMIT-SRV-30 | `/api/seen` JSON body | 2M × 6 + 4 MB | seen.py (SEEN_JSON_MAX); api/limits.py (JSON_ESCAPE_FACTOR, SEEN_JSON_HEADROOM, json_budget) | seen/test_routes.py::test_body_limit |
+| NFR-LIMIT-SRV-30 | `/api/seen` JSON body | 2M × 6 + 4 MB | seen/models.py (SEEN_JSON_MAX); api/limits.py (JSON_ESCAPE_FACTOR, SEEN_JSON_HEADROOM, json_budget) | seen/test_routes.py::test_body_limit |
 | NFR-LIMIT-SRV-33 | Client id length (seen, hiding) | 64 | api/limits.py (CLIENT_ID_MAX); api/models.py (ClientBody) | UNTESTED |
 | NFR-LIMIT-PDF-07 | Native folder picker open | 600 s, then cancel | roots.py (PICK_TIMEOUT) | desktop/test_bridge_client.py::test_picker_timeout_is_cancel |
 
@@ -221,7 +221,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-SRCH-11 | Re-plan throttle under a cap | 5.0 s | search.py (REPLAN_INTERVAL) | search/test_selection.py::test_replans_are_throttled_and_off_the_change_handler |
 | NFR-LIMIT-SRCH-12 | Retry after failed write | 60 s | search.py (RETRY_INTERVAL) | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change |
 | NFR-LIMIT-SRCH-13 | Abandoned temp index swept after | 60 s | search.py (TEMP_SWEEP_AGE) | search/test_storage.py::test_sweep_temp_removes_only_abandoned |
-| NFR-LIMIT-SRCH-14 | SQLite busy timeout | 5.0 s | core/sqlite.py SQLITE_BUSY_TIMEOUT_S (search.py _connect, _check; seen.py _conn) | UNTESTED |
+| NFR-LIMIT-SRCH-14 | SQLite busy timeout | 5.0 s | core/sqlite.py SQLITE_BUSY_TIMEOUT_S (search.py _connect, _check; seen/db.py SeenDB._conn) | UNTESTED |
 | NFR-LIMIT-SRCH-15 | Index schema version (bump forces rebuild) | "5" | search.py (SCHEMA_VERSION) | UNTESTED |
 
 ### Word documents
@@ -385,7 +385,7 @@ not weaken.
 | NFR-SEC-12 | No symlink escapes; swap races refused | O_NOFOLLOW, dir fds | fsops.py (O_DIR, O_NOFOLLOW) | edit/test_edit_safety.py::test_symlinks_refused; edit/test_edit_integrity.py::test_symlink_swap_race_never_writes_outside; fs/test_paths.py::test_outside_symlinks_absent_from_tree_and_search |
 | NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit/constants.py (DISGUISE, UNSAFE_UPLOAD) | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
 | NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py (Settings.data_dir_overlaps_root … Settings.validate); edit/editor.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
-| NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen.py (SeenDB._conn); search.py (_try_lock, SearchIndex._open_data, SearchIndex._connect); edit/recovery/history.py (History.__init__, History.save); desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
+| NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen/db.py (SeenDB._conn); search.py (_try_lock, SearchIndex._open_data, SearchIndex._connect); edit/recovery/history.py (History.__init__, History.save); desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py (create_app); pdf.py (CHROME_ARGS, make_route_guard) | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git.py (GIT_MIN_VERSION … _base_env) | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
 | NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx.py (_DECL, BLOCK_TAGS … _CTRL); web/src/lib/markdown/docx-hast.ts (DATA_IMAGE, SAFE_HREF, DOCX_SCHEMA) | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; markdown/docx-hast.test.ts |
@@ -413,7 +413,7 @@ not weaken.
 | NFR-REL-11 | Git timeouts are errors, not crashes | | git.py run_git; core/proc.py run_capped | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
 | NFR-REL-13 | A stale upsert never drops a fresh row | | store.py | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
-| NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen.py (SeenDB, text_if_digest, docx_text_if_digest); core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
+| NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen/db.py (SeenDB); seen/digest.py (text_if_digest, docx_text_if_digest); core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
 | NFR-REL-15 | Hung PDF renderer cannot wedge export | crashed and destroyed before Python's deadline | desktop/src/bridge/within.ts; desktop/src/bridge/pdf-render.ts renderOne (finally) | bridge/within.test.js::within…; E2E-dev (hung page) |
 
 ## Accessibility

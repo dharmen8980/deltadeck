@@ -9,7 +9,6 @@
   "server/deltadeck/reconcile.py": 383,
   "server/deltadeck/roots.py": 304,
   "server/deltadeck/search.py": 1123,
-  "server/deltadeck/seen.py": 420,
   "server/deltadeck/store.py": 852,
   "web/src/components/app-shell.tsx": 935,
   "web/src/components/changes/whats-new.tsx": 398,

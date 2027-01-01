@@ -66,11 +66,6 @@
   "server/deltadeck/search.py": {
     "PLR2004": 2
   },
-  "server/deltadeck/seen.py": {
-    "I001": 1,
-    "PLR2004": 1,
-    "RUF100": 1
-  },
   "server/deltadeck/store.py": {
     "PLR2004": 2
   },
