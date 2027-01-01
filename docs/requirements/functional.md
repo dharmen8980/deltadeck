@@ -365,7 +365,7 @@ measurable side (speed, memory, limits, security rules) is in
 
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
-| FR-REVIEW-01 | Per-change buttons | Hover/focus/n-p on a change shows + and copy; `b` toggles, `c` copies for AI (with note). | components/review/basket-targets.tsx; lib/review/hunks.ts; lib/diff/change-selectors.ts | review/hunks.test.ts::hunkFinder…, ::lineHunks…, ::markdownHunks… |
+| FR-REVIEW-01 | Per-change buttons | Hover/focus/n-p on a change shows + and copy; `b` toggles, `c` copies for AI (with note). | components/review/basket-targets.tsx (BasketTargets, HOVER_HIDE_MS); lib/review/targets.ts (targetOf, buttonSpot, inView); lib/review/hunks.ts; lib/diff/change-selectors.ts | review/hunks.test.ts::hunkFinder…, ::lineHunks…, ::markdownHunks…; review/targets.test.ts (both) |
 | FR-REVIEW-02 | Add all | Banner adds every change; What's new row adds a file's changes unopened. | components/review/basket-menu.tsx (BasketAddAll); components/changes/whats-new.tsx (useChangesSource.addToBasket, FeedRow) | UNTESTED |
 | FR-REVIEW-03 | Basket panel | Items by file with location, note, remove, Clear (undo). | components/review/basket-menu.tsx (BasketMenu); components/review/basket-context.tsx (BasketProvider … addWithToast) | review/location.test.ts::headingPath…, ::enclosingSymbols…; review/basket-item.test.ts::basketItem ids… |
 | FR-REVIEW-04 | Copy for AI | One markdown prompt (numbered items, diff ≤60 lines, notes) and empties with Undo. | components/review/basket-menu.tsx (BasketMenu.copy, BasketMenu.clearAll); lib/review/{prompt,basket-item}.ts | review/prompt.test.ts::buildPrompt…, ::diffBody…; review/basket-item.test.ts::clipLines… |
