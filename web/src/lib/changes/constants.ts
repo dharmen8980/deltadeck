@@ -25,3 +25,10 @@ export const FEED_RETRY_MS = 3000;
 export const CHANGES_REFETCH_GAP_MS = 2000;
 /** Retry delay (ms) of the open file's fetch after a network failure (server restarting, stream reconnecting). */
 export const CHANGES_RETRY_MS = 3000;
+
+/** An expected own save that never shows up (Done without saving) stops counting after this (ms). */
+export const OWN_WRITE_TTL_MS = 30_000;
+/** On resync, local records this recent (ms) survive even if the server does not have them yet (a write in flight). */
+export const IN_FLIGHT_MS = 10_000;
+/** Root path length assumed for the keepalive size check while no store is open. */
+export const ROOT_LENGTH_FALLBACK = 4096;
