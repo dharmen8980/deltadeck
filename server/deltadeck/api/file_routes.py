@@ -11,11 +11,23 @@ from urllib.parse import quote
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from .api.constants import PDF_CSP, SVG_CSP
-from .api.deps import require_same_site
-from .api.headers import NO_CACHE, NO_STORE
-from .api.messages import METHOD_NOT_ALLOWED
-from .api.paths import (
+from ..config import Settings
+from ..core.hashing import sha256_hex
+from ..core.units import MB
+from ..docx import limits as docx_limits
+from ..docx.cache import convert_cached
+from ..fs.filetypes import INLINE_MIME, ext_of, kind_of, mime_of
+from ..fs.guard import PathGuard
+from ..pdf.job import ORIENTATIONS, PAPERS, PdfJob
+from ..readers.delimited import read_csv
+from ..readers.table import PAGE_OFFSET_MAX
+from ..readers.text import CONTENT_MAX, read_content, text_chunks
+from ..readers.xlsx import read_xlsx
+from .constants import PDF_CSP, SVG_CSP
+from .deps import require_same_site
+from .headers import NO_CACHE, NO_STORE
+from .messages import METHOD_NOT_ALLOWED
+from .paths import (
     API_CONTENT,
     API_CSV,
     API_DOCX,
@@ -25,21 +37,9 @@ from .api.paths import (
     API_TEXT,
     API_XLSX,
 )
-from .api.responses import detail
-from .api.routing import read_route
-from .api.security import same_site_request
-from .config import Settings
-from .core.hashing import sha256_hex
-from .core.units import MB
-from .docx import limits as docx_limits
-from .docx.cache import convert_cached
-from .fs.filetypes import INLINE_MIME, ext_of, kind_of, mime_of
-from .fs.guard import PathGuard
-from .pdf.job import ORIENTATIONS, PAPERS, PdfJob
-from .readers.delimited import read_csv
-from .readers.table import PAGE_OFFSET_MAX
-from .readers.text import CONTENT_MAX, read_content, text_chunks
-from .readers.xlsx import read_xlsx
+from .responses import detail
+from .routing import read_route
+from .security import same_site_request
 
 log = logging.getLogger("deltadeck")
 
@@ -154,7 +154,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
             return detail(400, "not an xlsx file")
         try:
             return {"path": r.rel, **read_xlsx(r.real, sheet, offset)}
-        except Exception as e:  # corrupt workbook
+        except Exception as e:  # noqa: BLE001 - a corrupt workbook raises anything
             return detail(422, f"could not read workbook: {type(e).__name__}")
 
     @get(API_DOCX)

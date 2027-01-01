@@ -11,9 +11,6 @@
   "server/deltadeck/config.py": {
     "UP037": 2
   },
-  "server/deltadeck/file_routes.py": {
-    "BLE001": 1
-  },
   "server/tests/desktop/test_ready_and_shutdown.py": {
     "PLW1510": 3
   },

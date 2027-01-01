@@ -28,8 +28,8 @@ from .config import Settings
 from .core.layout import SEARCH_DIR
 from .edit import Editor
 from .edit.routes import register_edit_routes
-from .events import register_event_routes
-from .file_routes import register_file_routes
+from .api.events import register_event_routes
+from .api.file_routes import register_file_routes
 from .fs.guard import PathGuard
 from .fs.names import NAME_MAX
 from .git.link import GitLink

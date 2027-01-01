@@ -9,8 +9,8 @@ import stat as stat_mod
 
 from ..core.hashing import sha256_hex
 from ..fs.filetypes import ext_of
+from ..fs.fsops import fsync_fd, lstat_at, open_regular, parent_fd, rename_noreplace
 from ..fs.pathnames import fold
-from ..fsops import fsync_fd, lstat_at, open_regular, parent_fd, rename_noreplace
 from .constants import VIEW_ONLY_EXT
 from .errors import EditError
 
