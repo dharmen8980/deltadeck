@@ -494,4 +494,4 @@ other importers, and `deltadeck.git` is now the package. No status, message, hea
   the moved code. To check the git path itself, an in-process loop timed uncached
   `GitRepo._status()`, `file()` and `blame()` on this worktree, 15 calls each, base and new taking
   turns over 5 rounds. Medians of the round medians, in ms: status 202 → 178, file 304 → 200,
-  blame 205 → 178. Verdict: noise, no regression. Response bytes were the same in every pair.
+  blame 206 → 179. Verdict: noise, no regression. Response bytes were the same in every pair.
