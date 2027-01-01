@@ -113,3 +113,57 @@ Collected tests: 462 before and after (same test ids; 461 passed, 1 skipped).
   - **FR-TREE-03:** Sort by Modified reorders the tree, is stored as `viewer.sort=mtime` and survives a reload.
   - **FR-HIDDEN-07:** right-click Hide shows the "Hidden z.md" toast and the row leaves the tree.
   - **FR-HIDDEN-06:** the second tab drops the row and shows "1 hidden" through SSE. The dialog eye toggles at once, rolls back when `/api/hiding/update` returns 500 (with an error toast), then applies, and the row comes back in the second tab.
+
+## S2
+
+New `server/deltadeck/core/` (units, layout, errors, atomic, hashing, sqlite, proc; imports nothing
+from `deltadeck`) and `server/deltadeck/fs/pathnames.py`. Callers switched in place. No values,
+messages, statuses or file modes changed. No shim was needed: `errors.py` keeps `HttpError` as a
+re-export (it stays a module until S3), and `config`/`paths` still expose `fold`, `canonical_path`,
+`path_within` and `root_key` because they import them (tests import them from `config`; the
+`config/__init__` barrel keeps them in S6).
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S2 | `config.py:write_private_json`, `recovery.py:_write_json` | merged into `core/atomic.py:write_json_atomic(path, data, *, private=False)` | Duplicates that differed only in mode: `private=True` keeps O_EXCL\|O_NOFOLLOW, file 0600, dir created 0700 (state.json, hiding.json); the default keeps recovery's plain open (manifests, root.json) | config.save_state, hiding.save_prefs, recovery History/Trash, edit._check_marker, tests/helpers/hiding.py | FR-API-14, FR-SEC-11, FR-EDIT-13, NFR-REL-05, NFR-SEC-15 |
+| S2 | `recovery.py:_read_json`, `config.load_state` inline read | merged into `core/atomic.py:read_json_dict` | Same read-dict-or-None logic twice | recovery, edit, config | FR-API-14, FR-EDIT-08, -13 |
+| S2 | `recovery.py:sha256_file` | removed | Not needed: no caller (the plan listed it for `core/hashing`; nothing would use it) | none | — |
+| S2 | `edit.py:_sha_of`; `hashlib.sha256(...).hexdigest()` in edit, recovery, seen, file_routes, config.root_key | merged into `core/hashing.py` (`sha256_hex`, `sha256_stream`) | Duplicates | edit, recovery, seen, file_routes, fs/pathnames.root_key | FR-EDIT-*, FR-SEEN-*, FR-READ (`/api/text` sha256) |
+| S2 | copy-and-hash loops in `edit.py:_atomic_write` and `recovery.History.save`; `recovery.COPY_CHUNK` | merged into `core/hashing.py:copy_hashed` + `COPY_CHUNK` (1 MB) | Identical loops | edit, recovery | NFR-REL-01, FR-EDIT-08 |
+| S2 | `seen.py:_tx`, `_is_full`; sqlite connect + WAL pragmas in search and seen | merged into `core/sqlite.py` (`open_db`, `use_wal`, `transaction`, `is_disk_full`, `SQLITE_BUSY_TIMEOUT_S`, `WAL_PRAGMAS`) | Duplicates. Split into `open_db` + `use_wal` (not the plan's single `open_wal`) because search sets cache/mmap/temp pragmas first and skips WAL for `:memory:`; search's `_check` keeps `check_same_thread=True` as before | search, seen | FR-SEEN-10, NFR-REL-08, -14, NFR-LIMIT-SRCH-14, NFR-COMPAT-08 |
+| S2 | `git.py:_kill` and `run_git`'s Popen/selector loop | merged into `core/proc.py` (`run_capped`, `kill_quietly`, `KILL_WAIT_S`, `READ_CHUNK`; SpawnError/ProcTimeout/OutputTooLarge) | Needed by git only today, but it is the generic capped child; `run_git` maps the three exceptions to the same GitError 503/504/413 messages | git | FR-GIT-08, NFR-REL-11, NFR-SEC-17 |
+| S2 | `reconcile.py:63` (`mount` with timeout=5), `roots._run_dialog` | kept | Not the same shape: `subprocess.run` for one short read, and an asyncio child; neither kills a group or caps output. Naming the 5 s would grow reconcile.py past its size baseline, so it waits for S5 | — | FR-API-15 |
+| S2 | `readers.py:KB, MB` (imported by docx, the wrong direction) and ~25 inline `1024 * 1024` / `64 * 1024` sites | merged into `core/units.py` (`KB`, `MB`) | Duplicates; same numbers | app, config, desktop, docx, edit, file_routes, git, readers, roots, search, seen | NFR-LIMIT-* (values unchanged) |
+| S2 | `errors.py:HttpError` | moved to `core/errors.py`; `errors.py` re-exports it | Bottom of the import graph (recovery, docx, pdf, git, paths, edit need it without FastAPI) | recovery, docx, pdf, git, paths, edit, roots | FR-API-06 |
+| S2 | `config.STATE_FILE`, `seen.SEEN_FILE`, `hiding.HIDING_FILE`, `search.INDEX_DIR`, `"roots"`, `"history"`, `"trash"`, `"audit.jsonl"`, `"root.json"`, `.deltadeck-tmp-` prefix and the two temp globs | moved to `core/layout.py` (`SEARCH_DIR` replaces `INDEX_DIR`); `seen`/`hiding` still expose their names by import | One place for data-dir names; `DEFAULT_IGNORE` and `ALWAYS_HIDDEN` share `TMP_GLOBS`. `search.INDEX_DIR` removed: only app and roots used it | app, roots, config, recovery, edit, paths | FR-API-14, -16, FR-HIDE-03, -04, FR-EDIT-13, FR-SEEN-10 |
+| S2 | `config.py`: fold, root_key, canonical_path, _str_within, _id_within, path_within | moved to `fs/pathnames.py` | Path spelling is not configuration; config imports them back for its own use | paths, search, git, roots, store, edit, hiding | FR-HIDE-20, FR-EDIT-13, FR-SEC-08 |
+| S2 | `paths.py`: fold_rel, ancestors; `hiding.py:_fold_rel` | merged into `fs/pathnames.py` (`fold_rel` keeps the no-slash fast path, which returns the same string as hiding's join) | Duplicates; hiding no longer lazy-imports `ancestors` from paths | paths, hiding, hidden, store | FR-HIDE-*, FR-HIDDEN-* |
+| S2 | `hidden.py:_nfc`, `hiding.py:_nfc`, `unicodedata.normalize("NFC", …)` in hiding and edit upload names | merged into `fs/pathnames.py:nfc` (skips ASCII, same result) | Duplicates | hidden, hiding, edit | FR-HIDE-*, FR-EDIT-10 |
+| S2 | F_GETPATH blocks in `config.canonical_path` and `fsops.fd_path` | merged into `fs/pathnames.py:darwin_fd_path` (`F_GETPATH_BUF` 1024) | Duplicates | fsops, pathnames | FR-SEC-10, NFR-SEC-12 |
+| S2 | `tests/packaging/test_packaging.py` patch of `config.sys.platform` | now patches `sys.platform` | config no longer imports `sys` (it was only used by canonical_path) | — | FR-DIST-PYPI (data dir) |
+
+### S2 verification (§8, §8.2)
+
+- **Checks:** pytest 462 passed (462 collected, as before); check-ruff within the baseline (two I001
+  entries dropped); check-sizes with the baseline shrunk (config.py left it, 10 other server files
+  shrank); check-test-imports ok; web test, lint (230 warnings), typegen, tsc, build; desktop test
+  and typecheck. `core/` imports nothing from `deltadeck` (grep), and every `core` module imports
+  on its own.
+- **FR/NFR:** the S2 rows (FR-EDIT, FR-SEEN, FR-SEARCH, FR-HIDE fold/nfc, FR-GIT proc; NFR-REL-01,
+  -05, -08, -11; NFR-SEC-12, -13, -15, -17; NFR-COMPAT-08) pass through their tests. Code columns
+  updated for FR-API-06, -14, FR-HIDE-04, -20, FR-GIT-08, FR-EDIT-13, FR-SEEN-10, FR-SEC-11,
+  NFR-LIMIT-SRCH-14, NFR-SEC-15, NFR-REL-01, -05, -11, -14.
+- **Perf (`SKIP_BUILD=1 PHASES='start lat'`, ports 8800+):** two before/after pairs (base sources
+  restored in the same worktree for "before"). Pair 1 flagged `start.cold.big.index_ms` +35%: one
+  cold run took 6.6 s, the other 3.7 s (before: 3.7 and 3.9 s). Pair 2 ran while another phase's
+  benchmark loaded the machine (load average near 10); there S2 was 42-69% faster on every start
+  metric, and `lat.git-status-*.first` flagged +43-50% (244 ms before, 349-366 ms after; pair 1 had
+  S2 faster, 92 to 72 ms). Since `run_git` is the one hot path that changed, an interleaved
+  microbenchmark of the old and new `run_git` (60 `git status` calls each) gave 59.0 ms vs 59.1 ms
+  median. Verdict: noise, no regression. The latency medians were within ±10% or better in pair 1.
+- **V-pkg self-check:** the wheel (`uv build --wheel`) has `deltadeck/core/*` and
+  `deltadeck/fs/*`. Installed in a fresh venv: `deltadeck --help` and `--self-check` pass, and a
+  server started from the wheel serves the UI (`/` 200 with the DeltaDeck title), `/api/config`
+  and `/api/tree`. state.json is 0600 in a 0700 data dir, as before. PyInstaller gathers the new
+  subpackages through `--collect-submodules deltadeck` (desktop/scripts/build-server.sh); the
+  frozen build itself is left for S6/F.

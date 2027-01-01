@@ -218,7 +218,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-SRCH-11 | Re-plan throttle under a cap | 5.0 s | search.py:61 | search/test_selection.py::test_replans_are_throttled_and_off_the_change_handler |
 | NFR-LIMIT-SRCH-12 | Retry after failed write | 60 s | search.py:63 | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change |
 | NFR-LIMIT-SRCH-13 | Abandoned temp index swept after | 60 s | search.py:338 | search/test_storage.py::test_sweep_temp_removes_only_abandoned |
-| NFR-LIMIT-SRCH-14 | SQLite busy timeout | 5.0 s | search.py:520, 1042 | UNTESTED |
+| NFR-LIMIT-SRCH-14 | SQLite busy timeout | 5.0 s | core/sqlite.py SQLITE_BUSY_TIMEOUT_S (search.py _connect, _check; seen.py _conn) | UNTESTED |
 | NFR-LIMIT-SRCH-15 | Index schema version (bump forces rebuild) | "5" | search.py:49 | UNTESTED |
 
 ### Word documents
@@ -382,7 +382,7 @@ not weaken.
 | NFR-SEC-12 | No symlink escapes; swap races refused | O_NOFOLLOW, dir fds | fsops.py:18-19 | edit/test_edit_safety.py::test_symlinks_refused; edit/test_edit_integrity.py::test_symlink_swap_race_never_writes_outside; fs/test_paths.py::test_outside_symlinks_absent_from_tree_and_search |
 | NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit.py:26-28 | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
 | NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py:218-246; edit.py:283 | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
-| NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | config.py:367-383; seen.py:108-110; search.py:287, 466, 511; recovery.py:167, 176; desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
+| NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen.py:108-110; search.py:287, 466, 511; recovery.py:167, 176; desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py:275-280; pdf.py:48-71, 160 | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git.py:49-145 | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
 | NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx.py:76, 174-185; web/src/lib/docx-hast.ts:11-15 | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; docx-hast.test.ts |
@@ -397,20 +397,20 @@ not weaken.
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-REL-01 | Atomic saves | temp (O_EXCL, no follow, 0600), fsync, rename, dir fsync | edit.py:340-380 | edit/test_edit_ops.py::test_save_atomic_conflict_history, ::test_atomic_write_failure_leaves_no_temp |
+| NFR-REL-01 | Atomic saves | temp (O_EXCL, no follow, 0600), fsync, rename, dir fsync | edit.py _atomic_write; core/hashing.py copy_hashed | edit/test_edit_ops.py::test_save_atomic_conflict_history, ::test_atomic_write_failure_leaves_no_temp |
 | NFR-REL-02 | No lost updates | `base_sha256` mismatch / exists / gone → 409 with current state | edit.py:411-439; edit_routes.py:147 | edit/test_edit_ops.py::test_save_atomic_conflict_history |
 | NFR-REL-03 | Exclusive renames re-checked under race | renamex / renameat2 | fsops.py:97-98; edit.py:485-511 | edit/test_edit_ops.py::test_case_only_rename, ::test_history_follows_move |
 | NFR-REL-04 | Recoverable deletes and overwrites | history (50/file), trash, audit; cross-device copy + fsync + remove | recovery.py:1-9, 102-147 | edit/test_edit_ops.py::test_delete_restore_purge; edit/test_edit_integrity.py::test_recovery_store_is_per_root |
-| NFR-REL-05 | State and settings JSON atomic | | config.py:373-383; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
+| NFR-REL-05 | State and settings JSON atomic | | core/atomic.py write_json_atomic; config.py save_state; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
 | NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py:347-387; hiding.py:195-305; desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
 | NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; store.py:777-904 | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search.py:63, 337, 620-665 | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
 | NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx:444; desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
 | NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop.py:276-301; desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
-| NFR-REL-11 | Git timeouts are errors, not crashes | | git.py:235-295 | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
+| NFR-REL-11 | Git timeouts are errors, not crashes | | git.py run_git; core/proc.py run_capped | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx.py:40 | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
 | NFR-REL-13 | A stale upsert never drops a fresh row | | store.py | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
-| NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen.py:86-300 | seen/test_db.py::test_disk_full_keeps_the_record |
+| NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen.py:86-300; core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
 | NFR-REL-15 | Hung PDF renderer cannot wedge export | crashed and destroyed before Python's deadline | desktop/src/bridge/within.ts; desktop/src/bridge/pdf-render.ts renderOne (finally) | bridge/within.test.js::within…; E2E-dev (hung page) |
 
 ## Accessibility
