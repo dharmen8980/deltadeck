@@ -1,6 +1,6 @@
 {"files":[
  {"path":"server/deltadeck/fs/names.py","needle":"Identifier extraction"},
- {"path":"server/deltadeck/hiding.py","needle":"Per-folder hidden-file"},
+ {"path":"server/deltadeck/hiding/update.py","needle":"validate a change of a folder"},
  {"path":"README.md","needle":"Your agent just rewrote"},
  {"path":"web/package.json","needle":"\"name\""},
  {"path":"docs/configuration.md","needle":"Configuration"},

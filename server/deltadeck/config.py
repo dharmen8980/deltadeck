@@ -27,8 +27,8 @@ DEFAULT_DENY_EXCEPT = (".env*.example", ".env*.sample", ".env*.template")
 # and the editor's temporary files (.ldv-tmp-*: under the app's former name; leftovers stay hidden).
 # Hide anything else yourself: right-click Hide, a pattern in the Hidden files dialog, or --ignore.
 # An entry never hides a file git tracks: the folders on the path to a tracked file stay visible and
-# only the untracked files around it are hidden (hiding.tracked_keep). Any item can be shown per path
-# in the Hidden files dialog. Other names starting with "." are hidden as dotfiles (hide_dot, hiding.py),
+# only the untracked files around it are hidden (hiding.tracked.tracked_keep). Any item can be shown per path
+# in the Hidden files dialog. Other names starting with "." are hidden as dotfiles (hide_dot, hiding/prefs.py),
 # also when tracked; the dotted entries here keep the ignore list's reason (read-only when opened).
 DEFAULT_IGNORE = (".git", ".DS_Store", "node_modules", "__pycache__", ".venv", "venv", *TMP_GLOBS)
 DEFAULT_SEARCH_MAX_MB = 2.0

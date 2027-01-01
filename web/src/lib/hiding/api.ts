@@ -1,4 +1,4 @@
-// A folder's hidden-file settings (/api/hiding*, server/deltadeck/hiding.py): the user's patterns,
+// A folder's hidden-file settings (/api/hiding*, server/deltadeck/hiding/): the user's patterns,
 // the exact paths they showed or hid, and whether git-ignored files are hidden. Kept by the server
 // in its data dir (never in the folder), shared by every tab and browser on that server, and
 // allowed in read-only mode. Writes go through the roots gate (X-Root-Token, JSON body), like
