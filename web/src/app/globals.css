@@ -204,7 +204,7 @@
   user-select: none;
   cursor: pointer;
 }
-/* A line far from the screen has no text yet (components/viewers/code-viewer.tsx): no number
+/* A line far from the screen has no text yet (components/viewers/code/code-lines.tsx): no number
    either, as a generated number per line costs more memory than the rest of the line. It keeps
    the box of a line, so scrolling to it (anchors, n / p) lands where the filled line will be. */
 .code-lines .line:not([data-filled]) {
@@ -446,7 +446,7 @@ mark.hl.hl-active {
 .markdown-body :is(h1, h2, h3, h4, h5, h6):hover .heading-anchor { opacity: 1; }
 .markdown-body :target { scroll-margin-top: 4.5rem; }
 
-/* zoomable diagrams (components/zoomable-svg.tsx): the sizer keeps the box at the size the
+/* zoomable diagrams (components/viewers/diagrams/zoomable-svg.tsx): the sizer keeps the box at the size the
    plain SVG had; the content is the SVG at its natural size, scaled by a transform */
 @media screen {
   .mermaid-zoom-layer {
