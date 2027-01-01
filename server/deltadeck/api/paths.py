@@ -25,7 +25,7 @@ API_REST = "/api" + REST
 
 EDIT_PREFIX = "/api/edit"  # editing; served by a root's app, EditGate-guarded
 EDIT_UPLOAD = EDIT_PREFIX + "/upload"  # the one multipart route
-ROOTS_PREFIX = "/api/roots"  # folder switching; served by the outer RootSwitcher (roots.py), RootGate-guarded
+ROOTS_PREFIX = "/api/roots"  # folder switching; served by the outer RootSwitcher (roots/), RootGate-guarded
 SEEN_PREFIX = "/api/seen"  # "changed since you last looked" history (seen/routes.py); same outer app and gate
 HIDING_PREFIX = "/api/hiding"  # per-folder hidden-file settings (hiding/routes.py); same outer app and gate
 

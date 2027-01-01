@@ -10,7 +10,7 @@ import uvicorn
 
 from .config.cli_args import settings_from_args
 from .config.defaults import HOST
-from .roots import RootSwitcher
+from .roots.switcher import RootSwitcher
 
 
 def self_check() -> None:

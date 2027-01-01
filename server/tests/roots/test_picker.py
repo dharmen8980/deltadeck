@@ -86,7 +86,7 @@ def test_only_one_dialog_at_a_time(tmp_path, two):
 
 
 def test_dialog_runner_parsing():
-    from deltadeck.roots import PickerError, _run_dialog
+    from deltadeck.roots.picker import PickerError, _run_dialog
 
     never = lambda rc, msg: False
     assert asyncio.run(_run_dialog(["sh", "-c", "printf '/a b /\\n'"], never)) == "/a b /"

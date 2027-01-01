@@ -156,7 +156,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | tree/pubsub.py (STREAM_QUEUE_MAX, Broadcaster.subscribe) | UNTESTED |
 | NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen/constants.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
 | NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx (OVERSCAN) | highlight/code-window.test.ts; layout/virtual-rows.test.ts |
-| NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots.py (RootSwitcher._start, RootSwitcher.startup, RootSwitcher.shutdown, RootSwitcher.switch_to) | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
+| NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots/switcher.py (RootSwitcher._start, RootSwitcher.startup, RootSwitcher.shutdown, RootSwitcher.switch_to) | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
 
 ## Limits and thresholds
 
@@ -200,10 +200,10 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-LIMIT-SRV-28 | Recent folders | 10 | config/defaults.py (RECENT_MAX) | roots/test_picker.py::test_pick_switch_forget |
-| NFR-LIMIT-SRV-29 | `/api/roots`, `/api/hiding` JSON body | 64 KB | roots.py (ROOTS_JSON_MAX); api/gates.py (RootGate.__call__) | UNTESTED |
+| NFR-LIMIT-SRV-29 | `/api/roots`, `/api/hiding` JSON body | 64 KB | roots/constants.py (ROOTS_JSON_MAX); api/gates.py (RootGate.__call__) | UNTESTED |
 | NFR-LIMIT-SRV-30 | `/api/seen` JSON body | 2M × 6 + 4 MB | seen/models.py (SEEN_JSON_MAX); api/limits.py (JSON_ESCAPE_FACTOR, SEEN_JSON_HEADROOM, json_budget) | seen/test_routes.py::test_body_limit |
 | NFR-LIMIT-SRV-33 | Client id length (seen, hiding) | 64 | api/limits.py (CLIENT_ID_MAX); api/models.py (ClientBody) | UNTESTED |
-| NFR-LIMIT-PDF-07 | Native folder picker open | 600 s, then cancel | roots.py (PICK_TIMEOUT) | desktop/test_bridge_client.py::test_picker_timeout_is_cancel |
+| NFR-LIMIT-PDF-07 | Native folder picker open | 600 s, then cancel | roots/constants.py (PICK_TIMEOUT) | desktop/test_bridge_client.py::test_picker_timeout_is_cancel |
 
 ### Search index
 
