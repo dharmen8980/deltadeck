@@ -4,8 +4,9 @@ the deny list, partial rescans, answering before the index or a big scan, and wa
 import asyncio
 import os
 
-from deltadeck import hiding as hiding_mod
 from deltadeck.config import DEFAULT_IGNORE
+from deltadeck.hiding import limits as limits_mod
+from deltadeck.hiding import service as service_mod
 from helpers.fs import write
 from helpers.hiding_api import drain, files, rows, search, state, upd
 from helpers.roots import canon, outer
@@ -215,7 +216,7 @@ def test_update_answers_before_the_search_index(c, monkeypatch):
 def test_update_answers_before_a_big_scan(c, monkeypatch):
     """Past SETTLE_WAIT_S the answer says "pending": the settings are saved and installed (state,
     verdicts), the tree follows with a "change" event."""
-    monkeypatch.setattr(hiding_mod, "SETTLE_WAIT_S", 0.0)
+    monkeypatch.setattr(limits_mod, "SETTLE_WAIT_S", 0.0)
     hiding, store = c.sw.app.state.hiding, c.sw.app.state.store
     q = store.subscribe()
     gate, entered = _gate(monkeypatch, hiding, "_settle_sync")
@@ -245,9 +246,8 @@ def test_update_answers_before_a_big_scan(c, monkeypatch):
 
 def test_items_settle_a_pending_update(c, monkeypatch):
     """The Hidden files dialog lists what the tree will hold, also right after a pending update."""
-    monkeypatch.setattr(hiding_mod, "SETTLE_WAIT_S", 0.0)
     store = c.sw.app.state.store
-    monkeypatch.setattr(hiding_mod.Hiding, "settle_after_update",
+    monkeypatch.setattr(service_mod.Hiding, "settle_after_update",
                         lambda self, wait=None: asyncio.sleep(0, {"hidden": [], "shown": [], "pending": True}))
     assert upd(c, {"hide": ["docs/old"]}).json()["applied"]["pending"] is True
     assert store.hiding_pending()

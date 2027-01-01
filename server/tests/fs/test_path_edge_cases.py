@@ -6,9 +6,9 @@ import unicodedata
 
 import pytest
 from deltadeck.config import Settings
-from deltadeck.paths import PathGuard
+from deltadeck.fs.guard import PathGuard
 from deltadeck.search import SearchIndex, match_lines, needles_for
-from deltadeck.store import Store
+from deltadeck.tree import Store
 from helpers.fs import case_insensitive, write
 from helpers.server import running, wait_until
 

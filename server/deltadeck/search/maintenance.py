@@ -10,7 +10,7 @@ import time
 
 from ..docx import DOCX_MAX, DocxError, convert_cached
 from ..fs.names import extract
-from ..store import Entry
+from ..tree import Entry
 from . import schema
 from .constants import (
     INDEXED_KINDS,

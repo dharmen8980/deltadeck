@@ -12,7 +12,7 @@ from deltadeck.search import (
     plan_selection,
     selection_key,
 )
-from deltadeck.store import Entry
+from deltadeck.tree import Entry
 from helpers.fs import write
 from helpers.search import MB, bump, make_index, paths, rescan
 from helpers.server import running

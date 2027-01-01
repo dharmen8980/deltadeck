@@ -7,7 +7,7 @@ const REPO = process.env.REPO || path.resolve(import.meta.dirname, "../../..");
 const require = createRequire(process.env.PLAYWRIGHT_FROM || path.join(REPO, "desktop/package.json"));
 const { chromium } = require("playwright-core");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const [base, outFile, codePath = "server/deltadeck/hiding.py"] = process.argv.slice(2);
+const [base, outFile, codePath = "server/deltadeck/hiding/update.py"] = process.argv.slice(2);
 const udd = path.join(path.dirname(outFile), "chrome-bundle");
 fs.rmSync(udd, { recursive: true, force: true });
 const ctx = await chromium.launchPersistentContext(udd, { channel: "chrome", headless: true, viewport: { width: 1400, height: 900 } });

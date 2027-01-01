@@ -33,7 +33,8 @@ from .core.hashing import sha256_hex
 from .core.units import MB
 from .docx import limits as docx_limits
 from .docx.cache import convert_cached
-from .paths import INLINE_MIME, PathGuard, ext_of, kind_of, mime_of
+from .fs.filetypes import INLINE_MIME, ext_of, kind_of, mime_of
+from .fs.guard import PathGuard
 from .pdf.job import ORIENTATIONS, PAPERS, PdfJob
 from .readers.delimited import read_csv
 from .readers.table import PAGE_OFFSET_MAX

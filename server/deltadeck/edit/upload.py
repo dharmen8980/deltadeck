@@ -5,8 +5,8 @@ from __future__ import annotations
 import posixpath
 import stat as stat_mod
 
+from ..fs.filetypes import ext_of
 from ..fs.pathnames import fold
-from ..paths import ext_of
 from .constants import MAX_SUFFIX
 from .errors import EditError
 from .names import sanitize_upload_name, suffixed

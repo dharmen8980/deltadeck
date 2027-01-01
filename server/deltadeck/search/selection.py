@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..docx import DOCX_MAX
-from ..store import Entry
+from ..tree import Entry
 from .constants import INDEXED_KINDS, KIND_RANK
 
 

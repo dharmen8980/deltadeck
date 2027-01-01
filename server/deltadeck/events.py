@@ -11,7 +11,7 @@ from sse_starlette.sse import EventSourceResponse, ServerSentEvent
 
 from .api.headers import SSE_HEADERS
 from .api.paths import API_EVENTS
-from .store import STREAM_CLOSED, Store
+from .tree import STREAM_CLOSED, Store
 
 
 def register_event_routes(app: FastAPI, store: Store, closing: asyncio.Event) -> None:

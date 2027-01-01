@@ -24,7 +24,8 @@ from ..api.models import ClientBody
 from ..api.paths import REST, SEEN_PREFIX
 from ..api.responses import no_store_json as j
 from ..api.routing import read_route
-from ..paths import PathError, check_rel, ext_of
+from ..fs.filetypes import ext_of
+from ..fs.relpath import PathError, check_rel
 from ..readers import CONTENT_MAX
 from .db import UNSET, SeenDB, seen_disabled_reason
 from .digest import docx_text_if_digest, text_if_digest

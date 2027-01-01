@@ -73,7 +73,7 @@ Tolerance "+5 ms" is absolute on the median.
 | NFR-PERF-API-01 | `/api/config` | 1.6 / 1.2 ms, 937 B; +5 ms | harness/lat.py | run.sh `lat` |
 | NFR-PERF-API-02 | `/api/tree`, repo | 35.7 / 35.2 ms, 922 KB; ±15% | lat.py | run.sh `lat` |
 | NFR-PERF-API-03 | `/api/tree`, 20k folder | 141.8 / 140.5 ms, 2.36 MB; ±15% | lat.py | run.sh `lat` |
-| NFR-PERF-API-04 | `/api/file`, hiding.py | 1.8 / 1.3 ms, 141 B; +5 ms | lat.py | run.sh `lat` |
+| NFR-PERF-API-04 | `/api/file`, hiding/update.py (label `file-hiding.py`) | 1.8 / 1.3 ms, 141 B; +5 ms | lat.py | run.sh `lat` |
 | NFR-PERF-API-05 | `/api/content`, app-shell.tsx / README.md / package-lock.json | 2.0 / 1.4 / 3.3 first, 1.7 / 1.3 / 3.2 ms median; 45 / 10.6 / 580 KB; +5 ms | lat.py | run.sh `lat` |
 | NFR-PERF-API-06 | `/api/csv`, orders-25k page 1 | 27.6 / 27.2 ms, 198 KB; ±15% | lat.py | run.sh `lat` |
 | NFR-PERF-API-07 | `/api/csv`, offset 24000, cold (single call) | 21.5 ms, 41 KB; ±20% (run 2 only) | lat.py | run.sh `lat` |
@@ -97,7 +97,7 @@ or +15 ms under 60 ms. Request counts must not grow.
 | NFR-PERF-OPEN-01 | app-shell.tsx | 49 / 171 / 417, 4 · 56 / 62, 3 · 54 / 53 | harness/open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-02 | code-viewer.tsx | 37-55 / 94-109 / 79-104, 3 · 52 / 52, 3 · 45-59 / 44-59 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-03 | fs/names.py | 49 / 63 / 83, 3 · 48 / 54, 3 · 37-46 / 43-46 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-04 | hiding.py | 47 / 79 / 91, 4 · 53 / 61, 3 · 57 / 66 | open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-04 | hiding/update.py | 47 / 79 / 91, 4 · 53 / 61, 3 · 57 / 66 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-05 | README.md | 66 / 145 / 135, 5 · 47 / 66, 4 · 53 / 72 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-06 | docs/configuration.md | 61 / 110 / 112, 4 · 53 / 93, 3 · 58 / 96 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-07 | readers.py (root2 fixture copy) | 33 / 76 / 117, 4 · 35 / 35, 3 · n/a | open.mjs | run.sh `open` |
@@ -129,8 +129,8 @@ Tolerance ±10% unless noted.
 | NFR-MEM-SRV-01 | Server idle after indexing, repo / 20k / root2 | server 82 / 75 / 58 MB | harness/mem.py | run.sh `mem` |
 | NFR-MEM-TAB-01 | Idle on README, repo (after GC) | 111 MB / 17.3 MB / 752 / 72 MB | harness/driver.mjs | run.sh `mem` |
 | NFR-MEM-TAB-02 | Idle, coderoot (after GC) | 102 MB / 14.8 MB / 301 | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-03 | hiding.py viewer (`code.mjs` / `driver.mjs`) | 145 / 173 MB; 18.6 / 32.8 MB; 2,788 / 6,780; 73 MB | code.mjs, driver.mjs | run.sh `code`, `mem` |
-| NFR-MEM-TAB-04 | hiding.py in the editor | 150 MB / 25.7 MB / 1,924 / 73 MB | driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-03 | hiding.py viewer (`code.mjs`: coderoot's frozen copy / `driver.mjs`: hiding/update.py) | 145 / 173 MB; 18.6 / 32.8 MB; 2,788 / 6,780; 73 MB | code.mjs, driver.mjs | run.sh `code`, `mem` |
+| NFR-MEM-TAB-04 | hiding/update.py in the editor | 150 MB / 25.7 MB / 1,924 / 73 MB | driver.mjs | run.sh `mem` |
 | NFR-MEM-TAB-05 | 5k-line big5000.py (fresh tab, after GC) | 186 MB / 20.8 MB / 45,923 | code.mjs | run.sh `code` |
 | NFR-MEM-TAB-06 | package-lock.json Source (`code.mjs`) / viewer / editor (`driver.mjs`) | 186 / 133 / 156 MB; 20.6 / 21.3 / 27.0 MB; 33,877 / 2,635 / 3,353 | code.mjs, driver.mjs | run.sh `code`, `mem` |
 | NFR-MEM-TAB-07 | 20k folder idle (after GC) / after one open | 115 / 138 MB; 18.6 / 25.7 MB; 994 / 1,352; 87 / 82 MB | driver.mjs | run.sh `mem` |
@@ -153,7 +153,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx/limits.py (CACHE_ENTRIES, CACHE_BYTES) | documents/test_docx_cache.py::test_cache_is_bounded |
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers/delimited.py (CSV_CHECKPOINTS_MAX); readers/table.py (CSV_INDEX_FILES) | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search/constants.py (CACHE_KIB) | UNTESTED |
-| NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | store.py (Store.subscribe) | UNTESTED |
+| NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | tree/pubsub.py (STREAM_QUEUE_MAX, Broadcaster.subscribe) | UNTESTED |
 | NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen/constants.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
 | NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx (OVERSCAN) | highlight/code-window.test.ts; layout/virtual-rows.test.ts |
 | NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots.py (RootSwitcher._start, RootSwitcher.startup, RootSwitcher.shutdown, RootSwitcher.switch_to) | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
@@ -178,7 +178,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-SRV-12 | CSV rows counted up to, estimated past | 64 MB | readers/delimited.py (CSV_COUNT_MAX) | api/test_security_and_api.py::test_csv_huge_file_row_count_estimated |
 | NFR-LIMIT-SRV-13 | CSV checkpoint interval | every 1000 rows | readers/delimited.py (CSV_CHECKPOINT) | documents/test_table_paging.py (fixture small_pages) |
 | NFR-LIMIT-SRV-16 | Largest page offset | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | layout/table-pager.test.ts::pager: go to row and shrunken files |
-| NFR-LIMIT-SRV-27 | Longest root-relative path | 4096 | paths.py (PATH_MAX) | UNTESTED |
+| NFR-LIMIT-SRV-27 | Longest root-relative path | 4096 | fs/relpath.py (PATH_MAX) | UNTESTED |
 
 ### Editing and uploads
 
@@ -262,40 +262,40 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-GIT-06 | Blame chunk default / max | 2000 / 5000 lines | git/constants.py (BLAME_CHUNK, BLAME_MAX_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | git/test_blob_blame.py::test_blame |
 | NFR-LIMIT-GIT-07 | Concurrent git per root | 4 | git/constants.py (CONCURRENCY) | UNTESTED |
 | NFR-LIMIT-GIT-08 | Bytes sniffed for binary | 8000 | git/constants.py (BINARY_SNIFF); git/blob.py (looks_binary) | UNTESTED |
-| NFR-LIMIT-GIT-09 | Ignored-file query timeout full / scoped | 10 s / 5 s | hidden.py (IGNORED_TIMEOUT, SCOPED_TIMEOUT) | UNTESTED |
-| NFR-LIMIT-GIT-10 | Scopes before one full query | 200 | hidden.py (SCOPED_MAX) | UNTESTED |
-| NFR-LIMIT-GIT-11 | Tracked paths kept / timeout / refresh gap | 200,000 / 10 s / 5 s | hiding.py (TRACKED_MAX, TRACKED_TIMEOUT, TRACKED_EVERY_S) | hiding/test_tracked.py::test_new_commit_shows_after_pass |
-| NFR-LIMIT-GIT-12 | Wait after `.git/index` write | 1.0 s | reconcile.py (INDEX_SETTLE_S) | hiding/test_misc_regressions.py::test_index_change_refreshes_tracked |
+| NFR-LIMIT-GIT-09 | Ignored-file query timeout full / scoped | 10 s / 5 s | hiding/limits.py (IGNORED_TIMEOUT, SCOPED_TIMEOUT) | UNTESTED |
+| NFR-LIMIT-GIT-10 | Scopes before one full query | 200 | hiding/limits.py (SCOPED_MAX) | UNTESTED |
+| NFR-LIMIT-GIT-11 | Tracked paths kept / timeout / refresh gap | 200,000 / 10 s / 5 s | hiding/limits.py (TRACKED_MAX, TRACKED_TIMEOUT, TRACKED_EVERY_S) | hiding/test_tracked.py::test_new_commit_shows_after_pass |
+| NFR-LIMIT-GIT-12 | Wait after `.git/index` write | 1.0 s | watch/watcher.py (INDEX_SETTLE_S) | hiding/test_misc_regressions.py::test_index_change_refreshes_tracked |
 
 ### Hidden files
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-HID-01 | Entries per `/api/hidden` | 2000 | hidden.py (HIDDEN_LIST_MAX) | hiding/test_hidden_listing.py::test_hidden_listing |
-| NFR-LIMIT-HID-02 | Git refresh for listings | ≤ once per 5 s | hidden.py (LISTING_EVERY_S) | hiding/test_git_toggle.py::test_items_queries_git_throttled |
-| NFR-LIMIT-HID-03 | File count cap | 10,000 | hidden.py (COUNT_CAP) | hiding/test_tree_listing.py::test_count_cap |
-| NFR-LIMIT-HID-04 | Count budget: entries / time | 100,000 / 1.5 s | hidden.py (COUNT_BUDGET_ENTRIES, COUNT_BUDGET_S) | hiding/test_tree_listing.py::test_count_budget_null |
-| NFR-LIMIT-HID-05 | Paths per count request | 50 (web batches of 50) | hiding_routes.py (COUNT_PATHS_MAX, hiding_count); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
-| NFR-LIMIT-HID-06 | Rules per folder / rule length / adds per update | 500 / 512 / 100 | hiding.py (MAX_RULES, MAX_RULE_LEN, MAX_ADD) | hiding/test_gate.py::test_limits, ::test_bad_updates |
-| NFR-LIMIT-HID-07 | Paths per update / stored choices / reported applied | 500 / 5000 / 1000 | hiding.py (MAX_PATHS, MAX_CHOICES, APPLIED_MAX) | hiding/test_gate.py::test_limits |
-| NFR-LIMIT-HID-08 | Rows from `/api/hiding/items` | 5000 | hiding.py (ITEMS_MAX) | hiding/test_tree_listing.py::test_items_cap |
-| NFR-LIMIT-HID-09 | Update waits for the tree / skips above | 20 ms / 10,000 items | hiding.py (SETTLE_WAIT_S, SETTLE_WAIT_ITEMS) | hiding/test_builtins_choices.py::test_update_answers_before_a_big_scan |
+| NFR-LIMIT-HID-01 | Entries per `/api/hidden` | 2000 | hiding/limits.py (HIDDEN_LIST_MAX) | hiding/test_hidden_listing.py::test_hidden_listing |
+| NFR-LIMIT-HID-02 | Git refresh for listings | ≤ once per 5 s | hiding/limits.py (LISTING_EVERY_S) | hiding/test_git_toggle.py::test_items_queries_git_throttled |
+| NFR-LIMIT-HID-03 | File count cap | 10,000 | hiding/limits.py (COUNT_CAP) | hiding/test_tree_listing.py::test_count_cap |
+| NFR-LIMIT-HID-04 | Count budget: entries / time | 100,000 / 1.5 s | hiding/limits.py (COUNT_BUDGET_ENTRIES, COUNT_BUDGET_S) | hiding/test_tree_listing.py::test_count_budget_null |
+| NFR-LIMIT-HID-05 | Paths per count request | 50 (web batches of 50) | hiding/limits.py (COUNT_PATHS_MAX); hiding/routes.py (hiding_count); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
+| NFR-LIMIT-HID-06 | Rules per folder / rule length / adds per update | 500 / 512 / 100 | hiding/limits.py (MAX_RULES, MAX_RULE_LEN, MAX_ADD) | hiding/test_gate.py::test_limits, ::test_bad_updates |
+| NFR-LIMIT-HID-07 | Paths per update / stored choices / reported applied | 500 / 5000 / 1000 | hiding/limits.py (MAX_PATHS, MAX_CHOICES, APPLIED_MAX) | hiding/test_gate.py::test_limits |
+| NFR-LIMIT-HID-08 | Rows from `/api/hiding/items` | 5000 | hiding/limits.py (ITEMS_MAX) | hiding/test_tree_listing.py::test_items_cap |
+| NFR-LIMIT-HID-09 | Update waits for the tree / skips above | 20 ms / 10,000 items | hiding/limits.py (SETTLE_WAIT_S, SETTLE_WAIT_ITEMS) | hiding/test_builtins_choices.py::test_update_answers_before_a_big_scan |
 
 ### Watcher and backstop
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-WATCH-01 | Directory / full pass, local | 300 s / 1800 s | reconcile.py (DEFAULT_RESCAN_S, DEFAULT_FULL_RESCAN_S) | watch/test_intervals_mounts.py::test_backstop_intervals_defaults_and_remote |
-| NFR-LIMIT-WATCH-02 | Directory / full pass, network volume | 60 s / 600 s | reconcile.py (REMOTE_RESCAN_S, REMOTE_FULL_RESCAN_S, REMOTE_FS) | watch/test_intervals_mounts.py::test_backstop_intervals_defaults_and_remote |
-| NFR-LIMIT-WATCH-03 | Directory / full pass, watcher down | 30 s / 300 s | reconcile.py (DEGRADED_RESCAN_S, DEGRADED_FULL_RESCAN_S) | watch/test_watch_loop.py::test_watcher_down_shortens_the_directory_pass |
-| NFR-LIMIT-WATCH-04 | Wake check / clock jump | 60 s / 30 s | reconcile.py (WAKE_CHECK_S, WAKE_JUMP_S) | watch/test_intervals_mounts.py::test_wake_or_clock_jump_triggers_a_pass |
-| NFR-LIMIT-WATCH-05 | Idle pause after last request | 600 s | reconcile.py (ACTIVE_WINDOW_S) | watch/test_intervals_mounts.py::test_timers_pause_without_clients_and_resume |
-| NFR-LIMIT-WATCH-06 | Full pass after watcher start | 3 s | reconcile.py (WATCH_SETTLE_S) | watch/test_watch_loop.py::test_watcher_that_stays_up_keeps_its_full_pass_request |
-| NFR-LIMIT-WATCH-07 | Watcher restart backoff | 1, 2, 4 … 600 s | reconcile.py (WATCH_RETRY_MAX_S, watch_loop) | UNTESTED |
-| NFR-LIMIT-WATCH-08 | watchfiles debounce / step | 400 / 100 ms | reconcile.py (WATCH_STEP_MS, watch_loop) | UNTESTED |
-| NFR-LIMIT-WATCH-09 | Big batch; then dir / full pass; full-pass gap | 2000 paths; 2 s / 10 s; 60 s | reconcile.py (BIG_BATCH, BIG_BATCH_DELAY_S, BIG_BATCH_FULL_DELAY_S, BIG_BATCH_FULL_GAP_S) | watch/test_watch_loop.py::test_large_batch_requests_a_directory_pass_then_a_full_one |
-| NFR-LIMIT-WATCH-10 | Untrusted recent dir / clock skew | 3 s / 60 s | store.py (RACY_NS, FUTURE_SKEW_NS) | watch/test_reconciler.py::test_dir_sig_racy_window |
-| NFR-LIMIT-WATCH-11 | Pass pacing | 2 ms sleep every 512 stats | store.py (PACE_EVERY, PACE_SLEEP_S) | watch/test_reconciler.py::test_large_directory_pass_with_one_create_is_cheap |
+| NFR-LIMIT-WATCH-01 | Directory / full pass, local | 300 s / 1800 s | watch/mounts.py (DEFAULT_RESCAN_S, DEFAULT_FULL_RESCAN_S) | watch/test_intervals_mounts.py::test_backstop_intervals_defaults_and_remote |
+| NFR-LIMIT-WATCH-02 | Directory / full pass, network volume | 60 s / 600 s | watch/mounts.py (REMOTE_RESCAN_S, REMOTE_FULL_RESCAN_S, REMOTE_FS, MOUNT_CMD, MOUNT_TIMEOUT_S, mount_type) | watch/test_intervals_mounts.py::test_backstop_intervals_defaults_and_remote |
+| NFR-LIMIT-WATCH-03 | Directory / full pass, watcher down | 30 s / 300 s | watch/reconciler.py (DEGRADED_RESCAN_S, DEGRADED_FULL_RESCAN_S) | watch/test_watch_loop.py::test_watcher_down_shortens_the_directory_pass |
+| NFR-LIMIT-WATCH-04 | Wake check / clock jump | 60 s / 30 s | watch/reconciler.py (WAKE_CHECK_S, WAKE_JUMP_S) | watch/test_intervals_mounts.py::test_wake_or_clock_jump_triggers_a_pass |
+| NFR-LIMIT-WATCH-05 | Idle pause after last request | 600 s | watch/reconciler.py (ACTIVE_WINDOW_S) | watch/test_intervals_mounts.py::test_timers_pause_without_clients_and_resume |
+| NFR-LIMIT-WATCH-06 | Full pass after watcher start | 3 s | watch/watcher.py (WATCH_SETTLE_S) | watch/test_watch_loop.py::test_watcher_that_stays_up_keeps_its_full_pass_request |
+| NFR-LIMIT-WATCH-07 | Watcher restart backoff | 1, 2, 4 … 600 s | watch/watcher.py (WATCH_RETRY_MAX_S, watch_loop) | UNTESTED |
+| NFR-LIMIT-WATCH-08 | watchfiles debounce / step | 400 / 100 ms | watch/watcher.py (WATCH_STEP_MS, watch_loop) | UNTESTED |
+| NFR-LIMIT-WATCH-09 | Big batch; then dir / full pass; full-pass gap | 2000 paths; 2 s / 10 s; 60 s | watch/watcher.py (BIG_BATCH, BIG_BATCH_DELAY_S); watch/reconciler.py (BIG_BATCH_FULL_DELAY_S, BIG_BATCH_FULL_GAP_S, Reconciler.request_full_after_burst) | watch/test_watch_loop.py::test_large_batch_requests_a_directory_pass_then_a_full_one |
+| NFR-LIMIT-WATCH-10 | Untrusted recent dir / clock skew | 3 s / 60 s | tree/entries.py (RACY_NS, FUTURE_SKEW_NS) | watch/test_reconciler.py::test_dir_sig_racy_window |
+| NFR-LIMIT-WATCH-11 | Pass pacing | 2 ms sleep every 512 stats | tree/entries.py (PACE_EVERY, PACE_SLEEP_S) | watch/test_reconciler.py::test_large_directory_pass_with_one_create_is_cheap |
 | NFR-LIMIT-WATCH-12 | SSE ping / shutdown grace | 15 s / 1 s | events.py (GET /api/events) | UNTESTED |
 
 ### Process lifecycle
@@ -357,8 +357,8 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
 | NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/components/print-document.tsx (PAPER) | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf/job.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
-| NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding.py (MAX_ADD); web/src/components/hidden-files-dialog.tsx (ADD_BATCH) | UNTESTED |
-| NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding_routes.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
+| NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding/limits.py (MAX_ADD); web/src/components/hidden-files-dialog.tsx (ADD_BATCH) | UNTESTED |
+| NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding/limits.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers/text.py (CHUNK_MAX); web/src/components/viewers/text-viewer.tsx (MAX_CHUNK) | UNTESTED |
 | NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git/constants.py (BLAME_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | UNTESTED |
 | NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/shared/contract.ts = web/src/lib/desktop/contract.ts (byte-identical); web listeners (FR-DESK-NAV-02) | contract.test.js::FR-DESK-NAV-02; desktop-contract.test.ts::FR-DESK-NAV-02; shared/page-events.test.js |
@@ -381,7 +381,7 @@ not weaken.
 | NFR-SEC-08 | Editing default: on from the CLI, off in `Settings` unless set (tests and embedders start read-only) | `allow_edit: bool = False` | config.py (Settings.allow_edit, build_parser) | api/test_edit_disabled_and_auth.py::test_disabled_by_default, ::test_cli_edit_default_and_read_only |
 | NFR-SEC-09 | Deny list and template exemptions | `.env`, `.env.*`, `*.pem`, `*.key`; not `.env*.example/.sample/.template` | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT) | api/test_deny.py::test_denied_refused_everywhere, ::test_custom_deny_and_no_default |
 | NFR-SEC-10 | Denied files only with `reveal=1`; `--no-reveal` turns it off | | config.py (Settings.allow_reveal) | hiding/test_tree_listing.py::test_items_no_deny_with_no_reveal; edit/test_env_edit.py::test_env_edit_needs_reveal_and_editing |
-| NFR-SEC-11 | Always-hidden names | `.git`, `.deltadeck-tmp-*`, `.ldv-tmp-*` | paths.py (ALWAYS_HIDDEN) | api/test_security_and_api.py::test_ignore_list; hiding/test_tree_listing.py::test_count_skips_git_dir |
+| NFR-SEC-11 | Always-hidden names | `.git`, `.deltadeck-tmp-*`, `.ldv-tmp-*` | fs/verdict.py (ALWAYS_HIDDEN) | api/test_security_and_api.py::test_ignore_list; hiding/test_tree_listing.py::test_count_skips_git_dir |
 | NFR-SEC-12 | No symlink escapes; swap races refused | O_NOFOLLOW, dir fds | fsops.py (O_DIR, O_NOFOLLOW) | edit/test_edit_safety.py::test_symlinks_refused; edit/test_edit_integrity.py::test_symlink_swap_race_never_writes_outside; fs/test_paths.py::test_outside_symlinks_absent_from_tree_and_search |
 | NFR-SEC-13 | Traversal, bad names, disguising Unicode refused | | edit/constants.py (DISGUISE, UNSAFE_UPLOAD) | edit/test_edit_safety.py::test_traversal_and_bad_names; fs/test_path_edge_cases.py::test_long_s_does_not_bypass_deny |
 | NFR-SEC-14 | Never write inside the root when the data dir overlaps | read-only | config.py (Settings.data_dir_overlaps_root … Settings.validate); edit/editor.py (Editor.__init__) | api/test_edit_disabled_and_auth.py::test_data_dir_inside_root_refused; roots/test_switcher.py::test_root_holding_data_dir_opens_read_only |
@@ -405,14 +405,14 @@ not weaken.
 | NFR-REL-03 | Exclusive renames re-checked under race | renamex / renameat2 | fsops.py (_RENAME_EXCL_DARWIN, _RENAME_NOREPLACE_LINUX); edit/ops.py (FileOps.move) | edit/test_edit_ops.py::test_case_only_rename, ::test_history_follows_move |
 | NFR-REL-04 | Recoverable deletes and overwrites | history (50/file), trash, audit; cross-device copy + fsync + remove | fsops.py (move_any, tree_stats) | edit/test_edit_ops.py::test_delete_restore_purge; edit/test_edit_integrity.py::test_recovery_store_is_per_root |
 | NFR-REL-05 | State and settings JSON atomic | | core/atomic.py write_json_atomic; config.py save_state; desktop/src/storage/json-file.ts writeJson | roots/test_switcher.py::test_state_file_malformed_and_mode |
-| NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py (_state_path, load_state, save_state); core/atomic.py read_json_dict; hiding.py (hiding_disabled_reason … save_prefs); desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
-| NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; store.py (Store.full_scan … Store.bind_loop) | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
+| NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py (_state_path, load_state, save_state); core/atomic.py read_json_dict; hiding/prefs.py (hiding_disabled_reason … save_prefs); desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
+| NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | watch/watcher.py (watch_loop); watch/reconciler.py (Reconciler); tree/backstop.py (TreeBackstop) | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search/constants.py (RETRY_INTERVAL, TEMP_PREFIX); search/db.py (IndexDb._begin … IndexDb._write_failed); search/maintenance.py (IndexMaintenance._read) | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
 | NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx (Shell.onBeforeUnload); desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
 | NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop/server.py (_stdin_eof, start_stdin_watchdog); desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
 | NFR-REL-11 | Git timeouts are errors, not crashes | | git/process.py (run_git); core/proc.py run_capped | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx/limits.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
-| NFR-REL-13 | A stale upsert never drops a fresh row | | store.py | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
+| NFR-REL-13 | A stale upsert never drops a fresh row | | tree/entries.py (Entry) | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
 | NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen/db.py (SeenDB); seen/digest.py (text_if_digest, docx_text_if_digest); core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
 | NFR-REL-15 | Hung PDF renderer cannot wedge export | crashed and destroyed before Python's deadline | desktop/src/bridge/within.ts; desktop/src/bridge/pdf-render.ts renderOne (finally) | bridge/within.test.js::within…; E2E-dev (hung page) |
 

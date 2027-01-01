@@ -694,3 +694,259 @@ and `readers.py`. NFR-PERF-OPEN-07 measures root2's frozen `readers.py` fixture 
 the server module, so it keeps its file and its label now says so; NFR-PERF-OPEN-03 is labelled
 `fs/names.py`. Comments naming `seen.py` in `api/paths.py`, `hiding_routes.py` and
 `web/src/lib/api/routes.ts` point at `seen/routes.py`.
+
+## S5 (1/4): fs/ guard split
+
+`paths.py` (601 lines) became six modules in `fs/`. Every importer (18 source modules, 11 test files)
+now imports from the module that defines the name, so no shim is left at `paths.py`. `hiding.py` keeps its
+lazy imports (now of `fs.verdict`, `fs.relpath`, `fs.guard`, `fs.filetypes`): `fs/guard.py` imports
+`hiding.UserRules` / `EMPTY_RULES` at the top, as `paths.py` did, and that cycle is broken in step 2.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S5 | `paths.py` (whole module) | split into `fs/filetypes.py`, `fs/relpath.py`, `fs/verdict.py`, `fs/guard.py`, `fs/guard_verdicts.py`, `fs/resolve.py`; deleted, no shim | Plan §2.1. No importer is left (grep over server, scripts, desktop, packaging), so a shim would have no user. Nothing patches `deltadeck.paths.*` (no monkeypatch target to retarget) | app, store, hidden, hiding (lazy), file_routes, edit/{editor,guard,ops,upload}, git/{blob,link,repo,routes,status}, search/querying, seen/routes; 11 test files | FR-HIDE-01…06, -09, -19, -20, FR-READ-02, -15, FR-EDIT-12, FR-SEC-10 |
+| S5 | `EXT_KINDS`, `INLINE_MIME`, `ext_of`, `is_binary_file`, `is_dockerfile`, `kind_of`, `mime_of` | moved to `fs/filetypes.py`. The `for _kind, _exts …` loop that built EXT_KINDS is one dict comprehension (same keys, same order, no leftover `_kind`/`_exts`/`_e` module globals); the `8192` in is_binary_file is `BINARY_SNIFF = 8 * KB` | Shorter; named constant, same value | file_routes, store, hidden, edit, git, search, seen | FR-READ-02 |
+| S5 | `PATH_MAX`, `PathError`, `check_rel`, `Resolved` | moved to `fs/relpath.py` | Plan §2.1 | hiding, search/querying, seen/routes, git, edit/guard, hidden | NFR-LIMIT-SRV-27, FR-READ-15 |
+| S5 | `ALWAYS_HIDDEN`, `Verdict`, `NEVER` … `HIDE_CHOICE`, `_STOP`, `_Rules` | moved to `fs/verdict.py`; `_STOP` → `STOP`, `_Rules` → `Rules` (used by guard and guard_verdicts now). `UserRules` is imported there under TYPE_CHECKING only | §1.2: cross-module names lose the underscore. No importer used the private names | guard, guard_verdicts, hidden, store, hiding | NFR-SEC-11, FR-HIDE-03 |
+| S5 | `class PathGuard` (444 lines) | `fs/guard.py` PathGuard (state, rule sets, listings cache, data-dir exclusion, name rules, inside, rel_of) composed from the mixins `GuardVerdicts` (`fs/guard_verdicts.py`: classify, `_fold_child`, verdict_at, verdict, hidden_reason, `_ignore_hidden`, rel_hidden, disk_names, disk_hidden) and `GuardResolve` (`fs/resolve.py`: `_refused`, resolve, resolve_file, file_ok) | Plan §2.1; each file under 250 lines. A script compared `inspect.getsource` of every PathGuard method, old against new: identical except resolve (next row). `dir(PathGuard)` is the same set | — | FR-HIDE-*, FR-READ-15 |
+| S5 | `PathGuard.resolve`: `rel.startswith("/") or rel.startswith("\\")` | `rel.startswith(("/", "\\"))` | Same test (PIE810); the moved line would have been a new ruff finding in a new file | — | FR-READ-15 |
+| S5 | `hidden.GitIgnored.covers`: its ancestor loop | merged into the module's `_below_any(rel, paths)` (the same loop) | Duplicate; also keeps hidden.py within its size baseline after the split imports (339 → 335) | — | FR-HIDE-07, -21 |
+| S5 | `store.Entry.to_json` | the dict literal on two lines instead of four (same keys, same order) | Keeps store.py at its size baseline (852) after the split imports | — | FR-API-* (tree) |
+| S5 | ruff baseline `paths.py` (PIE810 1); size baseline `paths.py` 514, `hidden.py` 339 → 335 | removed / shrunk (`--update`) | File gone; the new modules have no findings | — | — |
+| S5 | comments and docs naming `paths.py` | `hiding.py` module docstring, `fs/__init__.py` docstring, `web/src/lib/highlight/languages.ts` (EXT_KINDS now in `fs/filetypes.py`); Code columns of FR-HIDE-01…06, -09, -19, -20, FR-READ-02, -15, FR-EDIT-12, FR-SEC-10, NFR-LIMIT-SRV-27, NFR-SEC-11 | Symbol references follow the move | — | the rows named |
+| S5 | `scripts/bench/harness/plan-repo.json` rapid list: `server/deltadeck/paths.py` | `server/deltadeck/fs/guard.py` | The file is gone (`rapid` opens a Python module of the same kind; re-baseline at F) | — | NFR-PERF-OPEN-* |
+
+- **Monkeypatches:** none to retarget. No test patches `deltadeck.paths.*` or an attribute reached
+  through it (grep over `server/tests`), so there is no patch to prove live in this step.
+- **Import cycles:** each `fs/` module, `hiding`, `hidden`, `store` and `app` imports on its own in a
+  fresh interpreter, and `pkgutil.walk_packages` over `deltadeck` imports every subpackage.
+- **Checks:** pytest 462 passed; check-ruff within baseline (40 findings in 18 files); check-sizes ok
+  (20 baselined offenders, 5 warnings; the new modules are 42 to 228 lines); check-test-imports ok; web
+  357 tests pass, lint 177 warnings (0 errors), typegen, tsc and build ok; desktop 27 tests pass,
+  typecheck ok.
+- **Perf (`SKIP_BUILD=1`, ports 9300+, "before" = a worktree at 0834109 with its own venv):** the first
+  two start+lat pairs (before first in each) flagged `lat.tree-big` +38% to +178% and slowed every lat
+  route, including config and csv, which run no moved code. The crossovers below show it was the
+  second slot under load (load average 7 to 11), not the code. Interleaved microbenchmark of old
+  `paths.PathGuard` against `fs.guard.PathGuard` (3 rounds, best of 5): resolve ×5000 518/518/520 ms vs
+  515/527/539, verdict ×20000 54/56/54 vs 54/54/56, Store.full_scan on the 20k folder 85/86/88 vs
+  86/89/86. Then `lat` alone, after/before/crossovers in order A B X Y Y X B A (X = new code on the old
+  folder, Y = old code on the new folder via `BENCH_PYTHON`; load 3.5 to 5.5): tree-big 142/148 after,
+  146/146 before, 141/144 X, 150/146 Y; every other route within ±0.6 ms. `start` alone (A B B A, then
+  X Y): cold big config 402/406 vs 403/406 ms, cold big index 3699/3820 vs 3851/3862 ms, warm repo and
+  big index within ±4%. Cold repo index 1.41 s after vs 2.08 s before follows the folder, not the code
+  (X 2.09 s, Y 1.41 s): the old worktree has 1038 indexable files, this one 904. Verdict: no regression.
+
+## S5 (2/4): hiding/ package
+
+`hiding.py` (826 lines), `hidden.py` (367) and `hiding_routes.py` (113) are now the `hiding/` package:
+`rules` (150 lines), `prefs` (141), `tracked` (113), `service` (85), `update` (255), `settle` (93), `items`
+(125), `limits` (36), `gitignored` (227), `listing` (157) and `routes` (114). The package keeps the old
+name, so its `__init__.py` re-exports what importers use (`from deltadeck.hiding import Hiding, ...` in
+app and tests does not change). The three old files are deleted with no shim: their only importers
+(app, store, roots, fs/guard, fs/verdict and 7 test files) now import from the package.
+`Hiding` is composed from the mixins `HidingTracked`, `HidingUpdater`, `HidingSettler` and `HidingItems`,
+the same way `PathGuard` is composed in step 1. **The fs ↔ hiding cycle is gone.** No hiding module imports `fs.guard` at run time:
+`update()` calls `guard.make_rules` on the instance it already holds (a staticmethod), and
+`gitignored`/`listing` import `PathGuard` and `GitRepo` under TYPE_CHECKING only. `GitError` now comes from
+`git.process`, because `git.repo` imports `fs.guard`; it is the same class. So `fs.guard` and `deltadeck.hiding`
+import in either order, and the lazy imports of `fs.verdict`, `fs.relpath`, `fs.guard`, `fs.filetypes` and
+`git.constants` became top-level imports. `rules.py` imports only `fs.pathnames`, a leaf that imports nothing but
+`core`, for `fold`. This is how "UserRules with no fs import" is read here: nothing from the guard side
+of fs. Moving `fold` out of fs would undo S2's decision.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S5 | `hiding.py` (whole module) | split into `hiding/{rules,prefs,tracked,service,update,settle,items,limits}.py`; deleted, no shim | Plan §2.1. The package barrel keeps `deltadeck.hiding.*` imports working | app, fs/guard, fs/verdict; tests via the barrel | FR-HIDE-*, FR-SEC-08, NFR-REL-06 |
+| S5 | `hidden.py` (whole module) | `HiddenEntry`, `GitIgnored`, `_below_any` → `hiding/gitignored.py`; `list_hidden_dir`, `count_files` → `hiding/listing.py`; deleted, no shim | Plan §2.1 (`hidden→hiding`). Nothing is left to import it, so no shim | store, app, test_hidden_gitignored, test_hidden_listing, test_git_toggle, test_tree_listing | FR-API-03, FR-HIDE-02, -07, -12, -19, -21 |
+| S5 | `hiding_routes.py` | moved to `hiding/routes.py`; no shim. The barrel does not re-export it, because the domain must not pull in the HTTP layer | Plan §2.1. Its only importer was roots | roots | FR-API-04, FR-HIDE-10…15 |
+| S5 | `hiding.MAX_*`, `APPLIED_MAX`, `ITEMS_MAX`, `TRACKED_*`, `SETTLE_*`; `hidden.IGNORED_TIMEOUT`, `SCOPED_*`, `HIDDEN_LIST_MAX`, `LISTING_EVERY_S`, `COUNT_*`; `hiding_routes.COUNT_PATHS_MAX` | moved to `hiding/limits.py`, grouped by topic, values unchanged | §1.3: one feature, one limits file | every hiding module | NFR-LIMIT-HID-01…09, NFR-LIMIT-GIT-09…11, NFR-LIMIT-DUP-08, -09 |
+| S5 | `hiding._LOCK` | `hiding/prefs.py:PREFS_LOCK` (still one lock, R3) | update.py uses it, so §1.2 drops the underscore | update | FR-HIDE-14 |
+| S5 | `hiding._escape_path`, `hiding._literal` | `rules.escape_path`, `rules.literal_part` | Used across modules: escape_path by tests, literal_part by prefs (§1.2) | test_rules (no longer aliases `_escape_path`), prefs | FR-HIDE-08, -14 |
+| S5 | `Hiding.update` (127 lines) | `HidingUpdater.update` (validate → lock → `_merge` → `_save` → `_install_later`). `_merge` runs steps 1–6 through the module helpers `_merged_rules`, `_apply_hides`, `_apply_shows`, `_drop_needless_shows`, `_without`, and `_Choices`, which replaces the `drop` closure and keeps shows/hides/keep together. `Hiding._validate` → module `_validate` (its nested `paths()` → `_clean_paths`). The git and dot steps share `_bare_rules` (it was two copies of the same `make_rules` call) | Over 60 lines (§1.6). Steps, error order and messages are unchanged, and the rule set still holds the live dicts and Counter | — | FR-HIDE-09, -13 |
+| S5 | `Hiding.items` (90 lines) | `HidingItems.items` plus `_hidden_rows`, `_shown_rows`, `_dot_rows`, `_git_rows`, `_dot_tops`, `_row` | Over 60 lines. Append order, the point where git_fn is read and the sort are unchanged | — | FR-HIDE-11 |
+| S5 | `Hiding.items` local `row()`, `HiddenEntry.to_json` | merged into `gitignored.item_json(head, rule, extra, choice)` | Duplicate tails (rule, extra, choice, kind, ext). Keys and key order are unchanged | — | FR-HIDE-11, FR-API-02, -03 |
+| S5 | `Hiding._always()` | removed; `state()` reads `ALWAYS_HIDDEN` | Not needed: it existed only to lazy-import the tuple | — | FR-HIDE-10 |
+| S5 | ruff: `hiding.py` F821 (`Change` unimported), FURB188 ×2, RUF023, PLR2004 (`2`), BLE001 ×2; `hidden.py` UP035; `hiding_routes.py` B008 | F821: `from ..store import Change` under TYPE_CHECKING in settle.py (a runtime import would be a store→hiding→store cycle). FURB188: `removeprefix` (same result). RUF023: `__slots__` sorted. PLR2004: `PREFS_VERSION = 2`, also used for the `file_version` default and the saved `"version"`. UP035: `collections.abc.Callable`. B008: module-level `COUNT_PATHS = Query(default=[])` (FastAPI got one shared FieldInfo before too). BLE001: `# noqa: BLE001 - <the reason already in the comment>`, as in `pdf/renderer.py` | The moved lines would otherwise be new findings in new files; the fixes are behaviour-neutral | baselines: the 3 entries removed (`--update`) | — |
+| S5 | size baseline `hiding.py` 706, `hidden.py` 335 | removed (`--update`) | Files gone; every new module is under the 250-line warning | — | — |
+| S5 | barrel `deltadeck.hiding.SETTLE_WAIT_S` | not re-exported (R2 says it "stays reachable") | A re-export would make `monkeypatch.setattr("deltadeck.hiding.SETTLE_WAIT_S", …)` silently do nothing (R1). Without it the old patch string raises: tried in conftest, 25 errors | conftest | R1, R2 |
+| S5 | `test_items_settle_a_pending_update`: `setattr(hiding_mod, "SETTLE_WAIT_S", 0.0)` | removed | Dead before and after the split: its only reader, `settle_after_update`, is patched out in the same test. Patching it to `None` still passes | — | FR-HIDE-11 |
+| S5 | comments and docs naming `hiding.py`, `hidden.py`, `hiding_routes.py` | config.py, fs/guard.py, fs/verdict.py, api/paths.py, `web/src/lib/hiding/api.ts`; the Code columns of FR-API-03, -04, FR-HIDE-02, -05…15, -19, -21, FR-SEC-08, NFR-LIMIT-GIT-09…11, NFR-LIMIT-HID-01…09, NFR-LIMIT-DUP-08, -09, NFR-REL-06 | Symbol references follow the move | — | the rows named |
+| S5 | bench: `server/deltadeck/hiding.py` in run.sh (lat), bundle.mjs, driver.mjs, plan-repo.json | `server/deltadeck/hiding/update.py` (plan needle "validate a change of a folder"). Labels (`file-hiding.py`, `S2c-hiding.py-*`) are kept so the baseline keys still match; re-baseline at F. code.mjs keeps coderoot's frozen hiding.py | The file is gone. NFR-PERF-API-04, -OPEN-04 and NFR-MEM-TAB-03/04 name the new file | — | NFR-PERF-API-04, NFR-PERF-OPEN-04, NFR-MEM-TAB-03, -04 |
+
+- **Monkeypatches retargeted to the module that reads the value, each proven live.** Each was
+  broken on its own with bytecode caches cleared, the named test was run, and the patch was restored:
+  - conftest: `deltadeck.hiding.limits.SETTLE_WAIT_S`. settle.py reads `limits.SETTLE_WAIT_S` at call
+    time (R2). Setting it to 0.0 instead of 30 made 24 hiding tests fail.
+  - `items.ITEMS_MAX` (test_items_cap).
+  - `listing.COUNT_CAP` (test_count_cap), `listing.COUNT_BUDGET_ENTRIES` (test_count_budget_null) and
+    `listing.HIDDEN_LIST_MAX` (test_hidden_listing).
+  - `gitignored.GitIgnored._query` (test_items_queries_git_throttled).
+  - `limits.SETTLE_WAIT_S` (test_update_answers_before_a_big_scan: hung, then failed).
+  - `service.Hiding.settle_after_update` (test_items_settle_a_pending_update).
+  - `tracked.TRACKED_EVERY_S` (test_new_commit_shows_after_pass) and `tracked.tracked_keep`
+    (test_tracked_query_once_at_open).
+
+  Each of these failed once disabled. `gitignored.LISTING_EVERY_S`
+  (test_git_ignored_visible_by_default_listed) is read, since `None` makes the test fail, but the test
+  does not depend on the value 0.0. It was kept.
+- **Parity:** one scripted HTTP scenario ran on 0834109 and on this branch. It covered state, 14 items
+  listings, 7 trees, 23 updates (including the 400s for nothing, a bad rule, a bad path, show+hide, inside
+  a hidden folder, protected, never), hide_git and hide_dot flips, pattern removal, count (including the
+  400), /api/hidden and the saved hiding.json. The output was byte-identical apart from file mtimes.
+- **Import cycles:** `fs.guard`, `fs.verdict`, every `hiding.*` module, `store`, `app` and `roots`
+  each import alone in a fresh interpreter. `pkgutil.walk_packages` over `deltadeck` imports everything.
+- **Checks:**
+  - pytest: 462 passed.
+  - check-ruff: within baseline, 31 findings in 15 files. The `hiding.py`, `hidden.py` and
+    `hiding_routes.py` entries were removed.
+  - check-sizes: ok, with 18 baselined offenders and 5 warnings, none in `hiding/`.
+  - check-test-imports: ok.
+  - web: 357 tests pass; lint shows 177 warnings and 0 errors; typegen, tsc and build are ok.
+  - desktop: 27 tests pass; typecheck is ok.
+- **Perf (`start lat`, ports 9340+, `SKIP_BUILD=1`):** "before" is a worktree at 0834109 with its own venv
+  and its own harness, so its `file-hiding.py` opens `hiding.py`. The runs went in the order
+  B A A B, then the crossovers X Y Y X. X is the new code on the old folder and Y the old code on the new
+  folder, via `BENCH_PYTHON`. Load average was 9 to 27.
+  - Big-folder metrics match across all 8 runs: cold index 3.7 to 4.1 s, warm 485 to 530 ms, tree-big
+    139 to 148 ms, search-big 29.7 to 31.3 ms.
+  - Repo metrics differ between the folders, not the code. This worktree has 913 indexable files and the
+    old one has 680. Cold repo index is 1.40 to 1.59 s after (Y 1.40 to 1.43 s) against 0.66 to 0.77 s
+    before (X 0.65 to 0.67 s). tree-repo is 7.9 to 8.2 ms after (Y 7.9 to 8.0) against 6.0 to 6.4 before
+    (X 6.0 to 6.2). search-repo-render is 21.8 to 22.0 ms after (Y) against 16.1 to 17.5 before (X).
+  - Every other route is within ±0.4 ms.
+  - Verdict: no regression.
+
+## S5 (3/4): tree/ package
+
+`store.py` (958 lines) is now the `tree/` package: `entries` (89 lines), `scopes` (65), `verdicts` (137),
+`scan` (225), `apply` (189), `apply_steps` (124), `backstop` (126), `pubsub` (37) and `store` (121). `Store`
+is composed from the mixins `TreeVerdicts`, `TreeScanner`, `TreeApplier`, `TreeBackstop` and `TreeScopes`,
+the same way `PathGuard` and `Hiding` are. It holds its live-update streams as a `Broadcaster` (`Store.bus`),
+which is composition, not a mixin. `store.py` is deleted with no shim. Its importers (app, events,
+reconcile, edit/editor, search/{index,maintenance,selection,querying}, hiding/settle under TYPE_CHECKING, and
+11 test files) import from `deltadeck.tree`, whose barrel exports `Store`, `Entry`, `Change`, `STREAM_CLOSED`
+and `pacer`. The store ↔ reconcile `__getattr__` shim is deleted. Its users were 3 test files reaching
+reconcile names through `store_mod`, and they now import `deltadeck.reconcile`. Step 4 moves them on to
+`watch/`. With the shim gone, tree imports nothing from reconcile, and reconcile imports tree at the top level.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S5 | `store.py` (whole module) | split into `tree/{entries,scopes,verdicts,scan,apply,apply_steps,backstop,pubsub,store}.py`; deleted, no shim | Plan §2.1 (`store→tree`). Every importer was updated, so a shim would have no user | app, events, reconcile, edit/editor, search ×4, hiding/settle, 11 tests, helpers/store, helpers/watch | FR-API-02, FR-LIVE-01, -07, -08, FR-HIDE-07, -16, -18, FR-EDIT-14, FR-SEEN-12 |
+| S5 | `store.__getattr__`, `_RECONCILE_NAMES` | removed | §1.7 lists it as real dead code once the tests are retargeted. It hid the store ↔ reconcile cycle | test_watch_loop, test_intervals_mounts (`reconcile_mod.*`, `from deltadeck.reconcile import _apply_batch, watch_loop, backstop_intervals`), helpers/watch (`Reconciler`) | NFR-LIMIT-WATCH-* |
+| S5 | `Store._apply_scopes_inner` (148 lines) | `TreeApplier._apply_scopes_inner` (about 15 lines) → `_expand_scopes` (links and other spellings), `_rescan` (into `apply_steps.Found`, with the ancestor-dir check), `_old_state`, `_commit` (diff, under the state lock) and `_install`. Rename inference is now pure functions: `apply_steps.file_diff`, `infer_renames` → `_known_moves`, `_same_name`, `_in_place` (with `_by_dir_sig`) | Over 60 lines (§1.6). Pass order, sort order, the list that `ch.modified.remove` mutates and the lock scopes are unchanged | — | FR-LIVE-08, NFR-REL-07 |
+| S5 | 4 copies of `ch.renames.append(...)` + `renamed_from.add` + `renamed_to.add`; the twin `left_del`/`left_add` loops | merged into `apply_steps.Renames.pair` and `_by_dir_sig` | Duplicate code. Pairs are found in the same order | — | FR-LIVE-08 |
+| S5 | `if sigs: with _state_lock: _commit_sigs(sigs)` ×2 (inner) and `with _state_lock: _commit_sigs(sigs)` ×2 (`_relist_locked`, `sweep`) | merged into `TreeApplier._record_sigs` | Duplicate code. With empty sigs, the two backstop sites no longer take the lock just to commit nothing. No state differs | — | FR-LIVE-07 |
+| S5 | `Store.bind_loop`, `Store._loop` | removed, along with the `store.bind_loop(...)` call in the app lifespan | Not needed: `_loop` was written and never read (grep over server, tests and scripts) | app | FR-LIVE-01 |
+| S5 | `store.log` (`getLogger("deltadeck.store")`) | removed | Not needed: nothing logged through it. reconcile keeps its own logger under the same name | — | — |
+| S5 | pub/sub (`_subscribers`, `subscribe` … `_put`, `on_subscribe`) | `tree/pubsub.py:Broadcaster`, held as `Store.bus`. Store keeps one-line `subscribe`, `unsubscribe`, `subscriber_count`, `close_streams`, `publish` and `publish_event`, so the 14 call sites do not change. `on_subscribe` is on the bus (`store.bus.on_subscribe = ...` in app), and `_put` is `Broadcaster.put` | Plan §3 (Broadcaster by composition) | app; seen/test_routes (`store._subscribers` → `store.subscriber_count()`) | FR-LIVE-01, FR-SEEN-12, NFR-MEM-CAP-08 |
+| S5 | `_dir_sig`, `_pacer`, `_under`, `_scope_test`, `_INSIDE` | `entries.dir_sig`, `entries.pacer`, `scopes.under`, `scopes.scope_test`, `verdicts.INSIDE` | Used across modules (§1.2): reconcile uses pacer, scan and backstop use INSIDE, apply and apply_steps use the scope helpers | reconcile, test_reconciler | NFR-LIMIT-WATCH-10, -11 |
+| S5 | literals `4`, `20000`, `64`, `256` | `scopes.FEW_SCOPES`, `entries.KIND_CACHE_MAX`, `entries.CANCEL_CHECK_EVERY`, `pubsub.STREAM_QUEUE_MAX` (values unchanged) | §1.3. Covers ruff's 2 PLR2004 findings in `store.py` | ruff baseline: `store.py` entry removed (`--update`) | NFR-MEM-CAP-08 |
+| S5 | size baseline `store.py` 852 | removed (`--update`) | File gone; every tree module is under the 250-line warning | — | — |
+| S5 | comments and docs naming `store.py` | cli.py (the watchfiles lazy import is in reconcile.py; the comment was already stale), reconcile.py docstring; Code columns of FR-API-02, FR-HIDE-07, -16, -18, FR-EDIT-14, FR-SEEN-12, FR-LIVE-01, -07, -08, NFR-MEM-CAP-08, NFR-LIMIT-WATCH-10, -11, NFR-REL-07, -13 | Symbol references follow the move | — | the rows named |
+| S5 | bench: `server/deltadeck/store.py` in the `rapid` list of plan-repo.json | `server/deltadeck/tree/scan.py` | The file is gone (rapid opens have no needle) | — | NFR-PERF-OPEN-* |
+
+- **Monkeypatches retargeted to the module that reads the value, each proven live.** Each was
+  broken on its own with bytecode caches cleared, the named test was run, and the patch was restored:
+  - `entries_mod.RACY_NS` (`trusted_sigs`, read by `dir_sig`). Dropping the patch made
+    test_directory_pass_relists_only_changed_directories fail.
+  - `scan_mod.os.scandir` (read by `TreeScanner._walk`). Dropping the patch made the same test fail.
+  - `scopes_mod.os.path.realpath` (read by `TreeScopes.scope_of`). The test asserts that realpath is never
+    called, so removing the patch would prove nothing. Instead, `scope_of` was made to call realpath on every
+    path, and test_small_batch_does_not_resolve_every_path failed.
+  - `store_mod.<reconcile constant>` and `store_mod.mount_type` became `reconcile_mod.*`. These are reads,
+    not patches, apart from the existing `reconcile_mod.mount_type` patch.
+- **Parity:** a differential fuzz ran the old `store.py` (loaded from HEAD as a side module) and
+  `tree.Store` on the same folders. It used 500 seeds of random creates, deletes, moves (same folder and
+  across folders, half with known renames), edits, folder moves, mkdir and rmtree, then applied the result
+  through `apply_scopes([""])`, `apply_scopes` with scopes and renames, `quick_check` or `sweep`. Across
+  5357 changes (3055 renames, 1490 modified, 3085 with dirs_changed), `Change.to_json()`, `snapshot()` and
+  the `_dir_sigs` keys were identical every time.
+- **Import cycles:** every tree module, reconcile, events, app, hiding, hiding.settle, search, edit.editor,
+  roots and cli each import alone in a fresh interpreter. `pkgutil.walk_packages` over `deltadeck` imports
+  everything.
+- **Checks:**
+  - pytest: 462 passed.
+  - check-ruff: within baseline, 29 findings in 14 files. The `store.py` entry was removed.
+  - check-sizes: ok, with 17 baselined offenders and 5 warnings, none in `tree/`.
+  - check-test-imports: ok.
+  - web: 357 tests pass; lint shows 177 warnings and 0 errors; typegen, tsc and build are ok.
+  - desktop: 27 tests pass; typecheck is ok.
+- **Perf (`start lat`, ports 9360/9364, `SKIP_BUILD=1`):** "before" is a worktree at 0834109 with its own
+  venv and harness. Runs went in the order B A A B, then the crossovers X Y (X is the new code on the old
+  folder, Y the old code on the new folder, via `BENCH_PYTHON`), then A B B A. Load average was 1.8 to 3.7.
+  Medians of the four B runs against the four A runs:
+  - cold start 338 against 332 ms; cold repo index 1.47 against 1.48 s.
+  - cold big index 4.11 against 3.97 s; B1 had an outlier at 5.6 s.
+  - warm big index 524 against 509 ms; tree-big 141.4 against 144.4 ms; search-big 30.4 against 30.9 ms.
+  - Every other route is within ±0.2 ms.
+  - Warm repo start was 316 against 334 ms, with X1 at 382. Re-run in isolation (the same frozen folder,
+    6 alternating warm starts each) it was 329 ms old against 328 ms new.
+  - tree-repo (7.6 against 8.2 ms) and search-repo-render (28.9 against 22.3 ms) follow the folder, not the
+    code. The new folder's tree is 7 % larger (131.6 against 122.6 KB; 922 against 859 indexable files).
+    X gave 7.7 and 29.2, and Y gave 8.2 and 22.1.
+  - Verdict: no regression.
+
+
+## S5 (4/4): watch/ package
+
+`reconcile.py` (444 lines) is now the `watch/` package: `mounts` (65 lines: the backstop interval
+defaults, `REMOTE_FS`, `is_remote_fs`, `mount_type`, `backstop_intervals`), `reconciler` (269: the
+degraded, wake, idle and burst constants, `_lower_priority`, `_wait_any`, `Reconciler`) and `watcher`
+(135: the watcher constants, `INDEX_SETTLE_S`, `_index_changed`, `_apply_batch`, `watch_loop`). Each
+constant sits in the module that reads it, so a test patch has only one possible target. The barrel
+exports `Reconciler`, `backstop_intervals` and `watch_loop`, which are the names app imports.
+`reconcile.py` is deleted with no shim. Its importers were app and 6 test files, and all of them were
+updated. The store `__getattr__` shim was already deleted in step 3 (its row is there). Nothing in
+the server, scripts, desktop or packaging names `deltadeck.reconcile` any more. Dependencies still go
+one way: watch imports tree, and nothing under tree or hiding imports watch.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S5 | `reconcile.py` (whole module) | split into `watch/{mounts,reconciler,watcher}.py`; deleted, no shim | Plan §2.1 (`reconcile→watch`). Every importer was updated, so a shim would have no user | app; helpers/store, helpers/watch, watch/test_watch_loop, watch/test_intervals_mounts, hiding/test_misc_regressions, hiding/test_hidden_gitignored | FR-LIVE-03…06, FR-HIDE-05, -07, -18, NFR-LIMIT-WATCH-01…09, NFR-LIMIT-GIT-12, NFR-REL-07 |
+| S5 | `mount_type` literals `"/sbin/mount"`, `timeout=5`, `"/proc/self/mounts"`, `>= 3` | `mounts.MOUNT_CMD`, `MOUNT_TIMEOUT_S`, `PROC_MOUNTS`, `MOUNTS_MIN_FIELDS` (values unchanged) | §1.3. This is the 5 s timeout that S2 deferred. It covers ruff's PLR2004 finding | ruff baseline | NFR-LIMIT-WATCH-02 |
+| S5 | `subprocess.run([...], timeout=5)` with no `check` | `check=False` | ruff PLW1510. `False` is already the default | — | — |
+| S5 | `check_clock`: `if jump: if kind != "full": ...` | one `if jump and kind != "full":` | ruff SIM102. Same order of evaluation and the same branches | — | FR-LIVE-06 |
+| S5 | `_index_changed`: `except Exception` | kept, marked `# noqa: BLE001 - never break the watcher` | It is a deliberate catch-all. Its comment already said why | — | NFR-LIMIT-GIT-12 |
+| S5 | `log = logging.getLogger("deltadeck.store")` | `reconciler.LOG_NAME`, with one `log` per logging module (reconciler, watcher) | Both modules log, and the logger name stays the same. A logger imported from another module hides the `exc_info` logging from ruff's BLE001 check on `watch_loop`, so each module builds its own | — | — |
+| S5 | ruff baseline `reconcile.py` (BLE001, PLR2004, PLW1510, SIM102); size baseline `reconcile.py` 383 | removed (`--update`) | File gone. No watch module has a finding, and none is over the 250-line warning | — | — |
+| S5 | comments and docs naming `reconcile.py` / `deltadeck.reconcile` | cli.py (the watchfiles comment), tree/store.py and tree/backstop.py docstrings; Code columns of FR-HIDE-05, -07, -18, FR-LIVE-03, -04, -05, -06, NFR-LIMIT-GIT-12, NFR-LIMIT-WATCH-01…09, NFR-REL-07 | Symbol references follow the move | — | the rows named |
+
+| S5 | bench: driver.mjs waited for `"Per-folder hidden-file"` (the old hiding.py docstring) after opening `hiding/update.py` | waits for `"Hiding.update (HidingUpdater)"`, the first line of update.py's docstring | Found in review: since step 2 every "after" `mem` run timed out at S2c and silently dropped S2c, S2d and the S5 navigation scenarios (steps 2 and 3 ran `start lat` only, so nothing showed it). Labels are unchanged | — | NFR-MEM-TAB-03, NFR-MEM-SRV-01 |
+
+- **Monkeypatches retargeted to the module that reads the value, each proven live** (broken on its own with
+  bytecode caches cleared, the test run, then restored):
+  - `watcher_mod.INDEX_SETTLE_S` (read by `_index_changed`'s task): set to 30.0,
+    test_index_change_refreshes_tracked went from 0.13 s to 31 s, so the value is read at call time.
+  - `watcher_mod.WATCH_SETTLE_S` (read by `watch_loop`): set to 30.0, a test_watch_loop test failed.
+  - `mounts_mod.mount_type` (read by `backstop_intervals`): the `"smbfs"` stub changed to `"apfs"`, the
+    intervals test failed.
+  - The other `reconcile_mod.*` uses were reads of constants, now `reconciler_mod.*`, `watcher_mod.*` or
+    `mounts_mod.*` (the module that defines each).
+- **Import cycles:** every one of the 135 `deltadeck` modules (`pkgutil.walk_packages`) imports alone in a
+  fresh interpreter, and `self_check` passes. app imports tree, watch and hiding eagerly, so `self_check`
+  covers them without extra imports. Direction: watch → tree → hiding/fs; fs.guard → hiding.rules →
+  fs.pathnames (a leaf that imports only core). hiding.rules imports nothing from the guard side of fs,
+  which is what the plan's "no fs import" meant when `fold` still lived in config (base hiding.py already
+  imported `fs.pathnames`); moving `fold` out of fs would undo S2.
+- **Review of S5 as a whole** (steps 1–4): string literals of the old modules against the new packages
+  differ only in docstrings, the removed `__getattr__` shim and `__slots__` names; no message, status,
+  header, key or limit changed. No shims were added (no importer of an old path is left). Baselines only
+  shrank (ruff: hidden, hiding, hiding_routes, paths, reconcile, store entries removed; sizes: the same
+  five files removed). Requirement Code columns name the new files and symbols; every `file.py (symbol)`
+  added in S5 was checked to exist in that file. The conftest `SETTLE_WAIT_S` patch (24 hiding tests fail
+  at 0.0) and `entries_mod.RACY_NS` (2 reconciler tests fail without it) were re-proven live.
+- **Checks:** pytest 462 passed; check-ruff within baseline (25 findings in 13 files); check-sizes ok (16
+  baselined, 5 warnings, none in fs/, hiding/, tree/ or watch/); check-test-imports ok; web 357 tests,
+  lint 0 errors and 177 warnings, typegen, tsc and build ok; desktop 27 tests and typecheck ok.
+- **Perf (`start lat mem`, ports 9300/9310, before = worktree at 0834109):** B A A B for `start lat mem`,
+  then `mem` alone A B B A after the driver fix. Load average 1.7 to 3.6.
+  - cold big index 3.83/3.75 and 3.80/3.64 s before, 4.07/4.12 (A1) and 3.74/3.66 s (A2) after; A1 ran
+    with a slow first start (379 ms) too, and A2 matches before.
+  - warm big 497/479 ms before, 481/488 after; cold start 307–337 ms both; tree-big 142.5/141.4 before,
+    148.4/139.1 after; search-big 30.9/30.3 before, 31.0/30.4 after.
+  - tree-repo (7.5–7.7 against 7.9–8.9 ms) and search-repo-render (28–29 against 22–23 ms) follow the
+    folder (925 indexable files here, 859 in the before worktree), as in steps 1–3.
+  - Memory: server footprint 70/76/58–60 MB idle (repo/big/root2) on both sides; S2c/S2d server 59–71 MB
+    and tab 144–171 MB on both sides; S5 after-2-min-gc tab 197–204 MB before, 198–200 after.
+  - Verdict: no regression.

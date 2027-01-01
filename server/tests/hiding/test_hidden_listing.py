@@ -2,8 +2,8 @@
 revealing denied files on request, and editing refused for hidden files."""
 
 import pytest
-from deltadeck import hidden as hidden_mod
 from deltadeck.config import settings_from_args
+from deltadeck.hiding import listing as listing_mod
 from helpers.fs import write
 from helpers.git import GIT
 from helpers.hiding import write_hiding
@@ -29,7 +29,7 @@ def test_hidden_listing(ignored_repo, monkeypatch):
         assert c.get("/api/hidden?path=.git").status_code == 403
         assert c.get("/api/hidden?path=nope").status_code == 404
         assert c.get("/api/hidden").status_code == 400
-        monkeypatch.setattr(hidden_mod, "HIDDEN_LIST_MAX", 2)
+        monkeypatch.setattr(listing_mod, "HIDDEN_LIST_MAX", 2)
         r = c.get("/api/hidden?path=node_modules").json()
         assert r["truncated"] is True and [e["name"] for e in r["entries"]] == ["pkg", ".env"]
 

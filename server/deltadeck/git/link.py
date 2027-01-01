@@ -11,8 +11,8 @@ import time
 from http import HTTPStatus
 
 from ..config import Settings
+from ..fs.guard import PathGuard
 from ..fs.pathnames import canonical_path
-from ..paths import PathGuard
 from .constants import (
     DETECT_LINES,
     DETECT_OUTPUT_MAX,

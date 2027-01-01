@@ -6,7 +6,7 @@ import sqlite3
 import threading
 
 from ..core.units import MB
-from ..store import Store
+from ..tree import Store
 from .builder import IndexBuilder
 from .constants import CONTENTLESS_DELETE, DEFAULT_MAX_FILES, DEFAULT_MAX_TOTAL_MB
 from .db import IndexDb

@@ -61,7 +61,8 @@ def test_outside_symlinks_absent_from_tree_and_search(setup):
 
 def test_resolve_modes(tmp_path, root):
     from deltadeck.config import Settings
-    from deltadeck.paths import PathError, PathGuard
+    from deltadeck.fs.guard import PathGuard
+    from deltadeck.fs.relpath import PathError
 
     write(root / ".env", "S=1\n")
     write(root / "node_modules" / "x.js", "x\n")
@@ -94,8 +95,8 @@ def test_dotfile_verdicts(tmp_path, root):
     choice, a user pattern and an ignore entry rank above it; tracked files do not lift it, a show
     choice below does."""
     from deltadeck.config import Settings
+    from deltadeck.fs.guard import PathGuard
     from deltadeck.hiding import UserRules, parse_rule
-    from deltadeck.paths import PathGuard
 
     write(root / ".github" / "workflows" / "ci.yml", "x\n")
     write(root / ".github" / "CODEOWNERS", "x\n")
@@ -133,8 +134,8 @@ def test_dotfile_verdicts(tmp_path, root):
 
 def test_dotfiles_tree_and_hide_dot_off(tmp_path, root):
     from deltadeck.config import Settings
-    from deltadeck.paths import PathGuard
-    from deltadeck.store import Store
+    from deltadeck.fs.guard import PathGuard
+    from deltadeck.tree import Store
 
     write(root / ".config" / "deep" / "a.md", "a\n")
     write(root / "src" / ".prettierrc", "{}\n")

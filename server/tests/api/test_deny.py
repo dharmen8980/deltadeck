@@ -102,7 +102,7 @@ def test_custom_deny_and_no_default(root):
 def test_deny_fast_path_matches_is_denied(root):
     """The walker's one-regex name test agrees with is_denied / is_hidden, exceptions included."""
     from deltadeck.config import Settings
-    from deltadeck.paths import PathGuard
+    from deltadeck.fs.guard import PathGuard
 
     names = [".env", ".ENV", ".env.local", ".env.example", ".env.local.example", ".env.SAMPLE", ".env.template",
              ".envrc", ".env-local", "x.env", "credentials.py", "node_modules", "venv", "__pycache__", "a.pyc",

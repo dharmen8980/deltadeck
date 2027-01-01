@@ -1,6 +1,6 @@
 {"files":[
  {"path":"server/deltadeck/fs/names.py","needle":"Identifier extraction"},
- {"path":"server/deltadeck/hiding.py","needle":"Per-folder hidden-file"},
+ {"path":"server/deltadeck/hiding/update.py","needle":"validate a change of a folder"},
  {"path":"README.md","needle":"Your agent just rewrote"},
  {"path":"web/package.json","needle":"\"name\""},
  {"path":"docs/configuration.md","needle":"Configuration"},
@@ -9,7 +9,7 @@
  {"path":"docs/changes.md","needle":"Changes"}
 ],
 "rapid":[
- {"path":"server/deltadeck/store.py"},{"path":"server/deltadeck/git/status.py"},{"path":"server/deltadeck/seen/db.py"},
+ {"path":"server/deltadeck/tree/scan.py"},{"path":"server/deltadeck/git/status.py"},{"path":"server/deltadeck/seen/db.py"},
  {"path":"docs/git.md"},{"path":"docs/find.md"},{"path":"server/deltadeck/readers/text.py"},{"path":"docs/review.md"},
- {"path":"server/deltadeck/paths.py"},{"path":"docs/layout.md"},{"path":"server/deltadeck/search/maintenance.py","needle":"\"\"\""}
+ {"path":"server/deltadeck/fs/guard.py"},{"path":"docs/layout.md"},{"path":"server/deltadeck/search/maintenance.py","needle":"\"\"\""}
 ]}

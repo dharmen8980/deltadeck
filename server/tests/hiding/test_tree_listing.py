@@ -3,8 +3,8 @@
 
 import os
 
-from deltadeck import hidden as hidden_mod
-from deltadeck import hiding as hiding_mod
+from deltadeck.hiding import items as items_mod
+from deltadeck.hiding import listing as listing_mod
 from helpers.fs import write
 from helpers.hiding import write_hiding
 from helpers.hiding_api import counts, files, items, state, upd
@@ -52,7 +52,7 @@ def test_items_no_deny_with_no_reveal(tmp_path, tree):
 
 
 def test_items_cap(c, monkeypatch):
-    monkeypatch.setattr(hiding_mod, "ITEMS_MAX", 2)
+    monkeypatch.setattr(items_mod, "ITEMS_MAX", 2)
     body = items(c)
     assert body["truncated"] is True and [r["path"] for r in body["rows"]] == ["node_modules", "venv"]
 
@@ -60,12 +60,12 @@ def test_items_cap(c, monkeypatch):
 def test_count_cap(c, tree, monkeypatch):
     big = tree / "venv" / "big"
     big.mkdir()
-    for i in range(hidden_mod.COUNT_CAP + 1):
+    for i in range(listing_mod.COUNT_CAP + 1):
         (big / f"f{i}").write_bytes(b"")
     assert counts(c, "venv/big", "node_modules", "venv/out.js") == {
-        "venv/big": {"files": hidden_mod.COUNT_CAP, "more": True},
+        "venv/big": {"files": listing_mod.COUNT_CAP, "more": True},
         "node_modules": {"files": 1, "more": False}, "venv/out.js": {"files": 1, "more": False}}
-    monkeypatch.setattr(hidden_mod, "COUNT_CAP", 3)
+    monkeypatch.setattr(listing_mod, "COUNT_CAP", 3)
     for n in range(3):
         write(tree / "node_modules" / f"m{n}.js", "m\n")  # 4 files
     write(tree / "venv" / "three" / "a", "")
@@ -78,7 +78,7 @@ def test_count_cap(c, tree, monkeypatch):
 def test_count_budget_null(c, tree, monkeypatch):
     for n in range(10):
         write(tree / "node_modules" / f"m{n}.js", "m\n")
-    monkeypatch.setattr(hidden_mod, "COUNT_BUDGET_ENTRIES", 5)
+    monkeypatch.setattr(listing_mod, "COUNT_BUDGET_ENTRIES", 5)
     assert counts(c, "node_modules", "venv", "venv/out.js") == {
         "node_modules": None, "venv": None, "venv/out.js": {"files": 1, "more": False}}
 

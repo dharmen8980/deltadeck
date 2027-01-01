@@ -7,7 +7,8 @@ import os
 import time
 from dataclasses import dataclass
 
-from ..paths import PathError, kind_of
+from ..fs.filetypes import kind_of
+from ..fs.relpath import PathError
 from ..readers import CONTENT_MAX
 from .blob import line_count, looks_binary
 from .constants import (

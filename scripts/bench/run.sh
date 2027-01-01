@@ -89,7 +89,7 @@ if has lat; then
   python3 "$H/lat.py" "$L" config-repo "$R/api/config"
   python3 "$H/lat.py" "$L" tree-repo "$R/api/tree"
   python3 "$H/lat.py" "$L" tree-big "$BG/api/tree"
-  python3 "$H/lat.py" "$L" file-hiding.py "$R/api/file?path=server/deltadeck/hiding.py"
+  python3 "$H/lat.py" "$L" file-hiding.py "$R/api/file?path=server/deltadeck/hiding/update.py"
   python3 "$H/lat.py" "$L" content-app-shell.tsx "$R/api/content?path=web/src/components/app-shell.tsx"
   python3 "$H/lat.py" "$L" content-package-lock "$R/api/content?path=web/package-lock.json"
   python3 "$H/lat.py" "$L" content-README.md "$R/api/content?path=README.md"
@@ -120,7 +120,7 @@ fi
 # --- code view: 5k-line file first paint / highlight + renderer memory
 if has code; then log "code view"; node "$H/code.mjs" http://127.0.0.1:$P_CODE base | tee "$OUT/code.txt"; fi
 
-# --- memory: repo scenarios (idle, package-lock, hiding.py, 2-minute navigation) and the 20k folder (tables)
+# --- memory: repo scenarios (idle, package-lock, hiding/update.py, 2-minute navigation) and the 20k folder (tables)
 if has mem; then
   log "memory: repo"; node "$H/driver.mjs" web http://127.0.0.1:$P_REPO $PID_REPO repo | tee "$OUT/mem-repo.txt"
   log "memory: big"; node "$H/driver.mjs" web http://127.0.0.1:$P_BIG $PID_BIG big | tee "$OUT/mem-big.txt"

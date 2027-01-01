@@ -14,31 +14,6 @@
   "server/deltadeck/file_routes.py": {
     "BLE001": 1
   },
-  "server/deltadeck/hidden.py": {
-    "UP035": 1
-  },
-  "server/deltadeck/hiding.py": {
-    "BLE001": 2,
-    "F821": 1,
-    "FURB188": 2,
-    "PLR2004": 1,
-    "RUF023": 1
-  },
-  "server/deltadeck/hiding_routes.py": {
-    "B008": 1
-  },
-  "server/deltadeck/paths.py": {
-    "PIE810": 1
-  },
-  "server/deltadeck/reconcile.py": {
-    "BLE001": 1,
-    "PLR2004": 1,
-    "PLW1510": 1,
-    "SIM102": 1
-  },
-  "server/deltadeck/store.py": {
-    "PLR2004": 2
-  },
   "server/tests/desktop/test_ready_and_shutdown.py": {
     "PLW1510": 3
   },

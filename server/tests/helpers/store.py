@@ -5,9 +5,9 @@ import contextlib
 from pathlib import Path
 
 from deltadeck.config import Settings, canonical_path
-from deltadeck.paths import PathGuard
-from deltadeck.reconcile import _apply_batch
-from deltadeck.store import Store
+from deltadeck.fs.guard import PathGuard
+from deltadeck.tree import Store
+from deltadeck.watch.watcher import _apply_batch
 
 from helpers.server import running
 

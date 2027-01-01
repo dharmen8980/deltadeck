@@ -272,8 +272,8 @@ def test_switched_away_index_stops_and_is_freed(tmp_path, two):
         assert idx.search("x")["content"] == []
         assert not hasattr(c.sw, "retired")  # stopped apps are not kept by the switcher
     # a stopped index abandons its build instead of reading the whole old tree
-    from deltadeck.paths import PathGuard
-    from deltadeck.store import Store
+    from deltadeck.fs.guard import PathGuard
+    from deltadeck.tree import Store
     store = Store(PathGuard(Settings.make(str(a), data_dir=str(tmp_path / "data"))))
     store.full_scan()
     idx = SearchIndex(store, 1 << 20)

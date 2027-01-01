@@ -3,9 +3,9 @@ marks, .gitignore edits, throttled git queries and no git at all."""
 
 import asyncio
 
-from deltadeck import hidden as hidden_mod
 from deltadeck.config import Settings
 from deltadeck.hiding import HidingPrefs, load_prefs
+from deltadeck.hiding import gitignored as gitignored_mod
 from helpers.fs import write
 from helpers.git import needs_git
 from helpers.hiding_api import drain, files, items, rows, search, started, state, upd
@@ -32,7 +32,7 @@ def test_git_ignored_files_are_tracked_by_default(tmp_path, repo):
 
 @needs_git
 def test_git_ignored_visible_by_default_listed(tmp_path, repo, monkeypatch):
-    monkeypatch.setattr(hidden_mod, "LISTING_EVERY_S", 0.0)
+    monkeypatch.setattr(gitignored_mod, "LISTING_EVERY_S", 0.0)
     with outer(repo, tmp_path / "data") as c:
         store = started(c, repo)
         rs = rows(c)
@@ -166,19 +166,19 @@ def test_gitignore_change_marks_live(tmp_path, repo):
 @needs_git
 def test_items_queries_git_throttled(tmp_path, repo, monkeypatch):
     calls = []
-    orig = hidden_mod.GitIgnored._query
+    orig = gitignored_mod.GitIgnored._query
 
     def counting(self, *a, **kw):
         calls.append(1)
         return orig(self, *a, **kw)
 
-    monkeypatch.setattr(hidden_mod.GitIgnored, "_query", counting)
+    monkeypatch.setattr(gitignored_mod.GitIgnored, "_query", counting)
     with outer(repo, tmp_path / "data") as c:
         started(c, repo)
         assert len(calls) == 1  # at startup (the tree dims what git ignores)
         items(c)  # within LISTING_EVERY_S: the last answer
         assert len(calls) == 1
-        c.sw.app.state.store.ignored._listed_at -= hidden_mod.LISTING_EVERY_S
+        c.sw.app.state.store.ignored._listed_at -= gitignored_mod.LISTING_EVERY_S
         items(c)
         assert len(calls) == 2
         assert upd(c, {"show": ["draft.md"]}).status_code == 200  # an update never asks git
