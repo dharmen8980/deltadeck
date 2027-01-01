@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { ChangeTracker } from "@/hooks/use-change-tracker";
 import { ApiError, type FileInfo } from "@/lib/api";
 import { trackedText } from "@/lib/file-cache";
-import { isChangedSince, isMarkdownText, isTracked, trackedMax } from "@/lib/change-rules";
+import { isChangedSince, isMarkdownText, isTracked, trackedMax } from "@/lib/changes/change-rules";
 import { basename } from "@/lib/paths";
 import { normalizeText, type LineDiff, type MarkdownBlockDiff } from "@/lib/diff";
 import { useVersionDiffs } from "./use-version-diffs";

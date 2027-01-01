@@ -22,16 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toggle } from "@/components/ui/toggle";
@@ -44,12 +35,14 @@ import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
 import { useRoute } from "@/hooks/use-route";
 import { ApiError, errorMessage, type FileInfo } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
-import { editApi, editMaxBytes, loadEditable, sizeLimitLabel, utf8Length, type EditableText } from "@/lib/edit-api";
-import { editorLangFor } from "@/lib/editor-lang";
-import { jsonProblem, type JsonProblem } from "@/lib/json-problem";
+import { editApi, editMaxBytes, sizeLimitLabel } from "@/lib/edit/edit-api";
+import { loadEditable, type EditableText } from "@/lib/edit/load-for-edit";
+import { utf8Length } from "@/lib/edit/name-rules";
+import { editorLangFor } from "@/lib/edit/editor-lang";
+import { jsonProblem, type JsonProblem } from "@/lib/edit/json-problem";
 import { isTypingTarget } from "@/lib/keys";
 import { dirname } from "@/lib/paths";
-import { imageAssetsDir, imageLinks, imageStamp, pastedImageName } from "@/lib/pasted-images";
+import { imageAssetsDir, imageLinks, imageStamp, pastedImageName } from "@/lib/edit/pasted-images";
 import { readChoice, writeItem } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 import type { CodeEditorHandle } from "./code-editor";

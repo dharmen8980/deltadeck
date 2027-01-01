@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import type { FileEntry, TreeResponse } from "../src/lib/api.ts";
+import type { FileEntry, TreeResponse } from "../src/lib/api/types/files.ts";
 import { buildTree, findDir, ignoredPaths, withoutHidden } from "../src/lib/tree.ts";
 
 const file = (path: string, ignored = false): FileEntry => ({

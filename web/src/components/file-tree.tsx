@@ -85,7 +85,7 @@ import { formatRelative } from "@/lib/format";
 import { isTypingTarget } from "@/lib/keys";
 import { type FileEntry, type FileKind, type TreeResponse } from "@/lib/api";
 import { cancelPrefetch, prefetchFile } from "@/lib/file-cache";
-import { changedDirsOf } from "@/lib/change-rules";
+import { changedDirsOf } from "@/lib/changes/change-rules";
 import { dirname, viewerHref } from "@/lib/paths";
 import { filterFiles, IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/tree";
 import { cn } from "@/lib/utils";

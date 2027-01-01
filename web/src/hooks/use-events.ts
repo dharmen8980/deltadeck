@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, HidingState } from "@/lib/api";
 import { API_ROUTES } from "@/lib/api/routes";
 import { SSE_EVENTS } from "@/lib/constants/events";
-import type { SeenEvent } from "@/lib/seen-store";
+import type { SeenEvent } from "@/lib/changes/seen-types";
 
 export type EventsStatus = "connecting" | "open" | "reconnecting";
 

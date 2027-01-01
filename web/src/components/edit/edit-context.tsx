@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { AppConfig, TreeResponse } from "@/lib/api";
-import type { NameRules } from "@/lib/edit-api";
+import type { NameRules } from "@/lib/edit/name-rules";
 
 /** File-management actions; the context value is null when editing is disabled. */
 export interface EditOps {

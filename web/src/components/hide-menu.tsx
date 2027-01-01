@@ -1,7 +1,7 @@
 "use client";
 
 // Right-click Hide in the sidebar (any row, read-only mode too). The choice lives on the server,
-// per folder (/api/hiding, hiding-api.ts); the tree follows through the usual "change" event
+// per folder (/api/hiding, lib/hiding/api.ts); the tree follows through the usual "change" event
 // (newly hidden paths reported deleted). Unhide happens in the Hidden files dialog, or with Undo.
 
 import { useMemo } from "react";
@@ -9,7 +9,7 @@ import { EyeOffIcon } from "lucide-react";
 import { toast } from "sonner";
 import { ContextMenuItem } from "@/components/ui/context-menu";
 import { errorMessage } from "@/lib/api";
-import { hidePaths, showPaths } from "@/lib/hiding-api";
+import { hidePaths, showPaths } from "@/lib/hiding/api";
 import { basename } from "@/lib/paths";
 
 export interface HidingCtx {

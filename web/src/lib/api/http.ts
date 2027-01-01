@@ -1,7 +1,8 @@
-// What the API clients (api.ts, edit-api.ts, roots-api.ts, seen-store.ts) share: the error type,
-// the fetch options, turning a network failure into an ApiError and reading an error's detail.
-// Each client keeps its own differences (api.ts rewrites 403/404, edit answers {} for non-JSON,
-// the seen store swallows errors). No `@/` imports: reached from tested modules.
+// What the API clients (files-api.ts, edit/edit-api.ts, roots/roots-api.ts, changes/seen-transport.ts)
+// share: the error type, the fetch options, turning a network failure into an ApiError, reading an
+// error's detail and showing any error. Each client keeps its own differences (files-api rewrites
+// 403/404, edit answers {} for non-JSON, the seen store swallows errors). No `@/` imports: reached
+// from tested modules.
 
 import { HTTP } from "../constants/http-status.ts";
 import { API_MESSAGES } from "./messages.ts";
@@ -60,4 +61,11 @@ export function detailMessage(status: number, body: unknown, fallback: string): 
 export async function responseError(res: Response): Promise<ApiError> {
   const body = await readJsonBody(res);
   return new ApiError(res.status, detailMessage(res.status, body, `${res.status} ${res.statusText}`), body);
+}
+
+/** Any thrown value as a message for the UI. */
+export function errorMessage(e: unknown): string {
+  if (e instanceof ApiError) return e.message;
+  if (e instanceof Error) return e.message;
+  return String(e);
 }

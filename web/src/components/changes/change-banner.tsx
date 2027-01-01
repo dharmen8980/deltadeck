@@ -5,7 +5,7 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon, GitCommitHorizontalIcon, Git
 import { Button } from "@/components/ui/button";
 import { DiffView } from "@/components/diff/diff-view";
 import { type FileKind } from "@/lib/api";
-import { hasLineMarks, isMarkdownText, isTracked } from "@/lib/change-rules";
+import { hasLineMarks, isMarkdownText, isTracked } from "@/lib/changes/change-rules";
 import { sectionCount, summarizeChange } from "@/lib/diff";
 import { formatRelative } from "@/lib/format";
 import { isTypingTarget } from "@/lib/keys";

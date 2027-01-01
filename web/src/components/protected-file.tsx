@@ -15,7 +15,7 @@ import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { navigate } from "@/hooks/use-route";
 import { api, errorMessage, type FileInfo, type HiddenReason } from "@/lib/api";
 import { dirname } from "@/lib/paths";
-import { confirmReveal, isRevealConfirmed, subscribeReveal } from "@/lib/reveal-confirmed";
+import { confirmReveal, isRevealConfirmed, subscribeReveal } from "@/lib/hiding/reveal-confirmed";
 
 export { isRevealConfirmed };
 

@@ -1,5 +1,5 @@
 // Pure (no DOM, no React, no "@/" value imports): unit tested with node --test.
-import type { FileEntry, TreeResponse } from "./api.ts";
+import type { FileEntry, TreeResponse } from "./api/types/files.ts";
 import { basename, dirname } from "./paths.ts";
 
 export interface DirNode {
