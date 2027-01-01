@@ -246,7 +246,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-TREE-05 | Text filter | All terms in the path, name matches first, ≤300 results; Esc/× clears. | components/file-tree.tsx:670-689, 810-830, 855-883 | UNTESTED |
 | FR-TREE-06 | Recently changed | 10 newest files after filters, relative time. | components/file-tree.tsx:659-668, 907-927 | UNTESTED |
 | FR-TREE-07 | Change dots | Blue dot on changed files, ring on the open one until seen, folder dot with "N changed files". | components/file-tree.tsx:274-380; lib/change-rules.ts | change-rules.test.ts::changedDirsOf, ::isNewSince, ::isChangedSince |
-| FR-TREE-08 | Changes in filter menu | Changed since viewed (tree, Recently changed and filter results only; not search), Mark all as seen, Clear history… with confirm; `viewer.changedOnly`. | components/file-tree.tsx:489-526, 565-569, 781-802, 941-948 | test_seen.py::test_clear (server side) |
+| FR-TREE-08 | Changes in filter menu | Changed since viewed (tree, Recently changed and the Filter files... matches; not the search dialog, as docs/changes.md says), Mark all as seen, Clear history… with confirm; `viewer.changedOnly`. | components/file-tree.tsx:489-526, 565-569, 781-802, 941-948 | test_seen.py::test_clear (server side) |
 | FR-TREE-09 | Git-ignored dimming | Dimmed with tooltip in tree, search, What's new. | components/file-tree.tsx:300-307, 357-360; lib/git-ignored.ts; components/search-dialog.tsx:193-194 | tree.test.ts::ignoredPaths lists ignored files and folders |
 | FR-TREE-10 | Hidden count | Eye shows `hidden_count`, opens the dialog. | components/hidden-files-button.tsx:13-50 | UNTESTED |
 | FR-TREE-11 | Context menus (edit) | File: Rename, Move, Duplicate, Copy path, History, New/Upload here, Hide, Delete. Folder and root label equivalents. | components/file-tree.tsx:132-223, 939-943 | UNTESTED |
@@ -589,7 +589,7 @@ by hand.
 - Desktop cosmetics: FR-DESK-WIN-01 (geometry), -04, FR-DESK-LIFE-05,
   FR-DESK-MENU-01, -03, -06, -08, FR-DIST-PKG-09, FR-DIST-SITE-01.
 
-**Docs mismatch found:** [Changes](../changes.md) says "Changed since viewed"
-also filters search results; `search-dialog.tsx` never reads it (see
-FR-TREE-08, FR-FIND-09). Fix the doc, not the code, unless the feature is
-wanted.
+**Docs mismatch (fixed):** [Changes](../changes.md) said "Changed since
+viewed" also filters search results; `search-dialog.tsx` never reads it. The
+doc now says it applies to the tree, Recently changed and the Filter files...
+matches, not the search dialog (FR-TREE-08, FR-FIND-09).

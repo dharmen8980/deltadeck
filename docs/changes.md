@@ -33,8 +33,10 @@ viewer server in its data dir, never inside the folder you browse.
   them changed, and the tooltip tells you how many files that is.
 - The filter menu (funnel button) has a **Changes** section:
   - **Changed since viewed** shows only changed files (plus the open file).
-    This also applies to the recent list and to the search results. While it
-    is on, the number next to each folder is its count of changed files.
+    This also applies to the **Recently changed** list and to the matches of
+    the sidebar's **Filter files...** box, but not to the search dialog (`/` or
+    Cmd/Ctrl+K), which always searches every file. While it is on, the number
+    next to each folder is its count of changed files.
   - **Mark all as seen** clears every dot at once (the open file's banner
     too).
   - **Clear history…** forgets the folder's whole history, after a
