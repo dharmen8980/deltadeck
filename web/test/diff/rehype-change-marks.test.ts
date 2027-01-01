@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Element, Root } from "hast";
-import { rehypeChangeMarks } from "../src/lib/rehype-change-marks.ts";
+import { rehypeChangeMarks } from "../../src/lib/diff/rehype-change-marks.ts";
 
 /** A top-level element spanning source lines start..end. */
 const el = (tagName: string, start: number, end: number): Element => ({

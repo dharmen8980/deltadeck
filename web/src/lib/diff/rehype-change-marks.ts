@@ -1,5 +1,5 @@
 import type { Element, Root, RootContent } from "hast";
-import type { ChangeMarks } from "./diff.ts";
+import type { ChangeMarks } from "./markdown-blocks.ts";
 
 const removedLabel = (count: number) => `${count} block${count === 1 ? "" : "s"} removed`;
 
@@ -20,7 +20,7 @@ function removedMarker(label: string, className: string, before: number | null):
  * basket, `data-change-lines` ("start-end") on a changed block and `data-removed-before`
  * (the next block's line, or "end") on a marker say which change they show.
  * Source lines come from the hast positions, which match the mdast blocks of
- * lib/diff.ts (same parser). Must run after rehype-sanitize, which would strip
+ * lib/diff/markdown-blocks.ts (same parser). Must run after rehype-sanitize, which would strip
  * the data attributes and the marker elements.
  */
 export function rehypeChangeMarks(marks: ChangeMarks | null) {

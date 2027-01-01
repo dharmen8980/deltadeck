@@ -6,23 +6,14 @@ import { CheckIcon, CopyIcon, PlusIcon } from "lucide-react";
 import { isTypingTarget } from "@/lib/keys";
 import { toast } from "sonner";
 import { copyText } from "@/lib/clipboard";
-import { buildPrompt, type HunkTarget } from "@/lib/review-basket";
+import { REVIEW_FIRSTS as FIRSTS, REVIEW_TARGETS as TARGET } from "@/lib/diff/change-selectors";
+import { buildPrompt, type HunkTarget } from "@/lib/review";
 import { cn } from "@/lib/utils";
 import { addWithToast, useBasket, type FileReview } from "./basket-context";
 // TOP: the sticky header and banner cover the top of the view
 import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
 
-/**
- * Marked changes on screen, in all views alike: highlighted markdown / .docx blocks and their
- * removal markers (lib/rehype-change-marks.ts), marked code and text lines, the line a pure
- * removal is anchored on and the removal markers (lib/code-marks-dom.ts, the text viewer).
- */
-const TARGET =
-  ".markdown-body > [data-change-lines], .markdown-body > [data-removed-before], .code-removed[data-removed-before], .code-lines .line[data-change], .code-lines .line[data-change-hunk], .text-line[data-change], .text-line[data-change-hunk]";
-/** The first element of each change (keyboard: the current change is the first one below the header). */
-const FIRSTS = ".markdown-body > [data-change-lines], .markdown-body > [data-removed-before], [data-change-hunk]";
-
-/** What a marked element says about its change (lib/review-basket.ts hunkFinder). */
+/** What a marked element says about its change (lib/review/hunks.ts hunkFinder). */
 function targetOf(el: HTMLElement): HunkTarget | null {
   const before = el.dataset.removedBefore;
   if (before !== undefined) return { removedBefore: before === "end" ? null : Number(before) };

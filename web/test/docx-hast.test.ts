@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Element, Root, RootContent } from "hast";
 import { docxTree } from "../src/lib/docx-hast.ts";
-import { rehypeChangeMarks } from "../src/lib/rehype-change-marks.ts";
+import { rehypeChangeMarks } from "../src/lib/diff/rehype-change-marks.ts";
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 

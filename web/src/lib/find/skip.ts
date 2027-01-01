@@ -1,7 +1,7 @@
 // Find in the open file: the small pieces viewers import eagerly (what is never searched, where
 // the reader's page starts). Kept apart from dom.ts so that loads only with the find bar.
 
-import { CHANGE_UI } from "../code-marks-dom.ts";
+import { CHANGE_UI } from "../diff/code-marks-dom.ts";
 import { lowerBoundBy } from "../util/binary-search.ts";
 
 /** Never searched: the marks UI (labels, removed lines), scripts, styles, hidden parts, and anything marked `.no-find`. */

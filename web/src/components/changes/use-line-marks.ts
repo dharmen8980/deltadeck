@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { diffLineRows, normalizeText, SYNC_MAX_CHARS, SYNC_TIMEOUT_MS, type LineDiff } from "@/lib/diff";
 import { afterPaint } from "@/lib/util/scheduling";
-import { lineMarks, type LineMarks } from "@/lib/line-marks";
+import { lineMarks, type LineMarks } from "@/lib/diff/line-marks";
 import { useFileChange } from "./changes-context";
 
 /** A lone CR on screen splits a line for the diff (normalizeText) but not there: line numbers would not match. */
@@ -14,7 +14,7 @@ type Source = { diff: LineDiff } | { base: string; shown: string };
 
 /**
  * The open file's changes since it was last viewed, as line marks on the text on
- * screen (lib/line-marks.ts), or null: nothing changed, the diff is not ready or
+ * screen (lib/diff/line-marks.ts), or null: nothing changed, the diff is not ready or
  * gave up, or `shown` is not the text the banner compared.
  *
  * - `shown`: the text on screen; undefined = the file as fetched by the change

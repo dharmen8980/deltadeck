@@ -18,7 +18,7 @@ import { parseLineHash } from "@/lib/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
 import { docxTree } from "@/lib/docx-hast";
-import { rehypeChangeMarks } from "@/lib/rehype-change-marks";
+import { rehypeChangeMarks } from "@/lib/diff/rehype-change-marks";
 import { stickyScroll } from "@/lib/sticky-scroll";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { ARTICLE_CLASS, markdownComponents, type MarkdownComponentOptions } from "./markdown-viewer";

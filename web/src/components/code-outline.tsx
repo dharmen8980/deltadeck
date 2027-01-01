@@ -6,7 +6,8 @@ import { useRoute } from "@/hooks/use-route";
 import { type FileInfo } from "@/lib/api";
 import { loadContent } from "@/lib/file-cache";
 import { isTypingTarget } from "@/lib/keys";
-import { changedSymbols, type LineMarks } from "@/lib/line-marks";
+import { changedSymbols } from "@/lib/diff/changed-symbols";
+import type { LineMarks } from "@/lib/diff/line-marks";
 import {
   activeSymbol,
   byLine,

@@ -4,7 +4,7 @@
 // here changes the layout: line marks are attributes (CSS draws bars and tints), removal
 // markers are zero-height until opened, and the changed words are CSS custom highlights.
 
-import { clearHighlight, highlightsSupported, setHighlight } from "./highlights.ts";
+import { clearHighlight, highlightsSupported, setHighlight } from "../highlights.ts";
 import { removedLabel, type LineMarks, type RemovedRun } from "./line-marks.ts";
 
 /** Elements added for the marks: never part of the code (skipped when copying and measuring). */

@@ -46,7 +46,7 @@ function visitElements(node: Root | Element, fn: (el: Element) => void) {
  * Parses and sanitises the converted HTML, keeps bookmark anchors as `<span id>` targets, adds
  * heading ids (as the markdown viewer does) and
  * the markdown line range of every top-level block as its position, so the "changed since
- * viewed" marks (lib/rehype-change-marks.ts) line up with the block diff of the markdown.
+ * viewed" marks (lib/diff/rehype-change-marks.ts) line up with the block diff of the markdown.
  * Positions are left out when the blocks do not match the elements one to one.
  */
 export function docxTree(html: string, blocks: [number, number][]): Root {

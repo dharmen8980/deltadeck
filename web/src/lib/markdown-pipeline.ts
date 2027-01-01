@@ -7,9 +7,9 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
-import type { ChangeMarks } from "./diff.ts";
+import type { ChangeMarks } from "./diff/markdown-blocks.ts";
 import { isExternal, resolveLink } from "./paths.ts";
-import { rehypeChangeMarks } from "./rehype-change-marks.ts";
+import { rehypeChangeMarks } from "./diff/rehype-change-marks.ts";
 
 export const MARKDOWN_REMARK_PLUGINS: NonNullable<Options["remarkPlugins"]> = [remarkGfm];
 

@@ -10,7 +10,7 @@ import { navigate } from "@/hooks/use-route";
 import { copyText } from "@/lib/clipboard";
 import { plural } from "@/lib/format";
 import { basename } from "@/lib/paths";
-import { buildPrompt, groupByFile, type BasketItem } from "@/lib/review-basket";
+import { buildPrompt, groupByFile, type BasketItem } from "@/lib/review";
 import { cn } from "@/lib/utils";
 import { addWithToast, useBasket, type FileReview } from "./basket-context";
 

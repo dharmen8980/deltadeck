@@ -11,10 +11,10 @@ import { CodeWithOutline } from "@/components/code-outline";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/code-lines";
-import { applyCodeMarks, CHANGE_UI, copyWithoutMarks, toggleRemoved, type AppliedCodeMarks } from "@/lib/code-marks-dom";
+import { applyCodeMarks, CHANGE_UI, copyWithoutMarks, toggleRemoved, type AppliedCodeMarks } from "@/lib/diff/code-marks-dom";
 import { linesWithin, lowerBound, maxColumns, planWindow, sliceLines } from "@/lib/code-window";
 import { lineAtViewportTop } from "@/lib/find/skip";
-import type { LineMarks } from "@/lib/line-marks";
+import type { LineMarks } from "@/lib/diff/line-marks";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { TextViewer } from "./text-viewer";
 
@@ -106,7 +106,7 @@ function selectedSource(v: LineView, sel: Selection | null): string | null {
  * Line-numbered, optionally highlighted code with `#L<n>` anchors.
  * Clicking a line number sets the hash. `marks`: the lines changed since the
  * last view (bars, tints and changed words; gutter bars only above
- * HIGHLIGHT_MAX_BYTES), applied to the line elements (lib/code-marks-dom.ts).
+ * HIGHLIGHT_MAX_BYTES), applied to the line elements (lib/diff/code-marks-dom.ts).
  * Unwrapped, only the lines near the screen have their text (LineView); wrapped
  * lines vary in height, so wrap mode renders them all, as printing does.
  */

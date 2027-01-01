@@ -2,7 +2,7 @@
 // (registry.ts). Each keeps its matches, paints them as CSS highlights (dom.ts) and scrolls to
 // the current one. Loaded with the bar, not with the viewers.
 
-import { textRanges } from "../code-marks-dom.ts";
+import { textRanges } from "../diff/code-marks-dom.ts";
 import { cellMatches, cellsText, lineStarts, lowerBound, matchesToLines, shiftPos, type CellMatch, type CellsText, type LineMatch } from "./core.ts";
 import {
   clearFindHighlights,

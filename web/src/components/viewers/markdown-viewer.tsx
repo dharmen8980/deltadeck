@@ -37,7 +37,7 @@ function hastText(node: HastLike | undefined): string {
   return (node.children ?? []).map(hastText).join("");
 }
 
-/** "Changed since viewed" attribute of a top-level block (see lib/rehype-change-marks.ts). */
+/** "Changed since viewed" attribute of a top-level block (see lib/diff/rehype-change-marks.ts). */
 function changeAttrs(node: HastLike | undefined): { "data-change": string; "data-change-lines"?: string } | null {
   const change = node?.properties?.dataChange;
   if (change == null) return null;
