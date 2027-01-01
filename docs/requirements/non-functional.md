@@ -96,11 +96,11 @@ or +15 ms under 60 ms. Request counts must not grow.
 |---|---|---|---|---|
 | NFR-PERF-OPEN-01 | app-shell.tsx | 49 / 171 / 417, 4 · 56 / 62, 3 · 54 / 53 | harness/open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-02 | code-viewer.tsx | 37-55 / 94-109 / 79-104, 3 · 52 / 52, 3 · 45-59 / 44-59 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-03 | names.py | 49 / 63 / 83, 3 · 48 / 54, 3 · 37-46 / 43-46 | open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-03 | fs/names.py | 49 / 63 / 83, 3 · 48 / 54, 3 · 37-46 / 43-46 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-04 | hiding.py | 47 / 79 / 91, 4 · 53 / 61, 3 · 57 / 66 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-05 | README.md | 66 / 145 / 135, 5 · 47 / 66, 4 · 53 / 72 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-06 | docs/configuration.md | 61 / 110 / 112, 4 · 53 / 93, 3 · 58 / 96 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-07 | readers.py | 33 / 76 / 117, 4 · 35 / 35, 3 · n/a | open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-07 | readers.py (root2 fixture copy) | 33 / 76 / 117, 4 · 35 / 35, 3 · n/a | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-08 | small.csv | 87 / – / 86, 4 · 35 / 34, 3 · 35-48 / 34-47 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-09 | orders-25k.csv | 82 / – / 103, 5 · 34 / 41, 3 · 38 / 51 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-10 | sales-3500.xlsx | 56 / – / 55, 4 · 47 / 47, 3 · 35 / 35 | open.mjs | run.sh `open` |

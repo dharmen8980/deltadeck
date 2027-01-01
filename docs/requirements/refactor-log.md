@@ -684,3 +684,13 @@ and the open/mem numbers change in one place. The `lat` phase opens none of them
   the removed modules. Installed in a fresh venv, `deltadeck --self-check` prints `DELTADECK_SELF_CHECK
   ok`. A server started from the wheel serves the UI (`/` 200), saves through PUT /api/edit/file with the
   edit token, and answers GET /api/seen and POST /api/seen/commit with the root token.
+
+## S4 merge
+
+The bench files that still opened removed modules now open files of the same kind in the new packages:
+`plan-repo.json` (`rapid`) opens `seen/db.py` and `readers/text.py` in place of `seen.py` and `readers.py`;
+`driver.mjs` (navigation and leak lists) opens `edit/guard.py` and `readers/text.py` in place of `edit.py`
+and `readers.py`. NFR-PERF-OPEN-07 measures root2's frozen `readers.py` fixture (`plan-root2.json`), not
+the server module, so it keeps its file and its label now says so; NFR-PERF-OPEN-03 is labelled
+`fs/names.py`. Comments naming `seen.py` in `api/paths.py`, `hiding_routes.py` and
+`web/src/lib/api/routes.ts` point at `seen/routes.py`.

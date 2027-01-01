@@ -39,7 +39,7 @@ class HidingUpdate(ClientBody):
 def register_hiding_routes(app: FastAPI, current: Callable[[], object | None]) -> None:
     """`current()` -> the inner app wrapper (`.app.state.hiding`, `.settings`) or None. Every
     request names the root it was made for; a mismatch (the folder was switched since) is a 409.
-    The control app's RequestValidationError handler (seen.py) answers bad bodies with 422."""
+    The control app's RequestValidationError handler (seen/routes.py) answers bad bodies with 422."""
     j = no_store_json
 
     def ctx(root: str | None):
