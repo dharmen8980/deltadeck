@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { FeedSource } from "@/components/changes/whats-new";
+import type { FeedSource } from "@/hooks/changes/use-changes-source";
 import type { FeedItem } from "@/lib/changes/whats-new";
 import { GIT_STATUS_WORDS, gitDetail, uncommittedItems, type GitFeedItem } from "@/lib/git/git";
 import type { GitState } from "./git-context";

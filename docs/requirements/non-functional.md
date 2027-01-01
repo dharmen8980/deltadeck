@@ -330,7 +330,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-19 | Completion name limit | 50 | web/src/lib/edit/complete.ts (NAME_LIMIT) | edit/complete.test.ts::NameCache does not narrow a result cut by the limit |
 | NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/changes/constants.ts (KEEPALIVE_MAX) | changes/seen-store.test.ts::keepalive… |
 | NFR-LIMIT-WEB-21 | Basket lines per item | 60 | web/src/lib/review/basket-item.ts (ITEM_MAX_LINES) | review/basket-item.test.ts::clipLines… |
-| NFR-LIMIT-WEB-22 | What's new summary concurrency / feed diff timeout | 3 / 200 ms | web/src/components/changes/whats-new.tsx (CONCURRENCY, FEED_DIFF_TIMEOUT_MS); web/src/lib/changes/constants.ts (FEED_CONCURRENCY) | changes/whats-new.test.ts::loader: bounded concurrency… |
+| NFR-LIMIT-WEB-22 | What's new summary concurrency / feed diff timeout | 3 / 200 ms | web/src/lib/changes/constants.ts (FEED_CONCURRENCY, FEED_DIFF_TIMEOUT_MS); web/src/hooks/changes/use-changes-source.ts (useChangesSource) | changes/whats-new.test.ts::loader: bounded concurrency… |
 | NFR-LIMIT-WEB-23 | Changes refetch gap / retry | 2000 / 3000 ms | web/src/lib/changes/constants.ts (CHANGES_REFETCH_GAP_MS, CHANGES_RETRY_MS); web/src/hooks/changes/use-file-changes.ts (useFileChanges) | UNTESTED |
 | NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/lib/changes/constants.ts (OWN_WRITE_TTL_MS, IN_FLIGHT_MS); web/src/hooks/changes/own-writes.ts (useOwnWrites); web/src/hooks/changes/seen-sync.ts (useSeenSync.resync) | UNTESTED |
 | NFR-LIMIT-WEB-25 | Git status debounce / poll | 700 ms / 30 s | web/src/components/git/git-context.tsx (CHANGE_DEBOUNCE_MS, POLL_MS) | UNTESTED |

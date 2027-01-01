@@ -70,8 +70,8 @@ import {
 import { TooltipButton } from "@/components/common/tooltip-button";
 import { FileKindIcon } from "@/components/file-icon";
 import { SidebarEdge } from "@/components/resize-handle";
-import { useChanges } from "@/hooks/changes/use-change-tracker";
-import { useChangesSource, WhatsNewPanel } from "@/components/changes/whats-new";
+import { useChangesSource } from "@/hooks/changes/use-changes-source";
+import { WhatsNewPanel } from "@/components/changes/whats-new-panel";
 import { useGit } from "@/components/git/git-context";
 import { useUncommittedSource } from "@/components/git/uncommitted-source";
 import { formatRelative, pluralSuffix } from "@/lib/files/format";
@@ -512,7 +512,7 @@ export function FileTree(props: FileTreeProps) {
   const changedOnly = props.changesEnabled && props.changedOnly;
   const [confirmClear, setConfirmClear] = useState(false);
   // ---------- What's new (a view of the sidebar, in place of the tree) ----------
-  const changesSource = useChangesSource(tree, useChanges());
+  const changesSource = useChangesSource(tree);
   const gitSource = useUncommittedSource(useGit(), props.onOpenGit);
   const feedSources = useMemo(
     () => [changesSource, gitSource].filter((s): s is NonNullable<typeof s> => s !== null),

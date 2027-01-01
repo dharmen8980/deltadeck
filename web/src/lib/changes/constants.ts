@@ -16,10 +16,19 @@ export const MTIME_EPSILON_S = 0.001;
 /** a file modified within this many ms of the history's start is not new */
 export const MTIME_EPSILON_MS = 1;
 
-/** What's new summary loader defaults: jobs at once, cached summaries, retry delay of a failed job */
+/**
+ * What's new summary loader defaults: jobs at once (each is a content fetch, a snapshot fetch and
+ * a diff), cached summaries, retry delay of a failed job
+ */
 export const FEED_CONCURRENCY = 3;
 export const FEED_CACHE_MAX = 500;
 export const FEED_RETRY_MS = 3000;
+/**
+ * Budget of each diff of a What's new row (ms), well under the banner's: the diffs run on the main
+ * thread, so a screenful of big rewrites must not freeze the page. Beyond it the row says "too many
+ * changes to compare quickly"; the banner computes the full summary when the file is opened.
+ */
+export const FEED_DIFF_TIMEOUT_MS = 200;
 
 /** The open file's live refetches are spaced at least this far apart (ms) while it keeps changing. */
 export const CHANGES_REFETCH_GAP_MS = 2000;

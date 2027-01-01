@@ -15,7 +15,8 @@ import { PageBody } from "@/components/common/page-body";
 import type { GitCompareState } from "@/components/git/git-context";
 import { cn } from "@/lib/utils";
 import type { FileChangeState } from "@/hooks/changes/use-file-changes";
-import { SummaryText, summaryDetail, type SummaryDetail } from "./change-summary";
+import { summaryDetail, type SummaryDetail } from "@/lib/changes/summary-detail";
+import { SummaryText } from "./change-summary";
 // TOP matches the scroll-margin-top of the targets (globals.css, DiffView)
 import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
 
