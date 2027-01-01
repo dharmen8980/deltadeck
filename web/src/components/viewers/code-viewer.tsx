@@ -17,7 +17,7 @@ import { lineAtViewportTop } from "@/lib/find/skip";
 import type { LineMarks } from "@/lib/diff/line-marks";
 import { useAsync } from "@/hooks/use-async";
 import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
-import { TextViewer } from "./text-viewer";
+import { TextViewer } from "./text/text-viewer";
 
 /**
  * The lines of one text, outside React: an element per line (with its `#L<n>` id, so anchors,

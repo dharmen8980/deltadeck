@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type R
 import { EyeOffIcon, LockIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { computeGaps, MAX_CHUNK, mergeSegments, type Seg } from "@/components/viewers/text-viewer";
+import { computeGaps, MAX_CHUNK, mergeSegments, type Seg } from "@/lib/markdown/text-segments";
 import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { navigate } from "@/hooks/use-route";
 import { api, errorMessage, type FileInfo, type HiddenReason } from "@/lib/api";

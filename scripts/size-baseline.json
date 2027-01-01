@@ -12,7 +12,6 @@
   "web/src/components/viewers/code-viewer.tsx": 360,
   "web/src/components/viewers/data-table.tsx": 347,
   "web/src/components/viewers/markdown-viewer.tsx": 393,
-  "web/src/components/viewers/text-viewer.tsx": 511,
   "web/src/components/zoomable-svg.tsx": 447,
   "web/src/hooks/use-change-tracker.ts": 342
 }

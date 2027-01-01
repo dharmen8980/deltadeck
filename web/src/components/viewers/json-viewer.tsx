@@ -15,7 +15,7 @@ import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { CodeLines } from "./code-viewer";
 import { useAsync } from "@/hooks/use-async";
 import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
-import { TextViewer } from "./text-viewer";
+import { TextViewer } from "./text/text-viewer";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 

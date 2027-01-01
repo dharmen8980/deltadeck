@@ -46,7 +46,7 @@ import { JsonViewer } from "@/components/viewers/json-viewer";
 import { MarkdownViewer } from "@/components/viewers/markdown-viewer";
 import { MermaidViewer } from "@/components/viewers/mermaid-viewer";
 import { PdfViewer } from "@/components/viewers/pdf-viewer";
-import { TextViewer } from "@/components/viewers/text-viewer";
+import { TextViewer } from "@/components/viewers/text/text-viewer";
 import { XlsxViewer } from "@/components/viewers/xlsx-viewer";
 import { useChangeTracker } from "@/hooks/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
