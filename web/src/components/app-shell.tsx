@@ -27,6 +27,7 @@ import { usePanelWidth, useReadingWidth } from "@/lib/prefs/layout-prefs";
 import { READING_MAX, SIDEBAR_SPEC } from "@/lib/layout/panel-size";
 import { warmHighlighter } from "@/lib/highlight";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonStack } from "@/components/common/states";
 import { FileHeader } from "@/components/file-header";
 import { FileTree } from "@/components/file-tree";
 import { HiddenFilesButton } from "@/components/hidden-files-button";
@@ -55,7 +56,7 @@ import { setHidingState } from "@/lib/hiding/state-store";
 import { setGitIgnored } from "@/lib/hiding/git-ignored";
 import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/use-tree";
-import { api, ApiError, errorMessage, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
+import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
 import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, rememberFileInfo, startOpening } from "@/lib/files/file-cache";
 import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/changes/change-rules";
 import { configureEditClient, editMaxBytes } from "@/lib/edit/edit-api";
@@ -118,7 +119,7 @@ function loadFileInfo(path: string, reveal: boolean, signal?: AbortSignal): Prom
   return api
     .file(path, signal)
     .catch((e: unknown) => {
-      if (!reveal || !(e instanceof ApiError) || e.status !== 403) throw e;
+      if (!reveal || !hasStatus(e, HTTP.FORBIDDEN)) throw e;
       return api.file(path, signal, { reveal: true }).then((f) => {
         noteProtected(path);
         return f;
@@ -149,7 +150,7 @@ function FileView({
   const setGitView = git?.setView;
   const mode = git?.view?.path === path && !hidden ? git.view.mode : null;
   const entry = git?.byPath.get(path) ?? null;
-  const gone = deleted || (!file && error instanceof ApiError && error.status === 404);
+  const gone = deleted || (!file && hasStatus(error, HTTP.NOT_FOUND));
   const deletedInGit = gone && entry?.status === "D";
   const closeGit = useCallback(() => setGitView?.(null), [setGitView]);
   const live = gone ? null : file;
@@ -185,12 +186,11 @@ function FileView({
   }
   if (!file) {
     if (error) {
-      const status = error instanceof ApiError ? error.status : 0;
       return (
         <ViewerError
-          title={status === 403 ? "Access refused" : status === 404 ? "Not found" : "Could not open this file"}
+          title={errorTitle(error, { [HTTP.FORBIDDEN]: "Access refused", [HTTP.NOT_FOUND]: "Not found" }, "Could not open this file")}
           message={
-            status === 403
+            errorStatus(error) === HTTP.FORBIDDEN
               ? "This path is outside the viewer root or matches the deny list, so the server refuses to serve it."
               : errorMessage(error)
           }
@@ -577,7 +577,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
             if (pathRef.current === cur && !editing) setReloadKey((k) => k + 1);
           },
           (e: unknown) => {
-            if (e instanceof ApiError && e.status === 404) gone();
+            if (hasStatus(e, HTTP.NOT_FOUND)) gone();
           },
         );
         return;
@@ -1003,10 +1003,7 @@ export function AppShell() {
             <Skeleton key={i} className="h-5 w-full" />
           ))}
         </div>
-        <div className="flex-1 space-y-3 p-6">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
+        <SkeletonStack className="flex-1 space-y-3 p-6" rows={["h-8 w-1/3", "h-4 w-2/3"]} />
       </div>
     );
   }

@@ -25,6 +25,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AppLink } from "@/components/common/app-link";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useFileDrop } from "@/hooks/use-file-drop";
 import { useHotkey } from "@/hooks/use-hotkey";
@@ -292,18 +293,14 @@ function FileLink({
       data-path={file.path}
       className={cn("h-auto min-h-7 py-1", ACTIVE_CLASS, ops && DROP_CLASS, file.ignored && IGNORED_CLASS)}
     >
-      <a
-        href={viewerHref(file.path)}
+      <AppLink
+        path={file.path}
         title={
           (changed
             ? `${file.path} · changed since you last viewed it${active ? " (counts as seen when you leave it)" : ""}`
             : file.path) + (file.ignored ? ` · ${IGNORED_NOTE}` : "")
         }
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-          e.preventDefault();
-          onOpen(file.path);
-        }}
+        onOpen={() => onOpen(file.path)}
         onDragStart={ops ? (e) => startRowDrag(e, file.path, false) : undefined}
         {...prefetchHandlers(file)}
       >
@@ -323,7 +320,7 @@ function FileLink({
           </>
         ) : null}
         {hint ? <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">{hint}</span> : null}
-      </a>
+      </AppLink>
     </SidebarMenuButton>
   );
   return (

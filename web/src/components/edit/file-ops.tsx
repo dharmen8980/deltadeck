@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiError, errorMessage, type AppConfig, type TreeResponse } from "@/lib/api";
+import { errorMessage, hasStatus, HTTP, type AppConfig, type TreeResponse } from "@/lib/api";
 import { copyWithToast } from "@/lib/util/clipboard";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { editApi, editMaxBytes } from "@/lib/edit/edit-api";
@@ -108,12 +108,12 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
           action: opts.undo
             ? undefined
             : {
-                label: "Undo",
+                label: COMMON_MESSAGES.undo,
                 onClick: () => void move(to, from, { undo: true, isDir: opts.isDir }),
               },
         });
       } catch (e) {
-        if (e instanceof ApiError && e.status === 409 && !opts.overwrite && !opts.isDir) {
+        if (hasStatus(e, HTTP.CONFLICT) && !opts.overwrite && !opts.isDir) {
           toast.error("Something already exists there", {
             description: `${to}: ${errorMessage(e)}`,
             action: {
@@ -157,7 +157,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
         toast.success(`Uploaded ${paths.length} file${pluralSuffix(paths.length)} to ${dir || "the root"}`, {
           id,
           description: paths.join("\n"),
-          action: paths.length === 1 ? { label: "Open", onClick: () => onOpen(paths[0]) } : undefined,
+          action: paths.length === 1 ? { label: COMMON_MESSAGES.open, onClick: () => onOpen(paths[0]) } : undefined,
         });
       } catch (e) {
         toast.error("Upload failed", { id, description: errorMessage(e) });
@@ -176,13 +176,13 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
           description: path,
           action: r.trash_id
             ? {
-                label: "Undo",
+                label: COMMON_MESSAGES.undo,
                 onClick: () => {
                   editApi
                     .restoreTrash(r.trash_id)
                     .then(() => {
                       refresh();
-                      toast.success("Restored", { description: path, action: { label: "Open", onClick: () => onOpen(path) } });
+                      toast.success("Restored", { description: path, action: { label: COMMON_MESSAGES.open, onClick: () => onOpen(path) } });
                     })
                     .catch((e) => toast.error("Could not restore", { description: errorMessage(e) }));
                 },
@@ -222,7 +222,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
         await editApi.copy(st.path, target);
         refresh();
         setNameState(null);
-        toast.success("Duplicated", { description: `${st.path} → ${target}`, action: { label: "Open", onClick: () => onOpen(target) } });
+        toast.success("Duplicated", { description: `${st.path} → ${target}`, action: { label: COMMON_MESSAGES.open, onClick: () => onOpen(target) } });
       } else if (st.mode === "rename" && st.path) {
         setNameState(null);
         if (target !== st.path) await doMove(st.path, target, { isDir: st.isDir });
@@ -267,7 +267,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
           title: `Move ${basename(from)}?`,
           description: (
             <>
-              Move <code className="text-xs">{from}</code> into <code className="text-xs">{toDir || "the root folder"}</code>? Links
+              Move <code className="text-xs">{from}</code> into <code className="text-xs">{toDir || COMMON_MESSAGES.rootFolder}</code>? Links
               inside other documents are not updated.
             </>
           ),
@@ -369,7 +369,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
             <DialogHeader>
               <DialogTitle>{nameTitle}</DialogTitle>
               <DialogDescription>
-                In <code className="text-xs">{nameState?.dir || "the root folder"}</code>.
+                In <code className="text-xs">{nameState?.dir || COMMON_MESSAGES.rootFolder}</code>.
                 {nameState?.mode === "rename" ? " Links inside other documents are not updated." : null}
               </DialogDescription>
             </DialogHeader>
@@ -477,7 +477,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
         rules={rules}
         onRestored={(path) => {
           refresh();
-          toast.success("Restored from Trash", { description: path, action: { label: "Open", onClick: () => onOpen(path) } });
+          toast.success("Restored from Trash", { description: path, action: { label: COMMON_MESSAGES.open, onClick: () => onOpen(path) } });
         }}
         onUndoMove={(from, to) => doMove(from, to, { undo: true })}
       />

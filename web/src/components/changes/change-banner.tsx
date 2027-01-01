@@ -11,6 +11,7 @@ import { CHANGE_NAV_TARGETS as TARGETS } from "@/lib/diff/change-selectors";
 import { formatRelative } from "@/lib/files/format";
 import { isTypingTarget } from "@/lib/keys/keys";
 import { useHotkey } from "@/hooks/use-hotkey";
+import { PageBody } from "@/components/common/page-body";
 import type { GitCompareState } from "@/components/git/git-context";
 import { cn } from "@/lib/utils";
 import type { FileChangeState } from "./changes-context";
@@ -263,7 +264,7 @@ export function ChangesDiff({ state, git }: { state: FileChangeState; git?: GitC
   const commit = git?.head?.headCommit ? ` (${git.head.headCommit})` : "";
   const oldLabel = git ? (git.isNew ? "not in the last commit" : `last commit${commit}`) : `as you last viewed it${when}`;
   return (
-    <div className="px-4 py-4 md:px-8">
+    <PageBody>
       <DiffView
         oldText={state.baseText}
         newText={state.currentText}
@@ -273,6 +274,6 @@ export function ChangesDiff({ state, git }: { state: FileChangeState; git?: GitC
         bodyClassName="max-h-none"
         maxRows={DIFF_MAX_ROWS}
       />
-    </div>
+    </PageBody>
   );
 }

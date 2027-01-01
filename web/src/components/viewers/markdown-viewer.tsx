@@ -13,13 +13,14 @@ import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
-import { isExternal, isWebLink, resolveLink, viewerHref } from "@/lib/files/paths";
+import { isExternal, isWebLink, resolveLink } from "@/lib/files/paths";
 import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
 import { cachedHighlight, highlight, langForFence } from "@/lib/highlight";
 import { MARKDOWN_REMARK_PLUGINS, markdownImage, markdownRehypePlugins } from "@/lib/markdown/pipeline";
 import { stickyScroll } from "@/lib/layout/sticky-scroll";
 import { useAsync } from "@/hooks/use-async";
 import { useCopied } from "@/hooks/use-copied";
+import { AppLink } from "@/components/common/app-link";
 import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { MermaidDiagram, preloadMermaidFor } from "./mermaid-viewer";
 
@@ -263,19 +264,18 @@ export function markdownComponents(docPath: string, opts: MarkdownComponentOptio
         );
       }
       return (
-        <a
+        <AppLink
           {...rest}
-          href={viewerHref(path, target.hash || undefined)}
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-            e.preventDefault();
+          path={path}
+          hash={target.hash || undefined}
+          onOpen={() => {
             navigate(path, { hash: target.hash || undefined });
             if (path === docPath && target.hash) scrollToId(target.hash);
             else window.scrollTo({ top: 0 });
           }}
         >
           {children}
-        </a>
+        </AppLink>
       );
     },
     img({ src, alt, title }) {

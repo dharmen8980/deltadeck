@@ -9,8 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonStack } from "@/components/common/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ApiError, errorMessage } from "@/lib/api";
+import { errorMessage, hasStatus, HTTP } from "@/lib/api";
 import { formatBytes, formatWhen, pluralSuffix, whenMs } from "@/lib/files/format";
 import { useReturnFocus } from "@/lib/layout/return-focus";
 import { editApi, type AuditEntry, type TrashItem } from "@/lib/edit/edit-api";
@@ -70,7 +71,7 @@ export function TrashSheet({
       setReload((n) => n + 1);
       return true;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409 && !to) {
+      if (hasStatus(e, HTTP.CONFLICT) && !to) {
         toast.error("Something already exists at the original location", {
           description: "Use \"Restore to...\" to pick another path.",
         });
@@ -120,10 +121,7 @@ export function TrashSheet({
             {error ? (
               <p className="text-xs text-destructive">{error}</p>
             ) : !items ? (
-              <div className="space-y-2">
-                <Skeleton className="h-12" />
-                <Skeleton className="h-12" />
-              </div>
+              <SkeletonStack rows={["h-12", "h-12"]} />
             ) : items.length === 0 ? (
               <p className="text-xs text-muted-foreground">The trash is empty.</p>
             ) : (

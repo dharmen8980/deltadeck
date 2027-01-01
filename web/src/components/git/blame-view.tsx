@@ -5,7 +5,9 @@ import { GitCommitHorizontalIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerError } from "@/components/viewers/common";
-import { api, ApiError, errorMessage, type GitBlameCommit, type GitBlameLine } from "@/lib/api";
+import { api, errorMessage, errorTitle, HTTP, type GitBlameCommit, type GitBlameLine } from "@/lib/api";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
+import { PageBody } from "@/components/common/page-body";
 import { ageOf, blameGroups, mergeBlame } from "@/lib/git/git";
 import { cn } from "@/lib/utils";
 
@@ -77,39 +79,38 @@ export function BlameView({ path, version, onClose }: { path: string; version: s
   );
 
   if (error && !data) {
-    const status = error instanceof ApiError ? error.status : 0;
     return (
-      <div className="px-4 py-4 md:px-8">
+      <PageBody>
         {header}
         <ViewerError
-          title={status === 413 ? "Too large to blame" : status === 400 ? "Not a text file" : "Could not load the blame"}
+          title={errorTitle(error, { [HTTP.TOO_LARGE]: "Too large to blame", [HTTP.BAD_REQUEST]: "Not a text file" }, "Could not load the blame")}
           message={errorMessage(error)}
         />
-      </div>
+      </PageBody>
     );
   }
   if (!data) {
     return (
-      <div className="space-y-2 px-4 py-4 md:px-8">
+      <PageBody className="space-y-2">
         {header}
         <Skeleton className="h-4 w-2/3" />
         <Skeleton className="h-4 w-1/2" />
-      </div>
+      </PageBody>
     );
   }
   if (!data.tracked) {
     return (
-      <div className="px-4 py-4 md:px-8">
+      <PageBody>
         {header}
         <p className="rounded-md border p-4 text-sm text-muted-foreground">
           This file is not in any commit yet, so there is nothing to blame.
         </p>
-      </div>
+      </PageBody>
     );
   }
   const shown = data.lines.at(-1)?.line ?? 0;
   return (
-    <div className="px-4 py-4 md:px-8">
+    <PageBody>
       {header}
       <div className="overflow-x-auto rounded-md border font-mono text-xs">
         <table className="w-full border-collapse">
@@ -155,10 +156,10 @@ export function BlameView({ path, version, onClose }: { path: string; version: s
             Lines 1-{shown.toLocaleString()} of {data.total.toLocaleString()}
           </span>
           <Button size="xs" variant="outline" disabled={loadingMore} onClick={loadMore}>
-            {loadingMore ? "Loading..." : `Load ${Math.min(CHUNK, data.total - shown).toLocaleString()} more`}
+            {loadingMore ? COMMON_MESSAGES.loading : `Load ${Math.min(CHUNK, data.total - shown).toLocaleString()} more`}
           </Button>
         </div>
       ) : null}
-    </div>
+    </PageBody>
   );
 }

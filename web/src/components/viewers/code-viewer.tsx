@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useRoute } from "@/hooks/use-route";
-import { ApiError, errorMessage } from "@/lib/api";
+import { errorMessage, hasStatus, HTTP } from "@/lib/api";
 import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
 import { highlightLines, langForFile, type ShikiLang } from "@/lib/highlight";
@@ -266,16 +266,13 @@ export function CodeLines({
     const ro = new ResizeObserver(schedule);
     if (ref.current) ro.observe(ref.current);
     // printing (and saving as PDF from the print dialog) takes every line
-    const before = () => {
+    const printing = (all: boolean) => () => {
       if (!view.current) return;
-      view.current.all = true;
+      view.current.all = all;
       update();
     };
-    const after = () => {
-      if (!view.current) return;
-      view.current.all = wrap;
-      update();
-    };
+    const before = printing(true);
+    const after = printing(wrap);
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
     return () => {
@@ -412,7 +409,7 @@ export function CodeViewer({ file, reloadKey }: ViewerProps) {
     "",
     () => (tooBig ? undefined : peekContent(file)),
   );
-  const large = tooBig || (error instanceof ApiError && error.status === 413);
+  const large = tooBig || hasStatus(error, HTTP.TOO_LARGE);
   // Changes since the last view: on the code, and as dots in the outline.
   const marks = useLineMarks(large ? undefined : (data?.text ?? ""), { words: !large });
   if (large)

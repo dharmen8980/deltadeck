@@ -5,6 +5,7 @@ import { useWindowEvent } from "@/hooks/use-window-event";
 import { FolderIcon, FolderOpenIcon, FolderSearchIcon, SettingsIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -156,7 +157,7 @@ export function RootSwitcher({ rootPath, ...opts }: RootActionOpts & { rootPath:
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Recent folders</DropdownMenuLabel>
         {!info ? (
-          <div className="px-1.5 py-1 text-xs text-muted-foreground">Loading...</div>
+          <div className="px-1.5 py-1 text-xs text-muted-foreground">{COMMON_MESSAGES.loading}</div>
         ) : recent.length === 0 ? (
           <div className="px-1.5 py-1 text-xs text-muted-foreground">No other recent folders.</div>
         ) : (

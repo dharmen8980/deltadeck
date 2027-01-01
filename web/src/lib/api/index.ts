@@ -3,6 +3,8 @@
 
 export { api } from "./files-api.ts";
 export { ApiError, errorMessage } from "./http.ts";
+export { errorStatus, errorTitle, hasStatus } from "./errors.ts";
+export { HTTP } from "../constants/http-status.ts";
 export { isKnownProtected, noteHidden, noteProtected } from "./protected-paths.ts";
 export { pdfUrl, rawText, rawUrl, type PdfOptions } from "./raw.ts";
 export type * from "./types/config.ts";

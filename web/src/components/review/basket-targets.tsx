@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { addWithToast, useBasket, type FileReview } from "./basket-context";
 // TOP: the sticky header and banner cover the top of the view
 import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 
 /** What a marked element says about its change (lib/review/hunks.ts hunkFinder). */
 function targetOf(el: HTMLElement): HunkTarget | null {
@@ -120,7 +121,7 @@ export function BasketTargets({
         if (viaKey)
           toast("Taken out of the review basket", {
             description: item.location,
-            action: { label: "Undo", onClick: () => basket.restore([held]) },
+            action: { label: COMMON_MESSAGES.undo, onClick: () => basket.restore([held]) },
           });
         return;
       }
