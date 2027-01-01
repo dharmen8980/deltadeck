@@ -9,6 +9,7 @@ import { EditorState, type Extension } from "@codemirror/state";
 import { api, type TreeResponse } from "@/lib/api";
 import { linkPathOptions, linkTargetAt, markdownHeadings, NAME_LIMIT, NameCache, resolveLinkFile, type Heading } from "@/lib/edit/complete";
 import type { EditorLang } from "@/lib/edit/editor-lang";
+import { DOC_WORD_MIN_CHARS, HEADING_CACHE_MAX, NAME_BOOST_DEF, NAME_BOOST_OTHER, NAME_PREFIX_MAX_CHARS } from "./constants";
 
 /** What the sources need from the editor pane (read when a completion runs). */
 export interface CompleteEnv {
@@ -39,13 +40,13 @@ function wordsAndNames(lang: EditorLang, env: CompleteEnv, cache: NameCache): Co
     const options: Completion[] = [];
     const local = completeAnyWord(ctx) as CompletionResult | null;
     for (const o of local?.options ?? []) {
-      if (o.label.length < 3 || seen.has(o.label) || /^\d/.test(o.label)) continue;
+      if (o.label.length < DOC_WORD_MIN_CHARS || seen.has(o.label) || /^\d/.test(o.label)) continue;
       seen.add(o.label);
       // no type: the list then merges it with the same name from the language's scope source
       options.push({ label: o.label });
     }
     let complete = true;
-    if (typed.length >= 2 && typed.length <= 64) {
+    if (typed.length >= 2 && typed.length <= NAME_PREFIX_MAX_CHARS) {
       let hit = cache.get(typed);
       if (!hit) {
         // CodeMirror already waits for a typing pause before asking; typing on (a newer prefix)
@@ -66,7 +67,7 @@ function wordsAndNames(lang: EditorLang, env: CompleteEnv, cache: NameCache): Co
         if (seen.has(n.name)) return;
         seen.add(n.name);
         // below the document's words; the server's order among equal matches
-        options.push({ label: n.name, detail: n.def ? "def" : undefined, boost: (n.def ? -1 : -2) + (all.length - i) / all.length / 2 });
+        options.push({ label: n.name, detail: n.def ? "def" : undefined, boost: (n.def ? NAME_BOOST_DEF : NAME_BOOST_OTHER) + (all.length - i) / all.length / 2 });
       });
     }
     if (!options.length) return null;
@@ -116,7 +117,7 @@ function markdownLinks(env: CompleteEnv): CompletionSource {
         } catch {
           return null;
         }
-        if (headings.size >= 20) headings.delete(headings.keys().next().value as string);
+        if (headings.size >= HEADING_CACHE_MAX) headings.delete(headings.keys().next().value as string);
         headings.set(key, list);
       }
     }

@@ -48,7 +48,7 @@ import { dirname } from "@/lib/files/paths";
 import { imageAssetsDir, imageLinks, imageStamp, pastedImageName } from "@/lib/edit/pasted-images";
 import { readChoice, writeItem } from "@/lib/prefs/prefs";
 import { cn } from "@/lib/utils";
-import type { CodeEditorHandle } from "./code-editor";
+import type { CodeEditorHandle } from "@/lib/editor/handle";
 import { useEditOps } from "./edit-context";
 import { DiffView } from "@/components/diff/diff-view";
 import { editWrapKey, STORAGE_KEYS } from "@/lib/constants/storage-keys";
