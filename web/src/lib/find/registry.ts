@@ -2,6 +2,7 @@
 // "find source"); the bar (components/find/find-bar.tsx, loaded on first use) turns the visible
 // one into a search target (targets.ts). This module stays tiny because every viewer imports it.
 
+import { createEmitter } from "../store/create-store.ts";
 import type { FindOptions } from "./core.ts";
 
 export interface FindQuery {
@@ -68,10 +69,10 @@ interface Entry {
 }
 
 const entries: Entry[] = [];
-const listeners = new Set<(changed: FindSource | null) => void>();
+const sourcesChanged = createEmitter<[changed: FindSource | null]>();
 let seq = 0;
 
-const emit = (changed: FindSource | null) => listeners.forEach((l) => l(changed));
+const emit = sourcesChanged.emit;
 
 /**
  * Register a source; `changed()` says its content changed (search again), `relink()` that its
@@ -94,8 +95,7 @@ export function registerFindSource(src: FindSource): { changed: () => void; reli
 
 /** `null`: the set of sources changed; a source: its content changed. */
 export function subscribeFindSources(cb: (changed: FindSource | null) => void): () => void {
-  listeners.add(cb);
-  return () => listeners.delete(cb);
+  return sourcesChanged.subscribe(cb);
 }
 
 function visible(el: HTMLElement): boolean {
