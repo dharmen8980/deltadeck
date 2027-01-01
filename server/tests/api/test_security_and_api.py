@@ -3,7 +3,8 @@
 import os
 
 import pytest
-from deltadeck.app import CSP, find_repo_prefix
+from deltadeck.api.constants import CSP
+from deltadeck.app import find_repo_prefix
 from deltadeck.paths import kind_of
 from helpers.fs import write
 from helpers.server import running
