@@ -4,7 +4,7 @@ import { api, ApiError, rawUrl } from "@/lib/api";
 import { FETCH_INIT, fetchOrThrow } from "@/lib/api/http";
 import { API_MESSAGES } from "@/lib/api/messages";
 import { HTTP } from "@/lib/constants/http-status";
-import { sha256Hex } from "@/lib/digest";
+import { sha256Hex } from "@/lib/util/digest";
 import { EDIT_MAX_BYTES } from "@/lib/edit/constants";
 import { sizeLimitLabel } from "@/lib/edit/edit-api";
 

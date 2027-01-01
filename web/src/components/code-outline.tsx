@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/toc";
 import { useRoute } from "@/hooks/use-route";
 import { type FileInfo } from "@/lib/api";
-import { loadContent } from "@/lib/file-cache";
-import { isTypingTarget } from "@/lib/keys";
+import { loadContent } from "@/lib/files/file-cache";
+import { isTypingTarget } from "@/lib/keys/keys";
 import { changedSymbols } from "@/lib/diff/changed-symbols";
 import type { LineMarks } from "@/lib/diff/line-marks";
 import {

@@ -1,6 +1,6 @@
 // The code outlines of a few recent files, by path + mtime + size (+ a hash of the text).
 
-import { LruCache } from "../render-cache.ts";
+import { LruCache } from "../files/cache/lru-cache.ts";
 import { fnv1a36 } from "../util/hash.ts";
 import type { OutlineSymbol } from "./common.ts";
 import { OUTLINE_CACHE_MAX } from "./constants.ts";

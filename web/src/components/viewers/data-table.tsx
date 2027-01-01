@@ -14,9 +14,9 @@ import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { lineAtViewportTop, topInset } from "@/lib/find/skip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { toTsv } from "@/lib/tsv";
+import { toTsv } from "@/lib/util/tsv";
 import { cn } from "@/lib/utils";
-import { rangeAround, sampleRows, spacerHeights, visibleRange, type RowRange } from "@/lib/virtual-rows";
+import { rangeAround, sampleRows, spacerHeights, visibleRange, type RowRange } from "@/lib/layout/virtual-rows";
 
 type Row = string[];
 

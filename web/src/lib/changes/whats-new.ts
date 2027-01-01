@@ -1,7 +1,7 @@
 // Pure parts of the What's new feed: the list of rows, and the lazy summary loader (bounded
 // concurrency, cached by version). No `@/` imports (relative `.ts` ones are fine): unit tested with node --test.
 
-import { LruCache } from "../render-cache.ts";
+import { LruCache } from "../files/cache/lru-cache.ts";
 import { createEmitter } from "../store/create-store.ts";
 import { FEED_CACHE_MAX, FEED_CONCURRENCY, FEED_RETRY_MS } from "./constants.ts";
 

@@ -4,8 +4,8 @@
 
 import GithubSlugger from "github-slugger";
 import type { ProjectName } from "../api/types/search.ts";
-import { dirname, normalize } from "../paths.ts";
-import { LruCache } from "../render-cache.ts";
+import { dirname, normalize } from "../files/paths.ts";
+import { LruCache } from "../files/cache/lru-cache.ts";
 
 /** what the editor asks /api/complete for (the server's maximum) */
 export const NAME_LIMIT = 50;

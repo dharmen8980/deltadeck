@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { APP_COMMAND_EVENT, isAppCommand } from "../src/lib/app-keys.ts";
+import { APP_COMMAND_EVENT, isAppCommand } from "../src/lib/keys/app-keys.ts";
 import * as contract from "../src/lib/desktop/contract.ts";
 import { FIND_EVENT } from "../src/lib/find/registry.ts";
 

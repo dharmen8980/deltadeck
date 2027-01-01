@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { sha256Hex, sha256HexOrNull } from "../../src/lib/digest.ts";
+import { sha256Hex, sha256HexOrNull } from "../../src/lib/util/digest.ts";
 import { openChangeStore } from "../../src/lib/changes/seen-store.ts";
 import { KEEPALIVE_MAX } from "../../src/lib/changes/constants.ts";
 import { needsDigest } from "../../src/lib/changes/seen-transport.ts";

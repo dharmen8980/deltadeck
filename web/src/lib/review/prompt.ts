@@ -3,7 +3,7 @@
 
 import { REVIEW_DIFF_TIMEOUT_MS } from "../diff/constants.ts";
 import { diffLineRows } from "../diff/line-diff.ts";
-import { plural } from "../format.ts";
+import { plural } from "../files/format.ts";
 import { groupByFile, type BasketItem } from "./basket-item.ts";
 import type { ReviewChangeKind } from "./hunks.ts";
 

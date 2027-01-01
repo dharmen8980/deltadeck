@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRightIcon, ListIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ResizeHandle, useTocWidth } from "@/components/resize-handle";
-import { TOC_SPEC } from "@/lib/panel-size";
+import { TOC_SPEC } from "@/lib/layout/panel-size";
 import { cn } from "@/lib/utils";
 
 export interface TocHeading {

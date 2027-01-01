@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerError } from "@/components/viewers/common";
 import { api, ApiError, errorMessage, type GitBlameCommit, type GitBlameLine } from "@/lib/api";
-import { ageOf, blameGroups, mergeBlame } from "@/lib/git";
+import { ageOf, blameGroups, mergeBlame } from "@/lib/git/git";
 import { cn } from "@/lib/utils";
 
 /** Lines asked for per request (the server allows up to 5000). */

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { toast } from "sonner";
 import type { FileChangeState } from "@/components/changes/changes-context";
 import type { LineDiff, MarkdownBlockDiff } from "@/lib/diff";
-import { plural } from "@/lib/format";
+import { plural } from "@/lib/files/format";
 import { cachedOutline, computeOutline, flattenOutline, outlineCacheKey, outlineTargetFor, type FlatSymbol } from "@/lib/outline";
 import {
   basketItem,

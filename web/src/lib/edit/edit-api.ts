@@ -10,7 +10,7 @@ import { API_ROUTES, CONTENT_TYPE_JSON, HEADERS } from "@/lib/api/routes";
 import { withTokenRetry } from "@/lib/api/token-retry";
 import { MIB } from "@/lib/constants/units";
 import { AUDIT_DEFAULT_LIMIT, EDIT_MAX_BYTES } from "@/lib/edit/constants";
-import { formatBytes } from "@/lib/format";
+import { formatBytes } from "@/lib/files/format";
 
 
 /** The editor's size limit: the server's (config.edit_max_bytes), else EDIT_MAX_BYTES. */

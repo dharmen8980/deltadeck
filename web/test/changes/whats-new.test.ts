@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { changedItems, createSummaryLoader, loadFeedSummary, summaryKey } from "../../src/lib/changes/whats-new.ts";
+import { deferred } from "../helpers/deferred.ts";
 
 const file = (path: string, mtime: number, size = 10, kind = "markdown") => ({
   path,
@@ -9,17 +10,6 @@ const file = (path: string, mtime: number, size = 10, kind = "markdown") => ({
   mtime,
   size,
 });
-
-/** A promise resolved from outside. */
-function deferred<T>() {
-  let resolve!: (v: T) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 const noYield = () => Promise.resolve();

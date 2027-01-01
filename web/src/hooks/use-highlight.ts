@@ -2,7 +2,7 @@
 
 import { useEffect, type RefObject } from "react";
 import { clearHighlight, setHighlight } from "@/lib/highlight/highlights";
-import { stickyScroll } from "@/lib/sticky-scroll";
+import { stickyScroll } from "@/lib/layout/sticky-scroll";
 
 function queryTerms(q: string): string[] {
   const terms = q

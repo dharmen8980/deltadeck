@@ -5,7 +5,8 @@
 // While editing, the keys are left to CodeMirror's own search panel.
 
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { findKeyAction, isMacPlatform, menuEchoFilter, seedFromSearch, seedFromSelection } from "@/lib/find/keys";
+import { findKeyAction, menuEchoFilter, seedFromSearch, seedFromSelection } from "@/lib/find/keys";
+import { isMacPlatform } from "@/lib/keys/keys";
 import { FIND_EVENT, type FindAction } from "@/lib/find/registry";
 
 // made again after a failed load (lazy keeps its first outcome), so the next Cmd/Ctrl+F retries

@@ -1,7 +1,7 @@
 // Pure decisions behind the tree's file operations: drag-to-move targets and
 // "Duplicate" names.
 
-import { basename, dirname } from "../paths.ts";
+import { basename, dirname } from "../files/paths.ts";
 import { MAX_DUPLICATE_TRIES } from "./constants.ts";
 
 export const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);

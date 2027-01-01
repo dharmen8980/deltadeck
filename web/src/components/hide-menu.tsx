@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { ContextMenuItem } from "@/components/ui/context-menu";
 import { errorMessage } from "@/lib/api";
 import { hidePaths, showPaths } from "@/lib/hiding/api";
-import { basename } from "@/lib/paths";
+import { basename } from "@/lib/files/paths";
 
 export interface HidingCtx {
   hide: (path: string) => void;

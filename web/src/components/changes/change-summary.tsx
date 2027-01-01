@@ -1,6 +1,6 @@
 
 import type { ChangeSummary } from "@/lib/diff";
-import { formatBytes, plural } from "@/lib/format";
+import { formatBytes, plural } from "@/lib/files/format";
 import { cn } from "@/lib/utils";
 
 export type SummaryDetail = {

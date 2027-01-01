@@ -10,10 +10,10 @@ import { DiagramPreviewDialog, registerPreview, svgNaturalSize, ZoomableSvg } fr
 import { useHighlight } from "@/hooks/use-highlight";
 import { useRoute } from "@/hooks/use-route";
 import { errorMessage } from "@/lib/api";
-import { loadContent, peekContent } from "@/lib/file-cache";
+import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { DOC_SKIP } from "@/lib/find/skip";
-import { LruCache } from "@/lib/render-cache";
-import { scrubSvg, stripExternalImages } from "@/lib/mermaid-safety";
+import { LruCache } from "@/lib/files/cache/lru-cache";
+import { scrubSvg, stripExternalImages } from "@/lib/diagrams/mermaid-sanitize";
 import { CodeLines } from "./code-viewer";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 

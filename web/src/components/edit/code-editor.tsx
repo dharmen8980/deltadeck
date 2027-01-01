@@ -67,9 +67,9 @@ import type { TreeResponse } from "@/lib/api";
 import type { CodeTheme } from "@/lib/highlight/code-theme";
 import { codeThemePref, useCodeTheme } from "@/lib/highlight/code-theme-pref";
 import type { EditorLang } from "@/lib/edit/editor-lang";
-import { findKeyAction, isMacPlatform, menuEchoFilter } from "@/lib/find/keys";
+import { findKeyAction, menuEchoFilter } from "@/lib/find/keys";
 import { FIND_EVENT, type FindAction } from "@/lib/find/registry";
-import { isTypingTarget } from "@/lib/keys";
+import { isMacPlatform, isTypingTarget } from "@/lib/keys/keys";
 import { completionSources, type CompleteEnv } from "./completions";
 
 function langExtension(lang: EditorLang): Extension {

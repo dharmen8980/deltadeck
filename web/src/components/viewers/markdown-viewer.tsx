@@ -9,15 +9,15 @@ import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/compon
 import { useHighlight } from "@/hooks/use-highlight";
 import { useRoute } from "@/hooks/use-route";
 import { errorMessage, rawUrl } from "@/lib/api";
-import { loadContent, peekContent } from "@/lib/file-cache";
+import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
-import { isExternal, isWebLink, resolveLink, viewerHref } from "@/lib/paths";
+import { isExternal, isWebLink, resolveLink, viewerHref } from "@/lib/files/paths";
 import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
 import { cachedHighlight, highlight, langForFence } from "@/lib/highlight";
-import { MARKDOWN_REMARK_PLUGINS, markdownImage, markdownRehypePlugins } from "@/lib/markdown-pipeline";
-import { stickyScroll } from "@/lib/sticky-scroll";
+import { MARKDOWN_REMARK_PLUGINS, markdownImage, markdownRehypePlugins } from "@/lib/markdown/pipeline";
+import { stickyScroll } from "@/lib/layout/sticky-scroll";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { MermaidDiagram, preloadMermaidFor } from "./mermaid-viewer";
 

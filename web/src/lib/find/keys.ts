@@ -1,24 +1,8 @@
 // Find in the open file: the keyboard side, pure (tested in test/find/keys.test.ts).
 
+import type { KeyLike } from "../keys/keys.ts";
 import { MENU_ECHO_MS, SEED_MAX } from "./constants.ts";
 import type { FindAction } from "./registry.ts";
-
-export interface KeyLike {
-  key: string;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-  /** the physical key ("KeyF"), for layouts whose F key types another letter */
-  code?: string;
-}
-
-/** macOS (and iPadOS): Cmd is the shortcut modifier; elsewhere Ctrl. */
-export function isMacPlatform(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const p = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? "";
-  return /mac|iphone|ipad|ipod/i.test(p);
-}
 
 /**
  * The find action of a key press: Cmd/Ctrl+F opens, Cmd/Ctrl+G and F3 go to the next match,

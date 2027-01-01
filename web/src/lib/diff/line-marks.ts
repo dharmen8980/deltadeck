@@ -2,7 +2,7 @@
 // are added or modified, where lines were removed, and the changed words of the
 // modified lines. Pure (no DOM, no React) so it is unit tested with node --test.
 
-import { plural } from "../format.ts";
+import { plural } from "../files/format.ts";
 import { lowerBound } from "../util/binary-search.ts";
 import { LINE_MARKS_DEFAULTS, REMOVED_KEEP_LINES } from "./constants.ts";
 import { diffWordsInLine } from "./word-diff.ts";

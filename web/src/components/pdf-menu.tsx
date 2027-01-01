@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { pdfUrl, type FileInfo, type PdfOptions } from "@/lib/api";
-import { createPref, usePref } from "@/lib/prefs";
+import { createPref, usePref } from "@/lib/prefs/prefs";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 
 // "auto": portrait, but landscape for a standalone diagram that prints larger that way

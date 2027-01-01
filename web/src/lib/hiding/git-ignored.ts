@@ -6,7 +6,7 @@
 import type { TreeResponse } from "@/lib/api";
 import { createStore } from "@/lib/store/create-store";
 import { useStore } from "@/lib/store/use-store";
-import { ignoredPaths } from "@/lib/tree";
+import { ignoredPaths } from "@/lib/files/tree";
 
 const EMPTY: ReadonlySet<string> = new Set();
 const store = createStore<ReadonlySet<string>>(EMPTY);

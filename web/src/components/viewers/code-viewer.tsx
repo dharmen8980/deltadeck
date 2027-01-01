@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useRoute } from "@/hooks/use-route";
 import { ApiError, errorMessage } from "@/lib/api";
-import { loadContent, peekContent } from "@/lib/file-cache";
+import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
 import { highlightLines, langForFile, type ShikiLang } from "@/lib/highlight";
 import { cn } from "@/lib/utils";

@@ -9,13 +9,13 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiError, errorMessage, type AppConfig, type TreeResponse } from "@/lib/api";
-import { copyText } from "@/lib/clipboard";
+import { copyText } from "@/lib/util/clipboard";
 import { editApi, editMaxBytes } from "@/lib/edit/edit-api";
 import { foldName, nameRules, validateName } from "@/lib/edit/name-rules";
 import { uploadProblem } from "@/lib/edit/upload-rules";
 import { dropMovePlan, duplicateName, joinPath as join } from "@/lib/edit/file-ops-plan";
-import { basename, dirname } from "@/lib/paths";
-import { useReturnFocus } from "@/lib/return-focus";
+import { basename, dirname } from "@/lib/files/paths";
+import { useReturnFocus } from "@/lib/layout/return-focus";
 import { EditOpsContext, ownMoves, type EditOps } from "./edit-context";
 import { HistorySheet } from "./history-sheet";
 import { TrashSheet } from "./trash-sheet";

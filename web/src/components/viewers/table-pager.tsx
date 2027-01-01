@@ -5,7 +5,7 @@ import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon,
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { errorMessage, type TablePageResponse } from "@/lib/api";
-import { clampedOffset, clampRow, offsetForRow, pagerLabel, pagerState, type TablePage } from "@/lib/table-pager";
+import { clampedOffset, clampRow, offsetForRow, pagerLabel, pagerState, type TablePage } from "@/lib/layout/table-pager";
 
 export function tablePage(data: TablePageResponse & { total_estimated?: boolean }): TablePage {
   return {

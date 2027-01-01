@@ -19,8 +19,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
 import { editApi, type HistoryVersion } from "@/lib/edit/edit-api";
 import { loadEditable } from "@/lib/edit/load-for-edit";
-import { formatBytes, formatWhen, whenMs } from "@/lib/format";
-import { useReturnFocus } from "@/lib/return-focus";
+import { formatBytes, formatWhen, whenMs } from "@/lib/files/format";
+import { useReturnFocus } from "@/lib/layout/return-focus";
 import { cn } from "@/lib/utils";
 import { DiffView } from "@/components/diff/diff-view";
 

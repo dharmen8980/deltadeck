@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useRoute } from "@/hooks/use-route";
 import { api, errorMessage, rawText, type TextResponse, type TextSegment } from "@/lib/api";
-import { formatBytes } from "@/lib/format";
+import { formatBytes } from "@/lib/files/format";
 import { cn } from "@/lib/utils";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";

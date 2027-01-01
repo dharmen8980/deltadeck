@@ -4,7 +4,7 @@ import { CODE_THEME_DEFAULT, CODE_THEME_KEY, parseCodeTheme, serializeCodeTheme,
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
 
-import { createPref, usePref } from "@/lib/prefs";
+import { createPref, usePref } from "@/lib/prefs/prefs";
 
 /** The syntax theme option, saved per browser. */
 export const codeThemePref = createPref<CodeTheme>(CODE_THEME_KEY, parseCodeTheme, serializeCodeTheme);

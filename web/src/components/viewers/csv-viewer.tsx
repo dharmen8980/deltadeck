@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { errorMessage } from "@/lib/api";
-import { loadCsv, peekCsv } from "@/lib/file-cache";
+import { loadCsv, peekCsv } from "@/lib/files/file-cache";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { DataTable } from "./data-table";
 import { TablePager, tablePage, usePageFollowUp, usePageOffset } from "./table-pager";

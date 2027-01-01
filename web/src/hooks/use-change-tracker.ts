@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TreeResponse } from "@/lib/api";
 import { isChangedSince, isNewSince, remapPath } from "@/lib/changes/change-rules";
-import { sha256HexOrNull } from "@/lib/digest";
+import { sha256HexOrNull } from "@/lib/util/digest";
 import { refreshRootToken, rootToken } from "@/lib/roots/roots-api";
 import { openChangeStore } from "@/lib/changes/seen-store";
 import { needsDigest } from "@/lib/changes/seen-transport";

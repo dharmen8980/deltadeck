@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { ROUTE_PARAM } from "../lib/constants/url-params.ts";
 import { canGo, idxOf, popped, pushed, stateFor, type HistoryPos, type NavigationLike } from "../lib/history-index.ts";
-import { viewerHref } from "../lib/paths.ts";
+import { viewerHref } from "../lib/files/paths.ts";
 import { createEmitter } from "../lib/store/create-store.ts";
 
 // URL state: "/?p=<path>&hl=<query>#<hash>". We drive window.history directly

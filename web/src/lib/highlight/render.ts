@@ -8,7 +8,7 @@ import { nextChunkLines, planHighlight } from "@/lib/highlight/highlight-plan";
 import type { ShikiLang } from "@/lib/highlight/languages";
 import { prepare } from "@/lib/highlight/loader";
 import { DARK_PLUS_SEMANTIC, LIGHT_PLUS_SEMANTIC, recolorLines, SEMANTIC_LANGS } from "@/lib/highlight/semantic-tokens";
-import { LruCache } from "@/lib/render-cache";
+import { LruCache } from "@/lib/files/cache/lru-cache";
 
 // Dark+ only: VS Code-like colours for the identifiers TextMate leaves plain (semantic-tokens.ts).
 // The colours are the --shiki-light / --shiki-dark variables (see optionsFor).

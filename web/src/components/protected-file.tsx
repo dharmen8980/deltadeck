@@ -14,7 +14,7 @@ import { computeGaps, MAX_CHUNK, mergeSegments, type Seg } from "@/components/vi
 import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { navigate } from "@/hooks/use-route";
 import { api, errorMessage, type FileInfo, type HiddenReason } from "@/lib/api";
-import { dirname } from "@/lib/paths";
+import { dirname } from "@/lib/files/paths";
 import { confirmReveal, isRevealConfirmed, subscribeReveal } from "@/lib/hiding/reveal-confirmed";
 
 export { isRevealConfirmed };

@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { setPanelWidth, usePanelWidth, useViewportWidth } from "@/lib/layout-prefs";
-import { dragWidth, keyResize, maxWidth, SIDEBAR_SPEC, TOC_SPEC, type PanelSpec } from "@/lib/panel-size";
+import { setPanelWidth, usePanelWidth, useViewportWidth } from "@/lib/prefs/layout-prefs";
+import { dragWidth, keyResize, maxWidth, SIDEBAR_SPEC, TOC_SPEC, type PanelSpec } from "@/lib/layout/panel-size";
 import { SidebarRail, useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
