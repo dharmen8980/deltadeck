@@ -252,7 +252,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-TREE-06 | Recently changed | 10 newest files after filters, relative time. | components/file-tree.tsx (FileTree) | UNTESTED |
 | FR-TREE-07 | Change dots | Blue dot on changed files, ring on the open one until seen, folder dot with "N changed files". | components/file-tree.tsx (FileLink, DirItem); lib/changes/change-rules.ts | changes/change-rules.test.ts::changedDirsOf, ::isNewSince, ::isChangedSince |
 | FR-TREE-08 | Changes in filter menu | Changed since viewed (tree, Recently changed and the Filter files... matches; not the search dialog, as docs/changes.md says), Mark all as seen, Clear history… with confirm; `viewer.changedOnly`. | components/file-tree.tsx (ClearHistoryDialog, FileTree.keep, FileTree) | seen/test_db.py::test_clear (server side) |
-| FR-TREE-09 | Git-ignored dimming | Dimmed with tooltip in tree, search, What's new. | components/file-tree.tsx (FileLink, DirItem); lib/hiding/git-ignored.ts; components/search-dialog.tsx (SearchDialog) | files/tree.test.ts::ignoredPaths lists ignored files and folders |
+| FR-TREE-09 | Git-ignored dimming | Dimmed with tooltip in tree, search, What's new. | components/file-tree.tsx (FileLink, DirItem); lib/hiding/git-ignored.ts; components/search/search-dialog.tsx (SearchDialog) | files/tree.test.ts::ignoredPaths lists ignored files and folders |
 | FR-TREE-10 | Hidden count | Eye shows `hidden_count`, opens the dialog. | components/hidden-files-button.tsx (HiddenFilesButton) | UNTESTED |
 | FR-TREE-11 | Context menus (edit) | File: Rename, Move, Duplicate, Copy path, History, New/Upload here, Hide, Delete. Folder and root label equivalents. | components/file-tree.tsx (FileMenu, FolderMenu, FileTree) | UNTESTED |
 | FR-TREE-12 | Context menu (read-only) | Copy path and Hide. | components/file-tree.tsx (RowMenu) | UNTESTED |
@@ -339,7 +339,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-FIND-06 | Find in tables | Every cell of the page in display order incl. header; current cell outlined and scrolled. | components/viewers/data-table.tsx (DataTable); lib/find/cells.ts; lib/find/targets/cells-target.ts | find/cells.test.ts::cells… (5) |
 | FR-FIND-07 | Find in JSON tree | Visible keys/values; says how many more the source has. | components/viewers/json-viewer.tsx (JsonViewer) | UNTESTED |
 | FR-FIND-08 | No-text sources | PDF, image, binary show a reason; folder listings, diffs, blame search the main area. | components/viewers/common.tsx (NO_FIND_PDF, NO_FIND_IMAGE, NO_FIND_BINARY); components/find/use-find.ts (FALLBACK) | UNTESTED |
-| FR-FIND-09 | Global search dialog | `/` or Cmd/Ctrl+K (toggle) or header; 150 ms debounce, limit 50, folder select, type chips, Files and Content groups with ranges, counts, indexing polling 1.5 s, coverage notice. Not filtered by "Changed since viewed". | components/search-dialog.tsx; components/app-shell.tsx (Shell: useHotkey search keys); lib/find/search-coverage.ts | find/search-coverage.test.ts (all 4) |
+| FR-FIND-09 | Global search dialog | `/` or Cmd/Ctrl+K (toggle) or header; 150 ms debounce, limit 50, folder select, type chips, Files and Content groups with ranges, counts, indexing polling 1.5 s, coverage notice. Not filtered by "Changed since viewed". | components/search/search-dialog.tsx (SearchDialog); components/search/constants.ts (SEARCH_DEBOUNCE_MS, SEARCH_RESULT_LIMIT, SEARCH_RETRY_MS, TYPE_CHIPS); components/search/highlighted.tsx (Highlighted); components/app-shell.tsx (Shell: useHotkey search keys); lib/find/search-coverage.ts | find/search-coverage.test.ts (all 4) |
 | FR-FIND-10 | Search result navigation | Content hit in code/text/json → `#L<line>`; md/mmd/docx → `hl`/`hll`; name hit opens the file. | components/app-shell.tsx (Shell.onSearchSelect) | UNTESTED |
 
 ## Web UI: changes and git views
@@ -594,6 +594,6 @@ by hand.
   FR-DESK-MENU-01, -03, -06, -08, FR-DIST-PKG-09, FR-DIST-SITE-01.
 
 **Docs mismatch (fixed):** [Changes](../changes.md) said "Changed since
-viewed" also filters search results; `search-dialog.tsx` never reads it. The
+viewed" also filters search results; `search/search-dialog.tsx` never reads it. The
 doc now says it applies to the tree, Recently changed and the Filter files...
 matches, not the search dialog (FR-TREE-08, FR-FIND-09).

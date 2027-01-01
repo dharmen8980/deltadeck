@@ -34,7 +34,7 @@ import { HiddenFilesButton } from "@/components/hidden-files-button";
 import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed } from "@/components/protected-file";
 import { FolderView, HomeView } from "@/components/folder-view";
 import { MenuFolderPick, NoRootView, reloadHome, RootSwitcher } from "@/components/root-switcher";
-import { SearchDialog, type SearchTarget } from "@/components/search-dialog";
+import { SearchDialog, type SearchTarget } from "@/components/search/search-dialog";
 import { BinaryViewer } from "@/components/viewers/binary-viewer";
 import { CodeViewer } from "@/components/viewers/code-viewer";
 import { ViewerError, ViewerLoading, type ViewerProps } from "@/components/viewers/common";
