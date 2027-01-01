@@ -7,6 +7,13 @@
 //
 // No `@/` imports (relative `.ts` ones are fine): the unit tests run this file directly under node.
 
+import { GATED_FETCH_INIT } from "./api/http.ts";
+import { qsAlways } from "./api/query.ts";
+import { API_ROUTES, CONTENT_TYPE_JSON, HEADERS } from "./api/routes.ts";
+import { withTokenRetry } from "./api/token-retry.ts";
+import { KIB } from "./constants/units.ts";
+import { newClientId } from "./util/client-id.ts";
+
 export interface SeenRecord {
   root: string;
   path: string;
@@ -90,12 +97,19 @@ export interface StoreOptions {
 }
 
 /** Browsers cap keepalive request bodies at 64 KiB (all in-flight ones together). */
-export const KEEPALIVE_MAX = 60 * 1024;
+export const KEEPALIVE_MAX = 60 * KIB;
 
-const BASE = "/api/seen";
+const ROUTES = API_ROUTES.seen;
+/** JSON escaping takes at most this many bytes per UTF-16 unit ("\u001f") */
+const JSON_ESCAPE_WORST_FACTOR = 6;
+/** UTF-8 takes at most this many bytes per UTF-16 unit */
+const UTF8_MAX_BYTES_PER_UNIT = 3;
+/** room for the rest of a commit body (keys, numbers, punctuation) */
+const KEEPALIVE_ENVELOPE_BYTES = KIB;
 
 /** An upper bound of the UTF-8 length of `s` (exact only when the estimate is too big to fit). */
-const utf8UpperBound = (s: string) => (s.length * 3 <= KEEPALIVE_MAX ? s.length * 3 : new TextEncoder().encode(s).length);
+const utf8UpperBound = (s: string) =>
+  s.length * UTF8_MAX_BYTES_PER_UNIT <= KEEPALIVE_MAX ? s.length * UTF8_MAX_BYTES_PER_UNIT : new TextEncoder().encode(s).length;
 
 /**
  * Whether a commit carrying `text` might not fit a keepalive body, so its digest is worth
@@ -103,16 +117,10 @@ const utf8UpperBound = (s: string) => (s.length * 3 <= KEEPALIVE_MAX ? s.length 
  * length of the other strings in the body (root and file path, at most 3 UTF-8 bytes per unit).
  */
 export function needsDigest(text: string | null | undefined, extra = 0): text is string {
-  return typeof text === "string" && text.length * 6 + extra * 3 + 1024 > KEEPALIVE_MAX;
-}
-
-function newClientId(): string {
-  try {
-    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  } catch {
-    // not a secure context
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return (
+    typeof text === "string" &&
+    text.length * JSON_ESCAPE_WORST_FACTOR + extra * UTF8_MAX_BYTES_PER_UNIT + KEEPALIVE_ENVELOPE_BYTES > KEEPALIVE_MAX
+  );
 }
 
 class HttpError extends Error {
@@ -138,10 +146,10 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
   const fitsKeepalive = (body: string) => body.length <= KEEPALIVE_MAX && utf8UpperBound(body) <= KEEPALIVE_MAX;
 
   const send = (method: "GET" | "POST", url: string, json?: unknown, keepalive = false) => {
-    const init: RequestInit = { method, cache: "no-store", credentials: "same-origin", redirect: "error" };
+    const init: RequestInit = { method, ...GATED_FETCH_INIT };
     if (method === "POST") {
       const body = bodyOf(json);
-      init.headers = { "Content-Type": "application/json", "X-Root-Token": token() };
+      init.headers = { [HEADERS.contentType]: CONTENT_TYPE_JSON, [HEADERS.rootToken]: token() };
       init.body = body;
       // a bigger body goes as a normal request (it may not finish if the page unloads)
       if (keepalive && fitsKeepalive(body)) init.keepalive = true;
@@ -150,24 +158,20 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
   };
 
   const call = async <T>(method: "GET" | "POST", url: string, json?: unknown, keepalive = false): Promise<T> => {
-    let res = await send(method, url, json, keepalive);
-    if (res.status === 403 && method === "POST" && opts.refreshToken) {
-      const before = token();
-      const fresh = await opts.refreshToken().catch(() => null);
-      if (fresh && fresh !== before) {
-        token = () => fresh;
-        res = await send(method, url, json, keepalive);
-      }
-    }
+    const res = await withTokenRetry(() => send(method, url, json, keepalive), {
+      current: () => token(),
+      refresh: method === "POST" ? opts.refreshToken : null,
+      use: (fresh) => void (token = () => fresh),
+    });
     if (!res.ok) throw new HttpError(res.status);
     return (await res.json()) as T;
   };
 
-  const q = (params: Record<string, string>) => new URLSearchParams({ root, ...params }).toString();
+  const q = (params: Record<string, string>) => qsAlways({ root, ...params });
 
   let since: number | null = null;
   const loadAll = async () => {
-    const r = await call<{ records: SeenRecord[]; since?: number }>("GET", `${BASE}?${q({})}`);
+    const r = await call<{ records: SeenRecord[]; since?: number }>("GET", `${ROUTES.base}${q({})}`);
     if (typeof r.since === "number") since = r.since;
     return new Map(r.records.map((x) => [x.path, x]));
   };
@@ -186,7 +190,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
   const snapshotOf = (path: string) => {
     let p = snapshots.get(path);
     if (!p) {
-      const req = call<{ snapshot: Snapshot | null }>("GET", `${BASE}/snapshot?${q({ path })}`).then((r) => r.snapshot);
+      const req = call<{ snapshot: Snapshot | null }>("GET", `${ROUTES.snapshot}${q({ path })}`).then((r) => r.snapshot);
       const done = () => {
         if (snapshots.get(path) === req) snapshots.delete(path);
       };
@@ -227,7 +231,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
     async getSeen(paths) {
       if (!paths.length) return [];
       try {
-        return (await call<{ records: SeenRecord[] }>("POST", `${BASE}/get`, { paths })).records;
+        return (await call<{ records: SeenRecord[] }>("POST", ROUTES.get, { paths })).records;
       } catch (e) {
         console.debug("changes: getSeen failed", e);
         return [];
@@ -251,7 +255,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
         if (o?.keepalive && typeof v.text === "string" && v.textSha256 && !fitsKeepalive(bodyOf(body))) {
           body = { path: v.path, mtime: v.mtime, size: v.size, textSha256: v.textSha256 };
         }
-        return (await call<{ record: SeenRecord }>("POST", `${BASE}/commit`, body, o?.keepalive)).record;
+        return (await call<{ record: SeenRecord }>("POST", ROUTES.commit, body, o?.keepalive)).record;
       } catch (e) {
         console.debug("changes: commit failed", e);
         return fallback(v);
@@ -261,7 +265,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
       if (!entries.length) return [];
       for (const e of entries) snapshots.delete(e.path);
       try {
-        return (await call<{ records: SeenRecord[] }>("POST", `${BASE}/mark`, { entries })).records;
+        return (await call<{ records: SeenRecord[] }>("POST", ROUTES.mark, { entries })).records;
       } catch (e) {
         console.debug("changes: markSeen failed", e);
         return entries.map(fallback);
@@ -271,7 +275,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
       if (!paths.length) return;
       for (const p of paths) snapshots.delete(p);
       try {
-        await call("POST", `${BASE}/forget`, { paths });
+        await call("POST", ROUTES.forget, { paths });
       } catch (e) {
         console.debug("changes: forget failed", e);
       }
@@ -281,7 +285,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
       snapshots.delete(from);
       snapshots.delete(to);
       try {
-        await call("POST", `${BASE}/rename`, { from, to });
+        await call("POST", ROUTES.rename, { from, to });
       } catch (e) {
         console.debug("changes: rename failed", e);
       }
@@ -289,7 +293,7 @@ export async function openChangeStore(root: string, opts: StoreOptions): Promise
     async clear() {
       snapshots.clear();
       try {
-        const r = await call<{ since?: number }>("POST", `${BASE}/clear`, {});
+        const r = await call<{ since?: number }>("POST", ROUTES.clear, {});
         if (typeof r.since === "number") since = r.since;
         return true;
       } catch (e) {

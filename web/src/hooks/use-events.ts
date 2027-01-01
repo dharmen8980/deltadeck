@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, HidingState } from "@/lib/api";
+import { API_ROUTES } from "@/lib/api/routes";
+import { SSE_EVENTS } from "@/lib/constants/events";
 import type { SeenEvent } from "@/lib/seen-store";
 
 export type EventsStatus = "connecting" | "open" | "reconnecting";
@@ -46,14 +48,14 @@ export function useEvents(
 
     const connect = () => {
       if (disposed) return;
-      es = new EventSource("/api/events");
+      es = new EventSource(API_ROUTES.events);
       es.addEventListener("open", () => {
         attempts = 0;
         setStatus("open");
         if (hadConnection) reconnectRef.current?.();
         hadConnection = true;
       });
-      es.addEventListener("change", (msg) => {
+      es.addEventListener(SSE_EVENTS.change, (msg) => {
         try {
           const data = JSON.parse((msg as MessageEvent<string>).data) as ChangeEvent;
           changeRef.current({
@@ -69,7 +71,7 @@ export function useEvents(
           /* ignore malformed event */
         }
       });
-      es.addEventListener("seen", (msg) => {
+      es.addEventListener(SSE_EVENTS.seen, (msg) => {
         try {
           const data = JSON.parse((msg as MessageEvent<string>).data) as SeenEvent;
           if (Array.isArray(data.paths)) seenRef.current?.({ paths: data.paths, client: data.client ?? null, cleared: data.cleared === true });
@@ -77,7 +79,7 @@ export function useEvents(
           /* ignore malformed event */
         }
       });
-      es.addEventListener("hiding", (msg) => {
+      es.addEventListener(SSE_EVENTS.hiding, (msg) => {
         try {
           const data = JSON.parse((msg as MessageEvent<string>).data) as HidingState;
           if (data && typeof data.root === "string" && Array.isArray(data.rules) && Array.isArray(data.hide)) {

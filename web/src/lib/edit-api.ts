@@ -4,6 +4,13 @@
 // never for another page.
 
 import { api, ApiError, rawUrl, type AppConfig } from "@/lib/api";
+import { FETCH_INIT, fetchOrThrow, GATED_FETCH_INIT, responseError } from "@/lib/api/http";
+import { API_MESSAGES } from "@/lib/api/messages";
+import { qsAlways } from "@/lib/api/query";
+import { API_ROUTES, CONTENT_TYPE_JSON, HEADERS } from "@/lib/api/routes";
+import { withTokenRetry } from "@/lib/api/token-retry";
+import { HTTP } from "@/lib/constants/http-status";
+import { MIB } from "@/lib/constants/units";
 import { sha256Hex } from "@/lib/digest";
 import { EDIT_MAX_BYTES } from "@/lib/edit-limits";
 import { formatBytes } from "@/lib/format";
@@ -19,7 +26,7 @@ export function editMaxBytes(config: AppConfig | null | undefined): number {
 }
 
 /** "2 MB" */
-export const sizeLimitLabel = (bytes: number) => (Number.isInteger(bytes / 1048576) ? `${bytes / 1048576} MB` : formatBytes(bytes));
+export const sizeLimitLabel = (bytes: number) => (Number.isInteger(bytes / MIB) ? `${bytes / MIB} MB` : formatBytes(bytes));
 
 export interface SaveResult {
   path: string;
@@ -75,19 +82,6 @@ export function configureEditClient(t: string, refresh: () => Promise<string | n
   refresher = refresh;
 }
 
-function detailMessage(status: number, body: unknown, fallback: string): string {
-  const detail = (body as { detail?: unknown } | null)?.detail;
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail)) {
-    const parts = detail
-      .map((d) => (d && typeof d === "object" && "msg" in d ? String((d as { msg: unknown }).msg) : String(d)))
-      .filter(Boolean);
-    if (parts.length) return parts.join("; ");
-  }
-  if (status === 0) return "Cannot reach the viewer server.";
-  return fallback;
-}
-
 interface RequestOpts {
   json?: unknown;
   form?: FormData;
@@ -96,95 +90,65 @@ interface RequestOpts {
 }
 
 async function send(method: string, url: string, opts: RequestOpts): Promise<Response> {
-  const headers: Record<string, string> = { "X-Edit-Token": token };
+  const headers: Record<string, string> = { [HEADERS.editToken]: token };
   let body: BodyInit | undefined;
   if (opts.form) {
     body = opts.form; // the browser sets multipart/form-data with the boundary
   } else if (opts.json !== undefined) {
-    headers["Content-Type"] = "application/json";
+    headers[HEADERS.contentType] = CONTENT_TYPE_JSON;
     body = JSON.stringify(opts.json);
   } else if (method !== "GET") {
-    headers["Content-Type"] = "application/json";
+    headers[HEADERS.contentType] = CONTENT_TYPE_JSON;
     body = "{}";
   }
-  return fetch(url, {
-    method,
-    headers,
-    body,
-    signal: opts.signal,
-    cache: "no-store",
-    credentials: "same-origin",
-    redirect: "error",
-  });
+  return fetch(url, { method, headers, body, signal: opts.signal, ...GATED_FETCH_INIT });
 }
 
 async function request<T>(method: string, url: string, opts: RequestOpts = {}): Promise<T> {
-  let res: Response;
-  try {
-    res = await send(method, url, opts);
-    if (res.status === 403 && refresher) {
-      // The server may have restarted with a new token: re-read it once and retry.
-      const before = token;
-      const fresh = await refresher().catch(() => null);
-      if (fresh && fresh !== before) {
-        token = fresh;
-        res = await send(method, url, opts);
-      }
-    }
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError(0, "Cannot reach the viewer server.", null);
-  }
-  if (!res.ok) {
-    let body: unknown = null;
-    try {
-      body = await res.json();
-    } catch {
-      /* not JSON */
-    }
-    throw new ApiError(res.status, detailMessage(res.status, body, `${res.status} ${res.statusText}`), body);
-  }
+  // The server may have restarted with a new token: re-read it once and retry.
+  const res = await fetchOrThrow(() =>
+    withTokenRetry(() => send(method, url, opts), {
+      current: () => token,
+      refresh: refresher,
+      use: (fresh) => void (token = fresh),
+    }),
+  );
+  if (!res.ok) throw await responseError(res);
   if (opts.text) return (await res.text()) as T;
   const ct = res.headers.get("content-type") ?? "";
   if (!ct.includes("json")) return {} as T;
   return (await res.json()) as T;
 }
 
-function qs(params: Record<string, string | number | undefined>): string {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) if (v !== undefined) sp.set(k, String(v));
-  return `?${sp.toString()}`;
-}
-
 export const editApi = {
   saveFile: (body: { path: string; content: string; base_sha256: string | null; create?: boolean }) =>
-    request<SaveResult>("PUT", "/api/edit/file", { json: body }),
-  mkdir: (path: string) => request<{ path?: string }>("POST", "/api/edit/mkdir", { json: { path } }),
+    request<SaveResult>("PUT", API_ROUTES.edit.file, { json: body }),
+  mkdir: (path: string) => request<{ path?: string }>("POST", API_ROUTES.edit.mkdir, { json: { path } }),
   move: (from: string, to: string, opts: { overwrite?: boolean; create_parents?: boolean } = {}) =>
-    request<{ from: string; to: string }>("POST", "/api/edit/move", {
+    request<{ from: string; to: string }>("POST", API_ROUTES.edit.move, {
       json: { from, to, overwrite: opts.overwrite ?? false, ...(opts.create_parents ? { create_parents: true } : {}) },
     }),
-  copy: (from: string, to: string) => request<{ from?: string; to?: string; path?: string }>("POST", "/api/edit/copy", { json: { from, to } }),
-  remove: (path: string) => request<{ trash_id: string }>("POST", "/api/edit/delete", { json: { path } }),
-  trash: (signal?: AbortSignal) => request<{ items: TrashItem[] }>("GET", "/api/edit/trash", { signal }),
+  copy: (from: string, to: string) => request<{ from?: string; to?: string; path?: string }>("POST", API_ROUTES.edit.copy, { json: { from, to } }),
+  remove: (path: string) => request<{ trash_id: string }>("POST", API_ROUTES.edit.delete, { json: { path } }),
+  trash: (signal?: AbortSignal) => request<{ items: TrashItem[] }>("GET", API_ROUTES.edit.trash, { signal }),
   restoreTrash: (id: string, to?: string) =>
-    request<{ path?: string; to?: string }>("POST", "/api/edit/trash/restore", { json: to ? { id, to } : { id } }),
-  purgeTrash: (arg: { id: string } | { all: true }) => request<unknown>("POST", "/api/edit/trash/purge", { json: arg }),
+    request<{ path?: string; to?: string }>("POST", API_ROUTES.edit.trashRestore, { json: to ? { id, to } : { id } }),
+  purgeTrash: (arg: { id: string } | { all: true }) => request<unknown>("POST", API_ROUTES.edit.trashPurge, { json: arg }),
   history: (path: string, signal?: AbortSignal) =>
-    request<{ versions: HistoryVersion[] }>("GET", `/api/edit/history${qs({ path })}`, { signal }),
+    request<{ versions: HistoryVersion[] }>("GET", `${API_ROUTES.edit.history}${qsAlways({ path })}`, { signal }),
   historyContent: (id: string, path: string, signal?: AbortSignal) =>
-    request<string>("GET", `/api/edit/history/content${qs({ id, path })}`, { text: true, signal }),
+    request<string>("GET", `${API_ROUTES.edit.historyContent}${qsAlways({ id, path })}`, { text: true, signal }),
   restoreHistory: (path: string, id: string) =>
-    request<Partial<SaveResult> & { unchanged?: boolean }>("POST", "/api/edit/history/restore", { json: { path, id } }),
+    request<Partial<SaveResult> & { unchanged?: boolean }>("POST", API_ROUTES.edit.historyRestore, { json: { path, id } }),
   upload: (dir: string, files: File[], overwrite = false) => {
     const form = new FormData();
     form.append("dir", dir);
     if (overwrite) form.append("overwrite", "true");
     for (const f of files) form.append("files", f, f.name);
-    return request<{ paths: string[] }>("POST", "/api/edit/upload", { form });
+    return request<{ paths: string[] }>("POST", API_ROUTES.edit.upload, { form });
   },
   audit: (limit = 50, signal?: AbortSignal) =>
-    request<{ items?: AuditEntry[]; entries?: AuditEntry[] } | AuditEntry[]>("GET", `/api/edit/audit${qs({ limit })}`, {
+    request<{ items?: AuditEntry[]; entries?: AuditEntry[] } | AuditEntry[]>("GET", `${API_ROUTES.edit.audit}${qsAlways({ limit })}`, {
       signal,
     }).then((r) => (Array.isArray(r) ? r : (r.items ?? r.entries ?? []))),
 };
@@ -209,15 +173,9 @@ export async function loadEditable(
   reveal = false,
 ): Promise<EditableText> {
   if (reveal) return loadRevealed(path, signal, maxBytes);
-  let res: Response;
-  try {
-    res = await fetch(rawUrl(path), { cache: "no-store", credentials: "same-origin", signal });
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError(0, "Cannot reach the viewer server.", null);
-  }
+  const res = await fetchOrThrow(() => fetch(rawUrl(path), { ...FETCH_INIT, signal }));
   if (!res.ok) {
-    throw new ApiError(res.status, res.status === 404 ? "File not found (404)." : `${res.status} ${res.statusText}`, null);
+    throw new ApiError(res.status, res.status === HTTP.NOT_FOUND ? API_MESSAGES.notFoundShort : `${res.status} ${res.statusText}`, null);
   }
   const buf = await res.arrayBuffer();
   if (buf.byteLength > maxBytes) throw new Error(`This file is larger than ${sizeLimitLabel(maxBytes)} and cannot be edited here.`);
@@ -258,7 +216,7 @@ export function uploadProblem(file: File, config: AppConfig | null): string | nu
     return `${name}: .${ext || "(none)"} files are not allowed (allowed: ${exts.join(", ")})`;
   }
   if (typeof max === "number" && max > 0 && file.size > max) {
-    return `${name}: larger than the ${Math.round(max / 1024 / 1024)} MB upload limit`;
+    return `${name}: larger than the ${Math.round(max / MIB)} MB upload limit`;
   }
   return null;
 }

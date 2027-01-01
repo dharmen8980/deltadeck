@@ -4,14 +4,17 @@
 // allowed in read-only mode. Writes go through the roots gate (X-Root-Token, JSON body), like
 // /api/seen. Every request names the root it is for; the server answers 409 after a folder switch.
 
-import { useSyncExternalStore } from "react";
 import { ApiError, type HiddenCount, type HiddenItems, type HidingState, type HidingUpdate, type HidingUpdateResult } from "@/lib/api";
+import { qsRepeat } from "@/lib/api/query";
+import { API_ROUTES } from "@/lib/api/routes";
 import { partialMessage } from "@/lib/hidden-items";
 import { request } from "@/lib/roots-api";
+import { createEmitter, createStore } from "@/lib/store/create-store";
+import { useStore } from "@/lib/store/use-store";
+import { newClientId } from "@/lib/util/client-id";
 
 /** Sent with every update and echoed in the SSE "hiding" event. */
-export const hidingClientId =
-  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `tab-${Math.random().toString(36).slice(2)}`;
+export const hidingClientId = newClientId();
 
 /** Paths per POST (the server takes at most limits.max_paths, 500). */
 const PATH_BATCH = 200;
@@ -21,7 +24,7 @@ const COUNT_BATCH = 50;
 const rootQs = (root: string) => `root=${encodeURIComponent(root)}`;
 
 export function getHiding(root: string, signal?: AbortSignal): Promise<HidingState> {
-  return request<HidingState>("GET", `/api/hiding?${rootQs(root)}`, undefined, signal);
+  return request<HidingState>("GET", `${API_ROUTES.hiding.base}?${rootQs(root)}`, undefined, signal);
 }
 
 /** Updates are sent one at a time, in order: quick clicks (hide, then show again) reach the server
@@ -48,7 +51,7 @@ export function ownUpdateRecent(): boolean {
 async function send(root: string, body: HidingUpdate): Promise<HidingUpdateResult> {
   ownUntil = Number.POSITIVE_INFINITY; // in flight
   try {
-    const res = await request<HidingUpdateResult>("POST", "/api/hiding/update", { ...body, root, client: hidingClientId });
+    const res = await request<HidingUpdateResult>("POST", API_ROUTES.hiding.update, { ...body, root, client: hidingClientId });
     const { applied: _applied, ...state } = res;
     setHidingState(state);
     return res;
@@ -125,15 +128,15 @@ export const removeRule = (root: string, pattern: string) => updateHiding(root, 
 
 /** The Hidden files dialog's rows. The server asks git first (throttled). */
 export function getItems(root: string, signal?: AbortSignal): Promise<HiddenItems> {
-  return request<HiddenItems>("GET", `/api/hiding/items?${rootQs(root)}`, undefined, signal);
+  return request<HiddenItems>("GET", `${API_ROUTES.hiding.items}?${rootQs(root)}`, undefined, signal);
 }
 
 /** Bounded file counts below hidden items, COUNT_BATCH paths per request. Missing or refused paths are left out. */
 export async function getCounts(root: string, paths: string[], signal?: AbortSignal): Promise<Record<string, HiddenCount>> {
   const out: Record<string, HiddenCount> = {};
   for (let i = 0; i < paths.length; i += COUNT_BATCH) {
-    const qs = paths.slice(i, i + COUNT_BATCH).map((p) => `&path=${encodeURIComponent(p)}`).join("");
-    const res = await request<{ counts: Record<string, HiddenCount> }>("GET", `/api/hiding/count?${rootQs(root)}${qs}`, undefined, signal);
+    const qs = qsRepeat("path", paths.slice(i, i + COUNT_BATCH));
+    const res = await request<{ counts: Record<string, HiddenCount> }>("GET", `${API_ROUTES.hiding.count}?${rootQs(root)}${qs}`, undefined, signal);
     Object.assign(out, res.counts);
   }
   return out;
@@ -149,43 +152,34 @@ export function appliedSummary(applied: HidingUpdateResult["applied"]): string |
 }
 
 // The latest state for the open folder: set from responses and from the SSE "hiding" event.
-let current: HidingState | null = null;
-const listeners = new Set<() => void>();
+const current = createStore<HidingState | null>(null);
 
 /** Keeps the newest state: an update's response can arrive after the SSE event of a later update
  * (from another tab), so an older `version` of the same folder is dropped. `force` (a fresh GET)
  * always wins: a restarted server counts versions from 0 again. null resets (folder switch). */
 export function setHidingState(state: HidingState | null, force = false) {
-  if (state && current && !force && state.root === current.root && state.version < current.version) return;
-  current = state;
-  for (const l of listeners) l();
+  const cur = current.get();
+  if (state && cur && !force && state.root === cur.root && state.version < cur.version) return;
+  current.set(state);
 }
 
 export function hidingState(): HidingState | null {
-  return current;
-}
-
-function subscribe(l: () => void) {
-  listeners.add(l);
-  return () => listeners.delete(l);
+  return current.get();
 }
 
 export function useHiding(): HidingState | null {
-  return useSyncExternalStore(subscribe, hidingState, () => null);
+  return useStore(current, null);
 }
 
 // "Something about the hidden items changed": a "hiding" event (any tab; `client` names it) or a
 // "change" with hidden_changed. The open Hidden files dialog listens to refetch its rows.
-const hiddenListeners = new Set<(client: string | null) => void>();
+const hiddenChanged = createEmitter<[client: string | null]>();
 
 export function emitHiddenChanged(client: string | null = null) {
-  for (const l of hiddenListeners) l(client);
+  hiddenChanged.emit(client);
 }
 
-export function onHiddenChanged(l: (client: string | null) => void): () => void {
-  hiddenListeners.add(l);
-  return () => void hiddenListeners.delete(l);
-}
+export const onHiddenChanged = hiddenChanged.subscribe;
 
 // Hides in flight, left out of the sidebar at once: the server answers quickly but the tree only
 // drops the paths with the following "change" event (a moment later for a big folder). An entry
@@ -198,21 +192,19 @@ export interface OptimisticHidden {
 }
 
 const NONE: OptimisticHidden = { paths: new Set() };
-let optimistic: OptimisticHidden = NONE;
+const optimisticStore = createStore<OptimisticHidden>(NONE);
 /** per path: the newest hide's token; a stale timer or failure leaves newer hides alone */
 const tokens = new Map<string, number>();
 let nextToken = 0;
-const optListeners = new Set<() => void>();
 
 function setOptimistic(next: OptimisticHidden) {
-  optimistic = next.paths.size ? next : NONE;
-  for (const l of optListeners) l();
+  optimisticStore.set(next.paths.size ? next : NONE);
 }
 
 function optimisticHide(paths: string[]): { token: number; keys: string[] } {
   const token = ++nextToken;
   for (const k of paths) tokens.set(k, token);
-  setOptimistic({ paths: new Set([...optimistic.paths, ...paths]) });
+  setOptimistic({ paths: new Set([...optimisticStore.get().paths, ...paths]) });
   return { token, keys: paths };
 }
 
@@ -222,7 +214,7 @@ function unhideOptimistic(paths: string[], token?: number) {
   if (!keys.length) return;
   for (const k of keys) tokens.delete(k);
   const drop = new Set(keys);
-  setOptimistic({ paths: new Set([...optimistic.paths].filter((p) => !drop.has(p))) });
+  setOptimistic({ paths: new Set([...optimisticStore.get().paths].filter((p) => !drop.has(p))) });
 }
 
 function settleOptimistic(t: { token: number; keys: string[] }, p: Promise<HidingUpdateResult>): Promise<HidingUpdateResult> {
@@ -241,6 +233,7 @@ function settleOptimistic(t: { token: number; keys: string[] }, p: Promise<Hidin
 
 /** A tree arrived: optimistic hides it no longer lists are done (the server applied them). */
 export function pruneOptimistic(tree: { files: { path: string }[]; dirs: string[] }) {
+  const optimistic = optimisticStore.get();
   if (optimistic === NONE) return;
   const listed = new Set(tree.dirs);
   for (const f of tree.files) listed.add(f.path);
@@ -254,11 +247,6 @@ export function clearOptimistic() {
   setOptimistic(NONE);
 }
 
-function subscribeOptimistic(l: () => void) {
-  optListeners.add(l);
-  return () => void optListeners.delete(l);
-}
-
 export function useOptimisticHidden(): OptimisticHidden {
-  return useSyncExternalStore(subscribeOptimistic, () => optimistic, () => NONE);
+  return useStore(optimisticStore, NONE);
 }
