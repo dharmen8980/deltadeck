@@ -694,3 +694,45 @@ and `readers.py`. NFR-PERF-OPEN-07 measures root2's frozen `readers.py` fixture 
 the server module, so it keeps its file and its label now says so; NFR-PERF-OPEN-03 is labelled
 `fs/names.py`. Comments naming `seen.py` in `api/paths.py`, `hiding_routes.py` and
 `web/src/lib/api/routes.ts` point at `seen/routes.py`.
+
+## S5 (1/4): fs/ guard split
+
+`paths.py` (601 lines) became six modules in `fs/`. Every importer (18 source modules, 11 test files)
+now imports from the module that defines the name, so no shim is left at `paths.py`. `hiding.py` keeps its
+lazy imports (now of `fs.verdict`, `fs.relpath`, `fs.guard`, `fs.filetypes`): `fs/guard.py` imports
+`hiding.UserRules` / `EMPTY_RULES` at the top, as `paths.py` did, and that cycle is broken in step 2.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S5 | `paths.py` (whole module) | split into `fs/filetypes.py`, `fs/relpath.py`, `fs/verdict.py`, `fs/guard.py`, `fs/guard_verdicts.py`, `fs/resolve.py`; deleted, no shim | Plan §2.1. No importer is left (grep over server, scripts, desktop, packaging), so a shim would have no user. Nothing patches `deltadeck.paths.*` (no monkeypatch target to retarget) | app, store, hidden, hiding (lazy), file_routes, edit/{editor,guard,ops,upload}, git/{blob,link,repo,routes,status}, search/querying, seen/routes; 11 test files | FR-HIDE-01…06, -09, -19, -20, FR-READ-02, -15, FR-EDIT-12, FR-SEC-10 |
+| S5 | `EXT_KINDS`, `INLINE_MIME`, `ext_of`, `is_binary_file`, `is_dockerfile`, `kind_of`, `mime_of` | moved to `fs/filetypes.py`. The `for _kind, _exts …` loop that built EXT_KINDS is one dict comprehension (same keys, same order, no leftover `_kind`/`_exts`/`_e` module globals); the `8192` in is_binary_file is `BINARY_SNIFF = 8 * KB` | Shorter; named constant, same value | file_routes, store, hidden, edit, git, search, seen | FR-READ-02 |
+| S5 | `PATH_MAX`, `PathError`, `check_rel`, `Resolved` | moved to `fs/relpath.py` | Plan §2.1 | hiding, search/querying, seen/routes, git, edit/guard, hidden | NFR-LIMIT-SRV-27, FR-READ-15 |
+| S5 | `ALWAYS_HIDDEN`, `Verdict`, `NEVER` … `HIDE_CHOICE`, `_STOP`, `_Rules` | moved to `fs/verdict.py`; `_STOP` → `STOP`, `_Rules` → `Rules` (used by guard and guard_verdicts now). `UserRules` is imported there under TYPE_CHECKING only | §1.2: cross-module names lose the underscore. No importer used the private names | guard, guard_verdicts, hidden, store, hiding | NFR-SEC-11, FR-HIDE-03 |
+| S5 | `class PathGuard` (444 lines) | `fs/guard.py` PathGuard (state, rule sets, listings cache, data-dir exclusion, name rules, inside, rel_of) composed from the mixins `GuardVerdicts` (`fs/guard_verdicts.py`: classify, `_fold_child`, verdict_at, verdict, hidden_reason, `_ignore_hidden`, rel_hidden, disk_names, disk_hidden) and `GuardResolve` (`fs/resolve.py`: `_refused`, resolve, resolve_file, file_ok) | Plan §2.1; each file under 250 lines. A script compared `inspect.getsource` of every PathGuard method, old against new: identical except resolve (next row). `dir(PathGuard)` is the same set | — | FR-HIDE-*, FR-READ-15 |
+| S5 | `PathGuard.resolve`: `rel.startswith("/") or rel.startswith("\\")` | `rel.startswith(("/", "\\"))` | Same test (PIE810); the moved line would have been a new ruff finding in a new file | — | FR-READ-15 |
+| S5 | `hidden.GitIgnored.covers`: its ancestor loop | merged into the module's `_below_any(rel, paths)` (the same loop) | Duplicate; also keeps hidden.py within its size baseline after the split imports (339 → 335) | — | FR-HIDE-07, -21 |
+| S5 | `store.Entry.to_json` | the dict literal on two lines instead of four (same keys, same order) | Keeps store.py at its size baseline (852) after the split imports | — | FR-API-* (tree) |
+| S5 | ruff baseline `paths.py` (PIE810 1); size baseline `paths.py` 514, `hidden.py` 339 → 335 | removed / shrunk (`--update`) | File gone; the new modules have no findings | — | — |
+| S5 | comments and docs naming `paths.py` | `hiding.py` module docstring, `fs/__init__.py` docstring, `web/src/lib/highlight/languages.ts` (EXT_KINDS now in `fs/filetypes.py`); Code columns of FR-HIDE-01…06, -09, -19, -20, FR-READ-02, -15, FR-EDIT-12, FR-SEC-10, NFR-LIMIT-SRV-27, NFR-SEC-11 | Symbol references follow the move | — | the rows named |
+| S5 | `scripts/bench/harness/plan-repo.json` rapid list: `server/deltadeck/paths.py` | `server/deltadeck/fs/guard.py` | The file is gone (`rapid` opens a Python module of the same kind; re-baseline at F) | — | NFR-PERF-OPEN-* |
+
+- **Monkeypatches:** none to retarget. No test patches `deltadeck.paths.*` or an attribute reached
+  through it (grep over `server/tests`), so there is no patch to prove live in this step.
+- **Import cycles:** each `fs/` module, `hiding`, `hidden`, `store` and `app` imports on its own in a
+  fresh interpreter, and `pkgutil.walk_packages` over `deltadeck` imports every subpackage.
+- **Checks:** pytest 462 passed; check-ruff within baseline (40 findings in 18 files); check-sizes ok
+  (20 baselined offenders, 5 warnings; the new modules are 42 to 228 lines); check-test-imports ok; web
+  357 tests pass, lint 177 warnings (0 errors), typegen, tsc and build ok; desktop 27 tests pass,
+  typecheck ok.
+- **Perf (`SKIP_BUILD=1`, ports 9300+, "before" = a worktree at 0834109 with its own venv):** the first
+  two start+lat pairs (before first in each) flagged `lat.tree-big` +38% to +178% and slowed every lat
+  route, including config and csv, which run no moved code. The crossovers below show it was the
+  second slot under load (load average 7 to 11), not the code. Interleaved microbenchmark of old
+  `paths.PathGuard` against `fs.guard.PathGuard` (3 rounds, best of 5): resolve ×5000 518/518/520 ms vs
+  515/527/539, verdict ×20000 54/56/54 vs 54/54/56, Store.full_scan on the 20k folder 85/86/88 vs
+  86/89/86. Then `lat` alone, after/before/crossovers in order A B X Y Y X B A (X = new code on the old
+  folder, Y = old code on the new folder via `BENCH_PYTHON`; load 3.5 to 5.5): tree-big 142/148 after,
+  146/146 before, 141/144 X, 150/146 Y; every other route within ±0.6 ms. `start` alone (A B B A, then
+  X Y): cold big config 402/406 vs 403/406 ms, cold big index 3699/3820 vs 3851/3862 ms, warm repo and
+  big index within ±4%. Cold repo index 1.41 s after vs 2.08 s before follows the folder, not the code
+  (X 2.09 s, Y 1.41 s): the old worktree has 1038 indexable files, this one 904. Verdict: no regression.
