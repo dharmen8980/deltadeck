@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { collapseContext, diffLineRows, intraLineHighlights, type LineDiff, type LineRow, type WordSegment } from "@/lib/diff";
 import { cn } from "@/lib/utils";
+import { pluralSuffix } from "@/lib/files/format";
 
 const CONTEXT = 3;
 const EMPTY: ReadonlySet<number> = new Set();
@@ -110,11 +111,11 @@ export function DiffView({
                       <button
                         type="button"
                         className="w-full cursor-pointer px-2 py-0.5 text-center italic hover:bg-muted hover:text-foreground"
-                        aria-label={`Show ${r.count} unchanged line${r.count === 1 ? "" : "s"}`}
+                        aria-label={`Show ${r.count} unchanged line${pluralSuffix(r.count ?? 0)}`}
                         title="Show these lines"
                         onClick={() => setExpanded({ of: d, gaps: new Set(open).add(idx) })}
                       >
-                        {r.count} unchanged line{r.count === 1 ? "" : "s"}
+                        {r.count} unchanged line{pluralSuffix(r.count ?? 0)}
                       </button>
                     </td>
                   </tr>
@@ -149,7 +150,7 @@ export function DiffView({
               {hidden > 0 ? (
                 <tr className="bg-muted/40 text-muted-foreground">
                   <td colSpan={3} className="px-2 py-1 text-center italic">
-                    {hidden.toLocaleString()} more line{hidden === 1 ? "" : "s"} not shown
+                    {hidden.toLocaleString()} more line{pluralSuffix(hidden)} not shown
                   </td>
                 </tr>
               ) : null}

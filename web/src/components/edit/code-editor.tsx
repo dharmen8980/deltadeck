@@ -3,7 +3,9 @@
 // CodeMirror 6 wrapper. Loaded lazily (only when someone enters edit mode), so
 // the read-only viewer bundle does not grow.
 
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useHotkey } from "@/hooks/use-hotkey";
+import { useWindowEvent } from "@/hooks/use-window-event";
 import {
   autocompletion,
   closeBrackets,
@@ -534,8 +536,7 @@ export default function CodeEditor({
   // Find while editing is CodeMirror's search panel (searchKeymap, inside the editor). The same
   // shortcuts with the focus elsewhere in the page (the preview), and the desktop Edit menu, open
   // or drive that panel too; the page's find bar (components/find/) stays off meanwhile.
-  useEffect(() => {
-    const mac = isMacPlatform();
+  const [find] = useState(() => {
     const echo = menuEchoFilter();
     const act = (action: FindAction) => {
       const view = viewRef.current;
@@ -545,7 +546,7 @@ export default function CodeEditor({
       else findPrevious(view);
     };
     const onKey = (e: KeyboardEvent) => {
-      const action = findKeyAction(e, mac);
+      const action = findKeyAction(e, isMacPlatform());
       const view = viewRef.current;
       if (!action || !view) return;
       echo.key(action);
@@ -558,13 +559,10 @@ export default function CodeEditor({
       const action = (e as CustomEvent<unknown>).detail;
       if ((action === "open" || action === "next" || action === "prev") && echo.menu(action)) act(action);
     };
-    window.addEventListener("keydown", onKey, true);
-    window.addEventListener(FIND_EVENT, onMenu);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener(FIND_EVENT, onMenu);
-    };
-  }, []);
+    return { onKey, onMenu };
+  });
+  useHotkey(find.onKey, { capture: true });
+  useWindowEvent(FIND_EVENT, find.onMenu);
 
   useEffect(() => {
     viewRef.current?.dispatch({ effects: comps.current.lang.reconfigure([langExtension(lang), completionSources(lang, env.current)]) });

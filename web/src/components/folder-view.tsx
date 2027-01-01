@@ -2,22 +2,16 @@
 
 import { ClockIcon, FolderIcon } from "lucide-react";
 import { FileKindIcon } from "@/components/file-icon";
+import { AppLink } from "@/components/common/app-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type FileEntry, type TreeResponse } from "@/lib/api";
 import { formatBytes, formatRelative, formatTime } from "@/lib/files/format";
-import { viewerHref } from "@/lib/files/paths";
 import { IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
 
 /** A git-ignored row: dimmed, and its title says so. */
 const ignoredProps = (e: { path: string; ignored?: boolean }) => (e.ignored ? { title: `${e.path} · ${IGNORED_NOTE}` } : {});
-
-function go(e: React.MouseEvent, path: string, onOpen: (p: string) => void) {
-  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-  e.preventDefault();
-  onOpen(path);
-}
 
 export function FolderView({ node, sort, onOpen }: { node: DirNode; sort: SortMode; onOpen: (p: string) => void }) {
   const dirs = sortDirs(node.dirs, sort);
@@ -41,9 +35,9 @@ export function FolderView({ node, sort, onOpen }: { node: DirNode; sort: SortMo
             {dirs.map((d) => (
               <TableRow key={d.path} className={cn(d.ignored && IGNORED_CLASS)} {...ignoredProps(d)}>
                 <TableCell>
-                  <a href={viewerHref(d.path)} onClick={(e) => go(e, d.path, onOpen)} className="flex items-center gap-2 hover:underline">
+                  <AppLink path={d.path} onOpen={() => onOpen(d.path)} className="flex items-center gap-2 hover:underline">
                     <FolderIcon className="size-4 text-muted-foreground" /> {d.name}/
-                  </a>
+                  </AppLink>
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground">{d.fileCount} files</TableCell>
                 <TableCell className="text-muted-foreground">{d.mtime ? formatTime(d.mtime) : ""}</TableCell>
@@ -52,9 +46,9 @@ export function FolderView({ node, sort, onOpen }: { node: DirNode; sort: SortMo
             {files.map((f) => (
               <TableRow key={f.path} className={cn(f.ignored && IGNORED_CLASS)} {...ignoredProps(f)}>
                 <TableCell>
-                  <a href={viewerHref(f.path)} onClick={(e) => go(e, f.path, onOpen)} className="flex items-center gap-2 hover:underline">
+                  <AppLink path={f.path} onOpen={() => onOpen(f.path)} className="flex items-center gap-2 hover:underline">
                     <FileKindIcon kind={f.kind} className="size-4 text-muted-foreground" /> {f.name}
-                  </a>
+                  </AppLink>
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground tabular-nums">{formatBytes(f.size)}</TableCell>
                 <TableCell className="text-muted-foreground">{formatTime(f.mtime)}</TableCell>
@@ -113,10 +107,10 @@ export function HomeView({
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Folders</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {sortDirs(root.dirs, "name").map((d) => (
-            <a
+            <AppLink
               key={d.path}
-              href={viewerHref(d.path)}
-              onClick={(e) => go(e, d.path, onOpen)}
+              path={d.path}
+              onOpen={() => onOpen(d.path)}
               className={cn("flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted", d.ignored && IGNORED_CLASS)}
               {...ignoredProps(d)}
             >
@@ -127,13 +121,13 @@ export function HomeView({
                   {d.fileCount} files{d.mtime ? ` · ${formatRelative(d.mtime)}` : ""}
                 </div>
               </div>
-            </a>
+            </AppLink>
           ))}
           {sortFiles(root.files, "name").map((f) => (
-            <a
+            <AppLink
               key={f.path}
-              href={viewerHref(f.path)}
-              onClick={(e) => go(e, f.path, onOpen)}
+              path={f.path}
+              onOpen={() => onOpen(f.path)}
               className={cn("flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted", f.ignored && IGNORED_CLASS)}
               {...ignoredProps(f)}
             >
@@ -142,7 +136,7 @@ export function HomeView({
                 <div className="truncate font-medium">{f.name}</div>
                 <div className="text-xs text-muted-foreground">{formatBytes(f.size)}</div>
               </div>
-            </a>
+            </AppLink>
           ))}
         </div>
       </section>
@@ -153,9 +147,9 @@ export function HomeView({
         <ul className="divide-y rounded-lg border">
           {recent.map((f) => (
             <li key={f.path}>
-              <a
-                href={viewerHref(f.path)}
-                onClick={(e) => go(e, f.path, onOpen)}
+              <AppLink
+                path={f.path}
+                onOpen={() => onOpen(f.path)}
                 className={cn("flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted", f.ignored && IGNORED_CLASS)}
                 {...ignoredProps(f)}
               >
@@ -164,7 +158,7 @@ export function HomeView({
                 <span className="shrink-0 text-xs text-muted-foreground" title={formatTime(f.mtime)}>
                   {formatRelative(f.mtime)}
                 </span>
-              </a>
+              </AppLink>
             </li>
           ))}
         </ul>

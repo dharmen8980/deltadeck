@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ResizeHandle, useTocWidth } from "@/components/resize-handle";
 import { TOC_SPEC } from "@/lib/layout/panel-size";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/files/format";
 
 export interface TocHeading {
   id: string;
@@ -240,10 +241,6 @@ const TocList = memo(function TocList({
   );
 });
 
-function wordLabel(words: number): string {
-  return `${words.toLocaleString()} word${words === 1 ? "" : "s"}`;
-}
-
 function FilterBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   return (
     <input
@@ -340,7 +337,7 @@ export function TocPanel({
         <div className="mb-2 flex items-center gap-1.5 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           <ListIcon className="size-3.5" /> {title}
           {words ? (
-            <span className="ml-auto font-normal tracking-normal normal-case">{wordLabel(words)}</span>
+            <span className="ml-auto font-normal tracking-normal normal-case">{plural(words, "word")}</span>
           ) : null}
         </div>
         {filter ? <FilterBox value={query} onChange={setQuery} label={`Filter ${title.toLowerCase()}`} /> : null}
@@ -379,7 +376,7 @@ export function TocInline({
         <ChevronRightIcon className={cn("size-4 transition-transform", open && "rotate-90")} />
         {title}
         <span className="text-muted-foreground">({headings.length})</span>
-        {words ? <span className="ml-auto text-xs font-normal text-muted-foreground">{wordLabel(words)}</span> : null}
+        {words ? <span className="ml-auto text-xs font-normal text-muted-foreground">{plural(words, "word")}</span> : null}
       </CollapsibleTrigger>
       <CollapsibleContent className="no-scrollbar max-h-80 overflow-y-auto border-t px-1 py-2">
         {filter ? (

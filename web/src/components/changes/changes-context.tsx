@@ -9,6 +9,7 @@ import { isChangedSince, isMarkdownText, isTracked, trackedMax } from "@/lib/cha
 import { basename } from "@/lib/files/paths";
 import { normalizeText, type LineDiff, type MarkdownBlockDiff } from "@/lib/diff";
 import { useVersionDiffs } from "./use-version-diffs";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 
 /** The root-level tracker; null when the feature is off (no history on the server, no root). */
 export const ChangesContext = createContext<ChangeTracker | null>(null);
@@ -249,7 +250,7 @@ export function useFileChanges(file: FileInfo | null): FileChangeState | null {
     toast("Marked as seen", {
       description: basename(path),
       action: {
-        label: "Undo",
+        label: COMMON_MESSAGES.undo,
         onClick: () => {
           tracker.commit({ path, mtime: prev.mtime, size: prev.size, text: prev.text });
           setBase(prev);

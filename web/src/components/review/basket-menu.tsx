@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { navigate } from "@/hooks/use-route";
-import { copyText } from "@/lib/util/clipboard";
+import { copyWithToast } from "@/lib/util/clipboard";
 import { plural } from "@/lib/files/format";
 import { basename } from "@/lib/files/paths";
 import { buildPrompt, groupByFile, type BasketItem } from "@/lib/review";
 import { cn } from "@/lib/utils";
 import { addWithToast, useBasket, type FileReview } from "./basket-context";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 
 const DOT: Record<BasketItem["change"], string> = {
   added: "bg-emerald-500",
@@ -34,21 +35,18 @@ export function BasketMenu() {
 
   const copy = async () => {
     const prompt = buildPrompt(items, basket.pathPrefix);
-    if (!(await copyText(prompt))) {
-      toast.error("Could not copy to clipboard");
-      return;
-    }
+    if (!(await copyWithToast(prompt))) return;
     const held = basket.clear();
     setOpen(false);
     toast.success(`Copied ${plural(held.length, "item")} for AI`, {
       description: "Paste it into your agent. The basket is now empty.",
-      action: { label: "Undo", onClick: () => basket.restore(held) },
+      action: { label: COMMON_MESSAGES.undo, onClick: () => basket.restore(held) },
     });
   };
   const clearAll = () => {
     const held = basket.clear();
     toast(`Removed ${plural(held.length, "item")} from the review basket`, {
-      action: { label: "Undo", onClick: () => basket.restore(held) },
+      action: { label: COMMON_MESSAGES.undo, onClick: () => basket.restore(held) },
     });
   };
 

@@ -21,6 +21,8 @@ import { ChevronRightIcon, EyeIcon, EyeOffIcon, FolderIcon, LockIcon, PlusIcon }
 import { toast } from "sonner";
 import { FileKindIcon } from "@/components/file-icon";
 import { Button } from "@/components/ui/button";
+import { InlineError } from "@/components/common/inline-error";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
@@ -674,7 +676,7 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
 
   const childNodes = (folder: string, group: HiddenGroup, checkable: boolean, level: string): TNode[] => {
     const list = children.get(folder);
-    if (!list || list === "loading") return [{ key: `${level}:loading`, icon: null, name: "", note: "Loading..." }];
+    if (!list || list === "loading") return [{ key: `${level}:loading`, icon: null, name: "", note: COMMON_MESSAGES.loading }];
     if ("error" in list) return [{ key: `${level}:error`, icon: null, name: "", note: list.error, noteError: true }];
     const nodes: TNode[] = list.entries.map((e) => {
       const key = `child:${e.path}`;
@@ -943,31 +945,18 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
   }
 
   const nothing = items && !rows.length && !patterns.length;
+  const retryLoad = () => {
+    setLoadError(null);
+    setReload((n) => n + 1);
+  };
 
   return (
     <>
       {!state && stateError ? (
-        <div className="flex items-center gap-2 text-xs text-destructive">
-          <span className="min-w-0 flex-1">Could not load the hiding settings: {stateError}</span>
-          <Button size="sm" variant="outline" onClick={() => setStateReload((n) => n + 1)}>
-            Retry
-          </Button>
-        </div>
+        <InlineError onRetry={() => setStateReload((n) => n + 1)}>Could not load the hiding settings: {stateError}</InlineError>
       ) : null}
       {items && loadError ? (
-        <div className="flex items-center gap-2 text-xs text-destructive">
-          <span className="min-w-0 flex-1">Could not refresh the list: {loadError}</span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setLoadError(null);
-              setReload((n) => n + 1);
-            }}
-          >
-            Retry
-          </Button>
-        </div>
+        <InlineError onRetry={retryLoad}>Could not refresh the list: {loadError}</InlineError>
       ) : null}
       {state && !state.enabled ? (
         <p className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-xs">
@@ -977,21 +966,11 @@ function Body({ root, onOpen }: { root: string; onOpen: (path: string, isDir: bo
       <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
         {!items ? (
           loadError ? (
-            <div className="flex items-center gap-2 text-sm text-destructive">
-              <span className="min-w-0 flex-1">{loadError}</span>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setLoadError(null);
-                  setReload((n) => n + 1);
-                }}
-              >
-                Retry
-              </Button>
-            </div>
+            <InlineError size="sm" onRetry={retryLoad}>
+              {loadError}
+            </InlineError>
           ) : (
-            <p className="text-sm text-muted-foreground">Loading...</p>
+            <p className="text-sm text-muted-foreground">{COMMON_MESSAGES.loading}</p>
           )
         ) : (
           <>

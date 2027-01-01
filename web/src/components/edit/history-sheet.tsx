@@ -3,19 +3,10 @@
 import { useEffect, useState } from "react";
 import { HistoryIcon, Loader2Icon, RotateCcwIcon } from "lucide-react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonStack } from "@/components/common/states";
 import { errorMessage } from "@/lib/api";
 import { editApi, type HistoryVersion } from "@/lib/edit/edit-api";
 import { loadEditable } from "@/lib/edit/load-for-edit";
@@ -125,10 +116,7 @@ export function HistorySheet({
             {error ? (
               <p className="p-3 text-xs text-destructive">{error}</p>
             ) : !versions ? (
-              <div className="space-y-2 p-3">
-                <Skeleton className="h-8" />
-                <Skeleton className="h-8" />
-              </div>
+              <SkeletonStack className="space-y-2 p-3" rows={["h-8", "h-8"]} />
             ) : versions.length === 0 ? (
               <p className="p-3 text-xs text-muted-foreground">No earlier versions yet. One is kept every time the file is overwritten.</p>
             ) : (
@@ -191,22 +179,20 @@ export function HistorySheet({
           </div>
         </div>
       </SheetContent>
-      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Restore this version?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {path} will be replaced with the version from {formatWhen(confirm?.saved_at)}. The current content is saved to the history
-              first, so this can be undone.
-              {confirm && hasUnsaved?.() ? " Unsaved changes in the editor will conflict with the restored version." : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => confirm && void restore(confirm)}>Restore</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!confirm}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title="Restore this version?"
+        description={
+          <>
+            {path} will be replaced with the version from {formatWhen(confirm?.saved_at)}. The current content is saved to the history
+            first, so this can be undone.
+            {confirm && hasUnsaved?.() ? " Unsaved changes in the editor will conflict with the restored version." : null}
+          </>
+        }
+        action="Restore"
+        onAction={() => confirm && void restore(confirm)}
+      />
     </Sheet>
   );
 }

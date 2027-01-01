@@ -13,6 +13,7 @@ import { optimisticHide, settleOptimistic, unhideOptimistic } from "@/lib/hiding
 import { setHidingState } from "@/lib/hiding/state-store";
 import { request } from "@/lib/roots/roots-api";
 import { newClientId } from "@/lib/util/client-id";
+import { pluralSuffix } from "@/lib/files/format";
 
 /** Sent with every update and echoed in the SSE "hiding" event. */
 export const hidingClientId = newClientId();
@@ -136,7 +137,7 @@ export async function getCounts(root: string, paths: string[], signal?: AbortSig
 
 /** "3 items hidden, 1 shown" (null when nothing changed). */
 export function appliedSummary(applied: HidingUpdateResult["applied"]): string | null {
-  const n = (k: number) => `${k.toLocaleString()}${applied.truncated ? "+" : ""} item${k === 1 ? "" : "s"}`;
+  const n = (k: number) => `${k.toLocaleString()}${applied.truncated ? "+" : ""} item${pluralSuffix(k)}`;
   const parts: string[] = [];
   if (applied.hidden.length) parts.push(`${n(applied.hidden.length)} hidden`);
   if (applied.shown.length) parts.push(`${n(applied.shown.length)} shown`);

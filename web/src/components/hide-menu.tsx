@@ -11,6 +11,7 @@ import { ContextMenuItem } from "@/components/ui/context-menu";
 import { errorMessage } from "@/lib/api";
 import { hidePaths, showPaths } from "@/lib/hiding/api";
 import { basename } from "@/lib/files/paths";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 
 export interface HidingCtx {
   hide: (path: string) => void;
@@ -26,7 +27,7 @@ export function useHidingCtx(root: string | null): HidingCtx | null {
       hide: (path) => {
         hidePaths(root, [path]).then(() => {
           toast(`Hidden ${basename(path)}`, {
-            action: { label: "Undo", onClick: () => void showPaths(root, [path]).catch(fail) },
+            action: { label: COMMON_MESSAGES.undo, onClick: () => void showPaths(root, [path]).catch(fail) },
           });
         }, fail);
       },

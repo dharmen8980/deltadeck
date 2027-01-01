@@ -22,19 +22,22 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialogAction } from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonStack } from "@/components/common/states";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TooltipButton } from "@/components/tooltip-button";
+import { WithTooltip } from "@/components/common/with-tooltip";
+import { TooltipButton } from "@/components/common/tooltip-button";
 import { ViewerError } from "@/components/viewers/common";
 import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown-viewer";
 import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
+import { useHotkey } from "@/hooks/use-hotkey";
 import { useRoute } from "@/hooks/use-route";
-import { ApiError, errorMessage, type FileInfo } from "@/lib/api";
-import { copyText } from "@/lib/util/clipboard";
+import { errorMessage, hasStatus, HTTP, type FileInfo } from "@/lib/api";
+import { copyWithToast } from "@/lib/util/clipboard";
 import { editApi, editMaxBytes, sizeLimitLabel } from "@/lib/edit/edit-api";
 import { loadEditable, type EditableText } from "@/lib/edit/load-for-edit";
 import { utf8Length } from "@/lib/edit/name-rules";
@@ -49,6 +52,8 @@ import type { CodeEditorHandle } from "./code-editor";
 import { useEditOps } from "./edit-context";
 import { DiffView } from "@/components/diff/diff-view";
 import { editWrapKey, STORAGE_KEYS } from "@/lib/constants/storage-keys";
+import { pluralSuffix } from "@/lib/files/format";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 
 const CodeEditor = lazy(() => import("./code-editor"));
 
@@ -248,7 +253,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
       try {
         theirs = await loadEditable(pathRef.current, undefined, maxBytesRef.current, secretRef.current);
       } catch (e) {
-        if (e instanceof ApiError && e.status === 404 && gen === saveGenRef.current && !savingRef.current) {
+        if (hasStatus(e, HTTP.NOT_FOUND) && gen === saveGenRef.current && !savingRef.current) {
           setMissing(true);
           missingRef.current = true;
           updateDirty();
@@ -363,7 +368,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         ok = true;
         return true;
       } catch (e) {
-        if (e instanceof ApiError && e.status === 409) {
+        if (hasStatus(e, HTTP.CONFLICT)) {
           const theirs = await loadEditable(target, undefined, maxBytesRef.current, secretRef.current).catch(() => null);
           if (adoptIfEqual(theirs)) {
             // The file on disk already holds exactly the editor's text.
@@ -372,13 +377,13 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
           }
           if (theirs && theirs.sha256 === baseRef.current.sha256 && !creating) {
             // Nothing changed after all (e.g. a racing touch): just report the error.
-            toast.error("Could not save", { description: errorMessage(e) });
+            toast.error(COMMON_MESSAGES.couldNotSave, { description: errorMessage(e) });
           } else {
             setConflict({ theirs, reason: "save" });
           }
           return false;
         }
-        toast.error("Could not save", { description: errorMessage(e) });
+        toast.error(COMMON_MESSAGES.couldNotSave, { description: errorMessage(e) });
         return false;
       } finally {
         savingRef.current = false;
@@ -408,39 +413,42 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
   );
 
   // Cmd/Ctrl-S anywhere while editing (CodeMirror handles it itself when focused).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        void doSave(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [doSave]);
+  useHotkey(
+    useCallback(
+      (e: KeyboardEvent) => {
+        if (e.defaultPrevented) return;
+        if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          void doSave(false);
+        }
+      },
+      [doSave],
+    ),
+  );
 
   // Esc leaves the editor from anywhere (toolbar, body after a dialog closed), not only from
   // inside CodeMirror, which handles its own Esc (search panel first, then onEscape).
-  useEffect(() => {
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
-      const t = e.target instanceof Element ? e.target : null;
-      if (t?.closest(".cm-editor")) return;
-      if (isTypingTarget(t) || t?.closest("[role=menu], [role=listbox]")) return;
-      // capture phase: a dialog, menu or popover that is about to close on this Esc is still here
-      if (
-        document.querySelector(
-          "[role=dialog]:not([data-state=closed]), [role=alertdialog]:not([data-state=closed]), [role=menu]:not([data-state=closed]), [data-radix-popper-content-wrapper]:not(:has([role=tooltip])):not(:has([data-state=closed])), .cm-search",
+  useHotkey(
+    useCallback(
+      (e: KeyboardEvent) => {
+        if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+        const t = e.target instanceof Element ? e.target : null;
+        if (t?.closest(".cm-editor")) return;
+        if (isTypingTarget(t) || t?.closest("[role=menu], [role=listbox]")) return;
+        // capture phase: a dialog, menu or popover that is about to close on this Esc is still here
+        if (
+          document.querySelector(
+            "[role=dialog]:not([data-state=closed]), [role=alertdialog]:not([data-state=closed]), [role=menu]:not([data-state=closed]), [data-radix-popper-content-wrapper]:not(:has([role=tooltip])):not(:has([data-state=closed])), .cm-search",
+          )
         )
-      )
-        return;
-      e.preventDefault();
-      onExit();
-    };
-    window.addEventListener("keydown", onEsc, true);
-    return () => window.removeEventListener("keydown", onEsc, true);
-  }, [onExit]);
+          return;
+        e.preventDefault();
+        onExit();
+      },
+      [onExit],
+    ),
+    { capture: true },
+  );
 
   // ---------- conflict actions ----------
 
@@ -464,8 +472,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
   };
   const copyMine = async () => {
     const t = editorRef.current?.getText() ?? "";
-    if (await copyText(t)) toast.success("Your version is on the clipboard");
-    else toast.error("Could not copy to clipboard");
+    await copyWithToast(t, "Your version is on the clipboard");
   };
 
   // ---------- images pasted/dropped into markdown ----------
@@ -493,12 +500,12 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
           try {
             await editApi.mkdir(assets);
           } catch (e) {
-            if (!(e instanceof ApiError && e.status === 409)) throw e;
+            if (!hasStatus(e, HTTP.CONFLICT)) throw e;
           }
           const r = await editApi.upload(assets, named);
           const links = imageLinks(r.paths ?? [], docDir);
           if (links.length) editorRef.current?.insertAt(pos, links.join("\n"), true);
-          toast.success(`Uploaded ${links.length} image${links.length === 1 ? "" : "s"}`, {
+          toast.success(`Uploaded ${links.length} image${pluralSuffix(links.length)}`, {
             description: (r.paths ?? []).join(", "),
           });
         } catch (e) {
@@ -576,14 +583,11 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
             </ToggleGroupItem>
           </ToggleGroup>
         ) : null}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Toggle size="sm" pressed={wrap} onPressedChange={setWrap} aria-label="Wrap long lines">
-              <WrapTextIcon />
-            </Toggle>
-          </TooltipTrigger>
-          <TooltipContent>Wrap long lines</TooltipContent>
-        </Tooltip>
+        <WithTooltip tip="Wrap long lines">
+          <Toggle size="sm" pressed={wrap} onPressedChange={setWrap} aria-label="Wrap long lines">
+            <WrapTextIcon />
+          </Toggle>
+        </WithTooltip>
         <TooltipButton
           label="Find and replace (⌘F)"
           onClick={() => {
@@ -616,7 +620,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         ) : null}
         <div className="flex-1" />
         <span className="mr-1 hidden text-xs text-muted-foreground sm:inline" aria-live="polite">
-          {saving ? "Saving..." : dirty ? "Unsaved changes" : loaded ? "All changes saved" : ""}
+          {saving ? COMMON_MESSAGES.saving : dirty ? "Unsaved changes" : loaded ? "All changes saved" : ""}
         </span>
         {secret ? null : (
           <TooltipButton label="Version history" onClick={() => onOpenHistory(path)}>
@@ -718,11 +722,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
               />
             </Suspense>
           ) : (
-            <div className="space-y-2 p-4">
-              <Skeleton className="h-4 w-2/3" />
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-4 w-3/5" />
-            </div>
+            <SkeletonStack className="space-y-2 p-4" rows={["h-4 w-2/3", "h-4 w-1/2", "h-4 w-3/5"]} />
           )}
         </div>
         {showPreview ? (
@@ -746,31 +746,30 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
         ) : null}
       </div>
 
-      <AlertDialog open={!!jsonDialog} onOpenChange={(o) => !o && setJsonDialog(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>This is not valid JSON</AlertDialogTitle>
-            <AlertDialogDescription>
-              Line {jsonDialog?.line}, column {jsonDialog?.col}: {jsonDialog?.message}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="outline"
-              onClick={() => {
-                const p = jsonDialog;
-                if (p) requestAnimationFrame(() => editorRef.current?.gotoLine(p.line, p.col));
-              }}
-            >
-              Go to error
-            </AlertDialogAction>
-            <AlertDialogAction variant="destructive" onClick={() => void doSave(true)}>
-              Save anyway
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!jsonDialog}
+        onOpenChange={(o) => !o && setJsonDialog(null)}
+        title="This is not valid JSON"
+        description={
+          <>
+            Line {jsonDialog?.line}, column {jsonDialog?.col}: {jsonDialog?.message}
+          </>
+        }
+        extra={
+          <AlertDialogAction
+            variant="outline"
+            onClick={() => {
+              const p = jsonDialog;
+              if (p) requestAnimationFrame(() => editorRef.current?.gotoLine(p.line, p.col));
+            }}
+          >
+            Go to error
+          </AlertDialogAction>
+        }
+        action="Save anyway"
+        actionVariant="destructive"
+        onAction={() => void doSave(true)}
+      />
     </div>
   );
 }

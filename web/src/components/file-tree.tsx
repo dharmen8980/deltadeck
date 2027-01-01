@@ -25,16 +25,10 @@ import {
   XIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AppLink } from "@/components/common/app-link";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { useFileDrop } from "@/hooks/use-file-drop";
+import { useHotkey } from "@/hooks/use-hotkey";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -43,7 +37,6 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -74,14 +67,14 @@ import {
   SidebarMenuSub,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipButton } from "@/components/common/tooltip-button";
 import { FileKindIcon } from "@/components/file-icon";
 import { SidebarEdge } from "@/components/resize-handle";
 import { useChanges } from "@/components/changes/changes-context";
 import { useChangesSource, WhatsNewPanel } from "@/components/changes/whats-new";
 import { useGit } from "@/components/git/git-context";
 import { useUncommittedSource } from "@/components/git/uncommitted-source";
-import { formatRelative } from "@/lib/files/format";
+import { formatRelative, pluralSuffix } from "@/lib/files/format";
 import { isTypingTarget } from "@/lib/keys/keys";
 import { type FileEntry, type FileKind, type TreeResponse } from "@/lib/api";
 import { cancelPrefetch, prefetchFile } from "@/lib/files/file-cache";
@@ -89,7 +82,8 @@ import { changedDirsOf } from "@/lib/changes/change-rules";
 import { dirname, viewerHref } from "@/lib/files/paths";
 import { filterFiles, IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
-import { copyText } from "@/lib/util/clipboard";
+import { copyWithToast } from "@/lib/util/clipboard";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { HideItem, useHidingCtx, type HidingCtx } from "@/components/hide-menu";
 
 interface TreeCtx {
@@ -110,6 +104,8 @@ interface TreeCtx {
   hiding: HidingCtx | null;
 }
 
+/** Hovering a closed folder this long during a drag opens it. */
+const DRAG_EXPAND_DWELL_MS = 700;
 const DROP_CLASS = "data-[drop=true]:bg-primary/15 data-[drop=true]:ring-1 data-[drop=true]:ring-primary";
 /** Menu order and labels for the file type filter. */
 const KIND_LABELS: [FileKind, string][] = [
@@ -225,9 +221,7 @@ function FolderMenu({ ops, path, extra, children }: { ops: EditOps; path: string
 function RowMenu({ ops, path, extra, children }: { ops: EditOps | null; path: string; extra: ReactNode; children: ReactNode }) {
   const copy = () => {
     if (ops) return ops.copyPath(path);
-    void copyText(path).then((ok) =>
-      ok ? toast.success("Path copied", { description: path }) : toast.error("Could not copy to clipboard"),
-    );
+    void copyWithToast(path, COMMON_MESSAGES.pathCopied, path);
   };
   return (
     <ContextMenu>
@@ -299,18 +293,14 @@ function FileLink({
       data-path={file.path}
       className={cn("h-auto min-h-7 py-1", ACTIVE_CLASS, ops && DROP_CLASS, file.ignored && IGNORED_CLASS)}
     >
-      <a
-        href={viewerHref(file.path)}
+      <AppLink
+        path={file.path}
         title={
           (changed
             ? `${file.path} · changed since you last viewed it${active ? " (counts as seen when you leave it)" : ""}`
             : file.path) + (file.ignored ? ` · ${IGNORED_NOTE}` : "")
         }
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-          e.preventDefault();
-          onOpen(file.path);
-        }}
+        onOpen={() => onOpen(file.path)}
         onDragStart={ops ? (e) => startRowDrag(e, file.path, false) : undefined}
         {...prefetchHandlers(file)}
       >
@@ -330,7 +320,7 @@ function FileLink({
           </>
         ) : null}
         {hint ? <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">{hint}</span> : null}
-      </a>
+      </AppLink>
     </SidebarMenuButton>
   );
   return (
@@ -353,7 +343,7 @@ function FileLink({
 const DirItem = memo(function DirItem({ node, ctx }: { node: DirNode; ctx: TreeCtx }) {
   const open = ctx.expanded.has(node.path);
   const nChanged = ctx.changedDirs.get(node.path) ?? 0;
-  const changedLabel = `${nChanged} changed file${nChanged === 1 ? "" : "s"}`;
+  const changedLabel = `${nChanged} changed file${pluralSuffix(nChanged)}`;
   const title =
     (nChanged ? `${node.path} · ${changedLabel} since you last viewed them` : node.path) +
     (node.ignored ? ` · ${IGNORED_NOTE}` : "");
@@ -497,31 +487,23 @@ function ClearHistoryDialog({ open, onOpenChange, onClear }: { open: boolean; on
     else toast.error("Could not clear the changes history");
   };
   return (
-    <AlertDialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Clear the changes history?</AlertDialogTitle>
-          <AlertDialogDescription>
-            The viewer forgets which version of each file in this folder you last viewed, and the saved copies used for
-            the highlights and diffs. Every dot and banner goes away, in every tab. Files count as never opened: they
-            get a dot again only after you view them and they change. This cannot be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={busy}
-            variant="destructive"
-            onClick={(e) => {
-              e.preventDefault();
-              void run();
-            }}
-          >
-            {busy ? "Clearing..." : "Clear history"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(o) => !busy && onOpenChange(o)}
+      title="Clear the changes history?"
+      description={
+        <>
+          The viewer forgets which version of each file in this folder you last viewed, and the saved copies used for
+          the highlights and diffs. Every dot and banner goes away, in every tab. Files count as never opened: they
+          get a dot again only after you view them and they change. This cannot be undone.
+        </>
+      }
+      action={busy ? "Clearing..." : "Clear history"}
+      actionVariant="destructive"
+      onAction={() => void run()}
+      keepOpen
+      busy={busy}
+    />
   );
 }
 
@@ -543,22 +525,23 @@ export function FileTree(props: FileTreeProps) {
   const { open: sidebarOpen, openMobile, setOpen: setSidebarOpen, setOpenMobile, isMobile } = useSidebar();
   // w: open / close What's new (ignored while typing; n / p are the banner's, / is search).
   // With the sidebar hidden it always shows the feed, so one press is enough.
-  useEffect(() => {
-    if (!feedSources.length) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "w" || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
-      if (isTypingTarget(e.target)) return;
-      e.preventDefault();
-      const shown = isMobile ? openMobile : sidebarOpen;
-      if (!shown) {
-        if (isMobile) setOpenMobile(true);
-        else setSidebarOpen(true);
-        setFeedOpen(true);
-      } else setFeedOpen(!feedOpen);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [feedSources.length, feedOpen, isMobile, openMobile, sidebarOpen, setOpenMobile, setSidebarOpen]);
+  useHotkey(
+    useCallback(
+      (e: KeyboardEvent) => {
+        if (e.key !== "w" || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
+        if (isTypingTarget(e.target)) return;
+        e.preventDefault();
+        const shown = isMobile ? openMobile : sidebarOpen;
+        if (!shown) {
+          if (isMobile) setOpenMobile(true);
+          else setSidebarOpen(true);
+          setFeedOpen(true);
+        } else setFeedOpen(!feedOpen);
+      },
+      [feedOpen, isMobile, openMobile, sidebarOpen, setOpenMobile, setSidebarOpen],
+    ),
+    { enabled: feedSources.length > 0 },
+  );
   const kindSet = useMemo(() => new Set(kinds), [kinds]);
   const changedDirs = useMemo(() => changedDirsOf(changed), [changed]);
   /** File type and "changed since viewed" filters; the open file stays visible after a click. */
@@ -578,7 +561,7 @@ export function FileTree(props: FileTreeProps) {
   }, [tree]);
   const activeFilters = kinds.length + (changedOnly ? 1 : 0);
   const filterParts = [
-    ...(kinds.length ? [`${kinds.length} file type${kinds.length === 1 ? "" : "s"}`] : []),
+    ...(kinds.length ? [`${kinds.length} file type${pluralSuffix(kinds.length)}`] : []),
     ...(changedOnly ? ["changed since viewed"] : []),
   ];
   const filterLabel = filterParts.length ? `Filter: ${filterParts.join(", ")}` : "Filter files";
@@ -618,46 +601,36 @@ export function FileTree(props: FileTreeProps) {
     }
     return { dir: "", el: group };
   };
-  const dropHandlers = ops
-    ? {
-        onDragOver: (e: React.DragEvent<HTMLElement>) => {
-          const kind = hasDrag(e.dataTransfer);
-          if (!kind) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = kind === "row" ? "move" : "copy";
-          const { dir, el } = dropTarget(e.target, e.currentTarget);
-          setDropEl(el);
-          // Hovering a closed folder for a moment opens it.
-          if (dir && !expanded.has(dir)) {
-            if (expandTimer.current?.dir !== dir) {
-              clearExpandTimer();
-              expandTimer.current = { dir, id: setTimeout(() => onToggle(dir, true), 700) };
-            }
-          } else clearExpandTimer();
-        },
-        onDragLeave: (e: React.DragEvent<HTMLElement>) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-            setDropEl(null);
-            clearExpandTimer();
-          }
-        },
-        onDrop: (e: React.DragEvent<HTMLElement>) => {
-          const kind = hasDrag(e.dataTransfer);
-          setDropEl(null);
+  const drop = useFileDrop({
+    accept: hasDrag,
+    effect: (kind) => (kind === "row" ? "move" : "copy"),
+    onOver: (e) => {
+      const { dir, el } = dropTarget(e.target, e.currentTarget);
+      setDropEl(el);
+      // Hovering a closed folder for a moment opens it.
+      if (dir && !expanded.has(dir)) {
+        if (expandTimer.current?.dir !== dir) {
           clearExpandTimer();
-          if (!kind) return;
-          e.preventDefault();
-          const { dir } = dropTarget(e.target, e.currentTarget);
-          if (kind === "row") {
-            const p = readDrag(e.dataTransfer);
-            if (p) ops.dropMove(p.path, dir, p.isDir);
-          } else {
-            const files = Array.from(e.dataTransfer.files ?? []);
-            if (files.length) ops.upload(dir, files);
-          }
-        },
+          expandTimer.current = { dir, id: setTimeout(() => onToggle(dir, true), DRAG_EXPAND_DWELL_MS) };
+        }
+      } else clearExpandTimer();
+    },
+    onLeave: () => {
+      setDropEl(null);
+      clearExpandTimer();
+    },
+    onDrop: (e, kind) => {
+      const { dir } = dropTarget(e.target, e.currentTarget);
+      if (kind === "row") {
+        const p = readDrag(e.dataTransfer);
+        if (p) ops?.dropMove(p.path, dir, p.isDir);
+      } else {
+        const files = Array.from(e.dataTransfer.files ?? []);
+        if (files.length) ops?.upload(dir, files);
       }
-    : {};
+    },
+  });
+  const dropHandlers = ops ? drop : {};
 
   const recent = useMemo(
     () =>
@@ -716,16 +689,9 @@ export function FileTree(props: FileTreeProps) {
           </a>
           {props.rootSwitcher}
           <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="Sort">
-                    {sort === "mtime" ? <CalendarClockIcon /> : <ArrowDownAZIcon />}
-                  </Button>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent>Sort: {sort === "mtime" ? "modified time" : "name"}</TooltipContent>
-            </Tooltip>
+            <TooltipButton label="Sort" tip={<>Sort: {sort === "mtime" ? "modified time" : "name"}</>} trigger={DropdownMenuTrigger}>
+              {sort === "mtime" ? <CalendarClockIcon /> : <ArrowDownAZIcon />}
+            </TooltipButton>
             <DropdownMenuContent align="end" className="min-w-44">
               <DropdownMenuLabel className="flex items-center gap-1.5">
                 <ArrowUpDownIcon className="size-3.5" /> Sort by
@@ -741,26 +707,20 @@ export function FileTree(props: FileTreeProps) {
             </DropdownMenuContent>
           </DropdownMenu>
           <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant={activeFilters ? "secondary" : "ghost"}
-                    size="icon-sm"
-                    aria-label="Filter files"
-                    className="relative"
-                  >
-                    <FunnelIcon />
-                    {activeFilters ? (
-                      <span className="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-primary text-[9px] text-primary-foreground">
-                        {activeFilters}
-                      </span>
-                    ) : null}
-                  </Button>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent>{filterLabel}</TooltipContent>
-            </Tooltip>
+            <TooltipButton
+              label="Filter files"
+              tip={filterLabel}
+              trigger={DropdownMenuTrigger}
+              variant={activeFilters ? "secondary" : "ghost"}
+              className="relative"
+            >
+              <FunnelIcon />
+              {activeFilters ? (
+                <span className="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-primary text-[9px] text-primary-foreground">
+                  {activeFilters}
+                </span>
+              ) : null}
+            </TooltipButton>
             <DropdownMenuContent align="end" className="min-w-56">
               <DropdownMenuLabel>File types</DropdownMenuLabel>
               {KIND_LABELS.filter(([k]) => kindCounts.has(k) || kindSet.has(k)).map(([k, label]) => (
@@ -859,7 +819,7 @@ export function FileTree(props: FileTreeProps) {
         ) : filtered ? (
           <SidebarGroup>
             <SidebarGroupLabel>
-              {filtered.length} match{filtered.length === 1 ? "" : "es"}
+              {filtered.length} match{pluralSuffix(filtered.length, "es")}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">

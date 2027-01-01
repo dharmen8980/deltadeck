@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useWindowEvent } from "@/hooks/use-window-event";
 import { FolderIcon, FolderOpenIcon, FolderSearchIcon, SettingsIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipButton } from "@/components/common/tooltip-button";
 import { errorMessage } from "@/lib/api";
 import { PICK_EVENT as PICK_FOLDER_EVENT } from "@/lib/desktop/contract";
 import { rootsApi, type RootsInfo } from "@/lib/roots/roots-api";
@@ -120,11 +122,10 @@ function useMenuPick(pick: () => Promise<void>) {
   useEffect(() => {
     pickRef.current = pick;
   }, [pick]);
-  useEffect(() => {
-    const onPick = () => void pickRef.current();
-    window.addEventListener(PICK_FOLDER_EVENT, onPick);
-    return () => window.removeEventListener(PICK_FOLDER_EVENT, onPick);
-  }, []);
+  useWindowEvent(
+    PICK_FOLDER_EVENT,
+    useCallback(() => void pickRef.current(), []),
+  );
 }
 
 /** Always-mounted listener for the desktop menu's Open Folder... in the shell: the sidebar (and its
@@ -141,16 +142,9 @@ export function RootSwitcher({ rootPath, ...opts }: RootActionOpts & { rootPath:
   const recent = (info?.recent ?? []).filter((p) => p !== current);
   return (
     <DropdownMenu onOpenChange={(o) => o && void load()}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Folder settings" disabled={picking}>
-              <SettingsIcon />
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>Folder settings</TooltipContent>
-      </Tooltip>
+      <TooltipButton label="Folder settings" trigger={DropdownMenuTrigger} disabled={picking}>
+        <SettingsIcon />
+      </TooltipButton>
       <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Current folder</DropdownMenuLabel>
         <div className="flex items-center gap-1.5 px-1.5 pb-1.5 text-sm" title={current ?? undefined}>
@@ -163,7 +157,7 @@ export function RootSwitcher({ rootPath, ...opts }: RootActionOpts & { rootPath:
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Recent folders</DropdownMenuLabel>
         {!info ? (
-          <div className="px-1.5 py-1 text-xs text-muted-foreground">Loading...</div>
+          <div className="px-1.5 py-1 text-xs text-muted-foreground">{COMMON_MESSAGES.loading}</div>
         ) : recent.length === 0 ? (
           <div className="px-1.5 py-1 text-xs text-muted-foreground">No other recent folders.</div>
         ) : (

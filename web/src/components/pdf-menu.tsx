@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { ChevronDownIcon, FileDownIcon, Loader2Icon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -15,12 +14,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipButton } from "@/components/common/tooltip-button";
 import { pdfUrl, type FileInfo, type PdfOptions } from "@/lib/api";
+import { API_MESSAGES } from "@/lib/api/messages";
+import { pluralSuffix } from "@/lib/files/format";
+import { saveBlob } from "@/lib/util/download";
 import { createPref, usePref } from "@/lib/prefs/prefs";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 
 // "auto": portrait, but landscape for a standalone diagram that prints larger that way
+/** How long the downloaded PDF's blob URL stays valid (the diagram downloads keep BLOB_URL_REVOKE_MS). */
+const PDF_BLOB_REVOKE_MS = 30_000;
 const DEFAULTS: PdfOptions = { paper: "a4", orientation: "auto", toc: false };
 const ORIENTATIONS: PdfOptions["orientation"][] = ["auto", "portrait", "landscape"];
 
@@ -83,26 +87,19 @@ export function PdfMenu({ file }: { file: FileInfo }) {
       try {
         res = await fetch(pdfUrl(file.path, o), { cache: "no-store", credentials: "same-origin" });
       } catch {
-        throw new Error("Cannot reach the viewer server.");
+        throw new Error(API_MESSAGES.unreachable);
       }
       if (!res.ok) throw new Error(await errorDetail(res));
       const blob = await res.blob();
       if (blob.type !== "application/pdf") throw new Error("The server did not return a PDF.");
       const stem = file.name.replace(/\.[^.]+$/, "") || file.name;
       const name = filenameFrom(res, `${stem}.pdf`);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      saveBlob(blob, name, PDF_BLOB_REVOKE_MS);
       const mErr = Number(res.headers.get("x-pdf-mermaid-errors") ?? 0);
       const iErr = Number(res.headers.get("x-pdf-image-errors") ?? 0);
       const warn = [
-        mErr ? `${mErr} diagram${mErr === 1 ? "" : "s"} failed to render` : "",
-        iErr ? `${iErr} image${iErr === 1 ? "" : "s"} missing` : "",
+        mErr ? `${mErr} diagram${pluralSuffix(mErr)} failed to render` : "",
+        iErr ? `${iErr} image${pluralSuffix(iErr)} missing` : "",
       ].filter(Boolean);
       if (warn.length) toast.warning(`Downloaded ${name}`, { id, description: warn.join(", ") });
       else toast.success(`Downloaded ${name}`, { id, description: undefined });
@@ -117,18 +114,18 @@ export function PdfMenu({ file }: { file: FileInfo }) {
 
   return (
     <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-1 px-2" aria-label="Download PDF" disabled={busy}>
-              {busy ? <Loader2Icon className="animate-spin" /> : <FileDownIcon />}
-              <span className="hidden text-xs sm:inline">PDF</span>
-              <ChevronDownIcon className="size-3 opacity-60" />
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>{busy ? "Generating PDF..." : "Download as PDF"}</TooltipContent>
-      </Tooltip>
+      <TooltipButton
+        label="Download PDF"
+        tip={busy ? "Generating PDF..." : "Download as PDF"}
+        trigger={DropdownMenuTrigger}
+        size="sm"
+        className="gap-1 px-2"
+        disabled={busy}
+      >
+        {busy ? <Loader2Icon className="animate-spin" /> : <FileDownIcon />}
+        <span className="hidden text-xs sm:inline">PDF</span>
+        <ChevronDownIcon className="size-3 opacity-60" />
+      </TooltipButton>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem disabled={busy} onSelect={() => download(opts)}>
           {busy ? <Loader2Icon className="animate-spin" /> : <FileDownIcon />} Download PDF

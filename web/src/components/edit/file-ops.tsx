@@ -3,13 +3,14 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { FolderIcon } from "lucide-react";
 import { toast } from "sonner";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiError, errorMessage, type AppConfig, type TreeResponse } from "@/lib/api";
-import { copyText } from "@/lib/util/clipboard";
+import { errorMessage, hasStatus, HTTP, type AppConfig, type TreeResponse } from "@/lib/api";
+import { copyWithToast } from "@/lib/util/clipboard";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { editApi, editMaxBytes } from "@/lib/edit/edit-api";
 import { foldName, nameRules, validateName } from "@/lib/edit/name-rules";
 import { uploadProblem } from "@/lib/edit/upload-rules";
@@ -19,6 +20,7 @@ import { useReturnFocus } from "@/lib/layout/return-focus";
 import { EditOpsContext, ownMoves, type EditOps } from "./edit-context";
 import { HistorySheet } from "./history-sheet";
 import { TrashSheet } from "./trash-sheet";
+import { pluralSuffix } from "@/lib/files/format";
 
 type NameMode = "newFile" | "newFolder" | "rename" | "duplicate";
 
@@ -106,12 +108,12 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
           action: opts.undo
             ? undefined
             : {
-                label: "Undo",
+                label: COMMON_MESSAGES.undo,
                 onClick: () => void move(to, from, { undo: true, isDir: opts.isDir }),
               },
         });
       } catch (e) {
-        if (e instanceof ApiError && e.status === 409 && !opts.overwrite && !opts.isDir) {
+        if (hasStatus(e, HTTP.CONFLICT) && !opts.overwrite && !opts.isDir) {
           toast.error("Something already exists there", {
             description: `${to}: ${errorMessage(e)}`,
             action: {
@@ -147,15 +149,15 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
       }
       if (problems.length) toast.error(`${problems.length} file(s) not uploaded`, { description: problems.join("\n") });
       if (!ok.length) return;
-      const id = toast.loading(`Uploading ${ok.length} file${ok.length === 1 ? "" : "s"}...`);
+      const id = toast.loading(`Uploading ${ok.length} file${pluralSuffix(ok.length)}...`);
       try {
         const r = await editApi.upload(dir, ok);
         refresh();
         const paths = r.paths ?? [];
-        toast.success(`Uploaded ${paths.length} file${paths.length === 1 ? "" : "s"} to ${dir || "the root"}`, {
+        toast.success(`Uploaded ${paths.length} file${pluralSuffix(paths.length)} to ${dir || "the root"}`, {
           id,
           description: paths.join("\n"),
-          action: paths.length === 1 ? { label: "Open", onClick: () => onOpen(paths[0]) } : undefined,
+          action: paths.length === 1 ? { label: COMMON_MESSAGES.open, onClick: () => onOpen(paths[0]) } : undefined,
         });
       } catch (e) {
         toast.error("Upload failed", { id, description: errorMessage(e) });
@@ -174,13 +176,13 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
           description: path,
           action: r.trash_id
             ? {
-                label: "Undo",
+                label: COMMON_MESSAGES.undo,
                 onClick: () => {
                   editApi
                     .restoreTrash(r.trash_id)
                     .then(() => {
                       refresh();
-                      toast.success("Restored", { description: path, action: { label: "Open", onClick: () => onOpen(path) } });
+                      toast.success("Restored", { description: path, action: { label: COMMON_MESSAGES.open, onClick: () => onOpen(path) } });
                     })
                     .catch((e) => toast.error("Could not restore", { description: errorMessage(e) }));
                 },
@@ -220,7 +222,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
         await editApi.copy(st.path, target);
         refresh();
         setNameState(null);
-        toast.success("Duplicated", { description: `${st.path} → ${target}`, action: { label: "Open", onClick: () => onOpen(target) } });
+        toast.success("Duplicated", { description: `${st.path} → ${target}`, action: { label: COMMON_MESSAGES.open, onClick: () => onOpen(target) } });
       } else if (st.mode === "rename" && st.path) {
         setNameState(null);
         if (target !== st.path) await doMove(st.path, target, { isDir: st.isDir });
@@ -265,7 +267,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
           title: `Move ${basename(from)}?`,
           description: (
             <>
-              Move <code className="text-xs">{from}</code> into <code className="text-xs">{toDir || "the root folder"}</code>? Links
+              Move <code className="text-xs">{from}</code> into <code className="text-xs">{toDir || COMMON_MESSAGES.rootFolder}</code>? Links
               inside other documents are not updated.
             </>
           ),
@@ -279,9 +281,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
       },
       copyPath: (path) => {
         const text = `${repoPrefix}${path}`;
-        void copyText(text).then((ok) =>
-          ok ? toast.success("Path copied", { description: text }) : toast.error("Could not copy to clipboard"),
-        );
+        void copyWithToast(text, COMMON_MESSAGES.pathCopied, text);
       },
       remove: (path, isDir) => {
         const unsaved = hasUnsaved(path);
@@ -369,7 +369,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
             <DialogHeader>
               <DialogTitle>{nameTitle}</DialogTitle>
               <DialogDescription>
-                In <code className="text-xs">{nameState?.dir || "the root folder"}</code>.
+                In <code className="text-xs">{nameState?.dir || COMMON_MESSAGES.rootFolder}</code>.
                 {nameState?.mode === "rename" ? " Links inside other documents are not updated." : null}
               </DialogDescription>
             </DialogHeader>
@@ -451,22 +451,17 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
-        <AlertDialogContent onCloseAutoFocus={confirmFocus}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{confirm?.title}</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div>{confirm?.description}</div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant={confirm?.destructive ? "destructive" : "default"} onClick={() => confirm?.run()}>
-              {confirm?.label}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!confirm}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        onCloseAutoFocus={confirmFocus}
+        title={confirm?.title}
+        description={confirm?.description}
+        descriptionAsBlock
+        action={confirm?.label}
+        actionVariant={confirm?.destructive ? "destructive" : "default"}
+        onAction={() => confirm?.run()}
+      />
 
       <HistorySheet
         path={historyPath ?? ""}
@@ -482,7 +477,7 @@ export function FileOpsProvider(props: FileOpsProviderProps) {
         rules={rules}
         onRestored={(path) => {
           refresh();
-          toast.success("Restored from Trash", { description: path, action: { label: "Open", onClick: () => onOpen(path) } });
+          toast.success("Restored from Trash", { description: path, action: { label: COMMON_MESSAGES.open, onClick: () => onOpen(path) } });
         }}
         onUndoMove={(from, to) => doMove(from, to, { undo: true })}
       />

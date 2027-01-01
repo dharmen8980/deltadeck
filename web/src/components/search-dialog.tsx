@@ -21,6 +21,7 @@ import { dirname } from "@/lib/files/paths";
 import { searchCoverageHint, searchCoverageNotice } from "@/lib/find/search-coverage";
 import { IGNORED_CLASS, IGNORED_NOTE } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
+import { pluralSuffix } from "@/lib/files/format";
 
 const TYPE_CHIPS = ["md", "mmd", "docx", "py", "sh", "json", "jsonl", "log", "out", "txt", "csv"];
 const ALL = "__all__";
@@ -216,7 +217,7 @@ export function SearchDialog({
                         <span className="truncate font-medium">{hit.path}</span>
                         {hit.match_count ? (
                           <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                            {hit.match_count} match{hit.match_count === 1 ? "" : "es"}
+                            {hit.match_count} match{pluralSuffix(hit.match_count, "es")}
                           </span>
                         ) : null}
                       </CommandItem>

@@ -13,6 +13,8 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonStack } from "@/components/common/states";
+import { AppLink } from "@/components/common/app-link";
 import { FileKindIcon } from "@/components/file-icon";
 import { addWithToast, basketKind, itemsFor, reviewHunksOf, symbolsOf, useBasket } from "@/components/review/basket-context";
 import type { ChangeTracker } from "@/hooks/use-change-tracker";
@@ -21,7 +23,6 @@ import { hasLineMarks, isMarkdownText, isTracked, trackedMax } from "@/lib/chang
 import { diffVersions, summarizeChange, type ChangeSummary } from "@/lib/diff";
 import { formatRelative, plural } from "@/lib/files/format";
 import { useGitIgnored } from "@/lib/hiding/git-ignored";
-import { viewerHref } from "@/lib/files/paths";
 import { IGNORED_CLASS, IGNORED_NOTE } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
 import {
@@ -33,6 +34,7 @@ import {
   type SummaryLoader,
 } from "@/lib/changes/whats-new";
 import { SummaryText, summaryDetail, type SummaryDetail } from "./change-summary";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 
 /**
  * One mode of the What's new panel: where the rows come from, how a row's summary is
@@ -140,7 +142,7 @@ export function useChangesSource(tree: TreeResponse | null, tracker: ChangeTrack
     if (!prev.length) return;
     toast(prev.length === 1 ? "Marked as seen" : `Marked ${prev.length.toLocaleString()} files as seen`, {
       description: prev.length === 1 ? prev[0].path : undefined,
-      action: { label: "Undo", onClick: () => latest.current?.restoreSeen(prev) },
+      action: { label: COMMON_MESSAGES.undo, onClick: () => latest.current?.restoreSeen(prev) },
     });
   }, []);
   const markAllSeen = useCallback(() => markSeen(items.map((i) => i.path)), [markSeen, items]);
@@ -272,14 +274,10 @@ function FeedRow({
         isActive={active}
         className={cn("h-auto items-start py-1.5", onAddToBasket ? "pr-13" : onMarkSeen && "pr-7", activeClassName, ignored && IGNORED_CLASS)}
       >
-        <a
-          href={viewerHref(item.path)}
+        <AppLink
+          path={item.path}
           title={`${item.path}${ignored ? ` · ${IGNORED_NOTE}` : ""}${when ? ` · changed ${when}` : ""}${detail ? `: ${detail.text}` : ""}`}
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-            e.preventDefault();
-            onOpen(item.path);
-          }}
+          onOpen={() => onOpen(item.path)}
         >
           <FileKindIcon kind={item.kind as FileKind} className="mt-0.5 text-muted-foreground" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -297,7 +295,7 @@ function FeedRow({
               {detail ? <SummaryText detail={detail} /> : <Skeleton className="mt-0.5 h-3 w-28" />}
             </span>
           </span>
-        </a>
+        </AppLink>
       </SidebarMenuButton>
       {onMarkSeen ? (
         <SidebarMenuAction
@@ -416,10 +414,7 @@ export function WhatsNewPanel({
       ) : null}
       <SidebarGroupContent>
         {!source.ready ? (
-          <div className="space-y-2 px-2 py-1">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-2/3" />
-          </div>
+          <SkeletonStack className="space-y-2 px-2 py-1" rows={["h-4 w-3/4", "h-4 w-2/3"]} />
         ) : count ? (
           <SidebarMenu className="gap-0.5">
             {source.items.map((item) => (

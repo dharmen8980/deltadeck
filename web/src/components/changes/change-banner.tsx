@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, GitCommitHorizontalIcon, GitCompareIcon, HistoryIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DiffView } from "@/components/diff/diff-view";
@@ -10,6 +10,8 @@ import { DIFF_MAX_ROWS, sectionCount, summarizeChange } from "@/lib/diff";
 import { CHANGE_NAV_TARGETS as TARGETS } from "@/lib/diff/change-selectors";
 import { formatRelative } from "@/lib/files/format";
 import { isTypingTarget } from "@/lib/keys/keys";
+import { useHotkey } from "@/hooks/use-hotkey";
+import { PageBody } from "@/components/common/page-body";
 import type { GitCompareState } from "@/components/git/git-context";
 import { cn } from "@/lib/utils";
 import type { FileChangeState } from "./changes-context";
@@ -156,16 +158,17 @@ export function ChangeBanner({
     [diffInstead, setShowDiff],
   );
   // n / p: next / previous change (like a pager), ignored while typing.
-  useEffect(() => {
-    if (!canJump) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
-      if (e.key !== "n" && e.key !== "p") return;
-      if (jump(e.key === "n" ? 1 : -1)) e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [canJump, jump]);
+  useHotkey(
+    useCallback(
+      (e: KeyboardEvent) => {
+        if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+        if (e.key !== "n" && e.key !== "p") return;
+        if (jump(e.key === "n" ? 1 : -1)) e.preventDefault();
+      },
+      [jump],
+    ),
+    { enabled: canJump },
+  );
 
   const summary = <SummaryText detail={d} />;
 
@@ -261,7 +264,7 @@ export function ChangesDiff({ state, git }: { state: FileChangeState; git?: GitC
   const commit = git?.head?.headCommit ? ` (${git.head.headCommit})` : "";
   const oldLabel = git ? (git.isNew ? "not in the last commit" : `last commit${commit}`) : `as you last viewed it${when}`;
   return (
-    <div className="px-4 py-4 md:px-8">
+    <PageBody>
       <DiffView
         oldText={state.baseText}
         newText={state.currentText}
@@ -271,6 +274,6 @@ export function ChangesDiff({ state, git }: { state: FileChangeState; git?: GitC
         bodyClassName="max-h-none"
         maxRows={DIFF_MAX_ROWS}
       />
-    </div>
+    </PageBody>
   );
 }

@@ -5,13 +5,14 @@ import { createPortal } from "react-dom";
 import { CheckIcon, CopyIcon, PlusIcon } from "lucide-react";
 import { isTypingTarget } from "@/lib/keys/keys";
 import { toast } from "sonner";
-import { copyText } from "@/lib/util/clipboard";
+import { copyWithToast } from "@/lib/util/clipboard";
 import { REVIEW_FIRSTS as FIRSTS, REVIEW_TARGETS as TARGET } from "@/lib/diff/change-selectors";
 import { buildPrompt, type HunkTarget } from "@/lib/review";
 import { cn } from "@/lib/utils";
 import { addWithToast, useBasket, type FileReview } from "./basket-context";
 // TOP: the sticky header and banner cover the top of the view
 import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 
 /** What a marked element says about its change (lib/review/hunks.ts hunkFinder). */
 function targetOf(el: HTMLElement): HunkTarget | null {
@@ -120,7 +121,7 @@ export function BasketTargets({
         if (viaKey)
           toast("Taken out of the review basket", {
             description: item.location,
-            action: { label: "Undo", onClick: () => basket.restore([held]) },
+            action: { label: COMMON_MESSAGES.undo, onClick: () => basket.restore([held]) },
           });
         return;
       }
@@ -136,11 +137,7 @@ export function BasketTargets({
       const item = review.item(hunk);
       // The basket's copy carries its note.
       const held = basket.items.find((i) => i.id === item.id) ?? item;
-      if (!(await copyText(buildPrompt([held], basket.pathPrefix, true)))) {
-        toast.error("Could not copy to clipboard");
-        return;
-      }
-      toast.success("Copied this change for AI", { description: item.location });
+      await copyWithToast(buildPrompt([held], basket.pathPrefix, true), "Copied this change for AI", item.location);
     },
     [basket, review],
   );

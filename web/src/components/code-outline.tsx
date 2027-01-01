@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/toc";
+import { useHotkey } from "@/hooks/use-hotkey";
 import { useRoute } from "@/hooks/use-route";
+import { useWindowEvent } from "@/hooks/use-window-event";
 import { type FileInfo } from "@/lib/api";
 import { loadContent } from "@/lib/files/file-cache";
 import { isTypingTarget } from "@/lib/keys/keys";
@@ -195,24 +197,16 @@ export function CodeWithOutline({
   const scrolled = useScrollSymbol(rootRef, flat, order);
   // A clicked entry stays active (its line is centred, not at the top) until the user scrolls.
   const [pinned, setPinned] = useState<{ key: string; id: string } | null>(null);
-  useEffect(() => {
-    if (pinned === null) return;
-    const unpin = () => setPinned(null);
-    const onKey = (e: KeyboardEvent) => {
-      if (!SCROLL_KEYS.has(e.key)) return;
-      if (isTypingTarget(e.target) || (e.target as HTMLElement | null)?.closest?.("nav")) return;
-      unpin();
-    };
-    const opts = { capture: true, passive: true } as const;
-    window.addEventListener("wheel", unpin, opts);
-    window.addEventListener("touchmove", unpin, opts);
-    window.addEventListener("keydown", onKey, opts);
-    return () => {
-      window.removeEventListener("wheel", unpin, opts);
-      window.removeEventListener("touchmove", unpin, opts);
-      window.removeEventListener("keydown", onKey, opts);
-    };
-  }, [pinned]);
+  const unpinOpts = { capture: true, passive: true, enabled: pinned !== null } as const;
+  const unpin = useCallback(() => setPinned(null), []);
+  const unpinOnKey = useCallback((e: KeyboardEvent) => {
+    if (!SCROLL_KEYS.has(e.key)) return;
+    if (isTypingTarget(e.target) || (e.target as HTMLElement | null)?.closest?.("nav")) return;
+    setPinned(null);
+  }, []);
+  useWindowEvent("wheel", unpin, unpinOpts);
+  useWindowEvent("touchmove", unpin, unpinOpts);
+  useHotkey(unpinOnKey, unpinOpts);
   const active = pinned && pinned.key === baseKey ? pinned.id : scrolled;
 
   const onSelect = useCallback(

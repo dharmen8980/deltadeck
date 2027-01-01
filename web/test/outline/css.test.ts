@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Budget } from "../../src/lib/outline/common.ts";
 import { outlineCss, preprocess } from "../../src/lib/outline/css.ts";
 import { find, fixture, rows } from "../helpers/outline.ts";
 
@@ -87,18 +88,54 @@ test("less: &:extend() is not merged into the next selector", () => {
   ]);
 });
 
-test("preprocess is linear: about 1 MB of SCSS / LESS in well under a second", () => {
+/** Fastest of a few runs of `preprocess` on `text`, in ms (the minimum filters out load spikes). */
+function fastestMs(text: string, variant: "scss" | "less", runs = 3): number {
+  let best = Infinity;
+  for (let i = 0; i < runs; i++) {
+    const start = performance.now();
+    const out = preprocess(text, variant);
+    best = Math.min(best, performance.now() - start);
+    assert.equal(out.length, text.length);
+  }
+  return best;
+}
+
+/** Counts the scanner's steps (one `tick` per loop turn). */
+class StepCounter extends Budget {
+  steps = 0;
+  override tick(): void {
+    this.steps++;
+  }
+}
+
+test("preprocess is linear: 8x the SCSS / LESS takes about 8x the time, not 64x", () => {
+  // was quadratic (0.5-2 s for 1 MB). Two checks, neither a wall-clock budget:
+  // - the scanner takes exactly 8x the steps for 8x the input (deterministic);
+  // - the time grows about 8x (linear), not about 64x (quadratic): the bound sits well between the
+  //   two. A load spike can only inflate one measurement, so the growth is re-measured a few times
+  //   and the best attempt counts; quadratic work is never under the bound.
+  const SMALL = 250_000;
+  const FACTOR = 8;
+  const MAX_GROWTH = 24;
+  const ATTEMPTS = 5;
   for (const [name, variant] of [
     ["sample.scss", "scss"],
     ["sample.less", "less"],
   ] as const) {
     const one = fixture(name);
-    const big = one.repeat(Math.ceil(1_000_000 / one.length));
-    const start = performance.now();
-    const out = preprocess(big, variant);
-    const ms = performance.now() - start;
-    assert.equal(out.length, big.length);
-    // was 0.5-2 s (quadratic); now about 20 ms. Generous for slow CI machines.
-    assert.ok(ms < 400, `${name}: ${Math.round(ms)} ms`);
+    const small = one.repeat(Math.ceil(SMALL / one.length));
+    const big = small.repeat(FACTOR);
+    const smallSteps = new StepCounter();
+    const bigSteps = new StepCounter();
+    preprocess(small, variant, smallSteps);
+    preprocess(big, variant, bigSteps);
+    const stepGrowth = bigSteps.steps / smallSteps.steps;
+    assert.equal(stepGrowth, FACTOR, `${name}: ${FACTOR}x the input took ${stepGrowth}x the steps`);
+    fastestMs(small, variant, 1); // warm up the JIT before timing
+    let growth = Infinity;
+    for (let a = 0; a < ATTEMPTS && growth >= MAX_GROWTH; a++) {
+      growth = Math.min(growth, fastestMs(big, variant) / Math.max(fastestMs(small, variant), 0.5));
+    }
+    assert.ok(growth < MAX_GROWTH, `${name}: ${FACTOR}x the input took ${growth.toFixed(1)}x the time`);
   }
 });

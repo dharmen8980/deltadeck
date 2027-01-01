@@ -3,24 +3,16 @@
 import { useEffect, useState } from "react";
 import { FileIcon, FolderIcon, RotateCcwIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonStack } from "@/components/common/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ApiError, errorMessage } from "@/lib/api";
-import { formatBytes, formatWhen, whenMs } from "@/lib/files/format";
+import { errorMessage, hasStatus, HTTP } from "@/lib/api";
+import { formatBytes, formatWhen, pluralSuffix, whenMs } from "@/lib/files/format";
 import { useReturnFocus } from "@/lib/layout/return-focus";
 import { editApi, type AuditEntry, type TrashItem } from "@/lib/edit/edit-api";
 import { validatePath, type NameRules } from "@/lib/edit/name-rules";
@@ -79,7 +71,7 @@ export function TrashSheet({
       setReload((n) => n + 1);
       return true;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409 && !to) {
+      if (hasStatus(e, HTTP.CONFLICT) && !to) {
         toast.error("Something already exists at the original location", {
           description: "Use \"Restore to...\" to pick another path.",
         });
@@ -129,10 +121,7 @@ export function TrashSheet({
             {error ? (
               <p className="text-xs text-destructive">{error}</p>
             ) : !items ? (
-              <div className="space-y-2">
-                <Skeleton className="h-12" />
-                <Skeleton className="h-12" />
-              </div>
+              <SkeletonStack rows={["h-12", "h-12"]} />
             ) : items.length === 0 ? (
               <p className="text-xs text-muted-foreground">The trash is empty.</p>
             ) : (
@@ -151,7 +140,7 @@ export function TrashSheet({
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
                       deleted {formatWhen(it.deleted_at)} · {formatBytes(it.size)}
-                      {it.kind === "dir" ? ` · ${it.file_count} file${it.file_count === 1 ? "" : "s"}` : ""}
+                      {it.kind === "dir" ? ` · ${it.file_count} file${pluralSuffix(it.file_count)}` : ""}
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       <Button size="xs" variant="outline" onClick={() => void restore(it)}>
@@ -209,24 +198,19 @@ export function TrashSheet({
         </Tabs>
       </SheetContent>
 
-      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{confirm?.kind === "empty" ? "Empty the trash?" : "Delete permanently?"}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirm?.kind === "empty"
-                ? `All ${items?.length ?? 0} item(s) in the trash will be deleted for good. This cannot be undone.`
-                : `${confirm?.kind === "purge" ? confirm.item.original_path : ""} will be deleted for good. This cannot be undone.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => confirm && void purge(confirm)}>
-              Delete permanently
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!confirm}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={confirm?.kind === "empty" ? "Empty the trash?" : "Delete permanently?"}
+        description={
+          confirm?.kind === "empty"
+            ? `All ${items?.length ?? 0} item(s) in the trash will be deleted for good. This cannot be undone.`
+            : `${confirm?.kind === "purge" ? confirm.item.original_path : ""} will be deleted for good. This cannot be undone.`
+        }
+        action="Delete permanently"
+        actionVariant="destructive"
+        onAction={() => confirm && void purge(confirm)}
+      />
 
       <Dialog open={!!restoreTo} onOpenChange={(o) => !o && setRestoreTo(null)}>
         <DialogContent>

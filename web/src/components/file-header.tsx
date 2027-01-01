@@ -2,7 +2,6 @@
 
 import { Fragment } from "react";
 import { useTheme } from "next-themes";
-import { toast } from "sonner";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -51,8 +50,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TooltipButton } from "@/components/tooltip-button";
+import { WithTooltip } from "@/components/common/with-tooltip";
+import { TooltipButton } from "@/components/common/tooltip-button";
 import { rawUrl, type FileInfo, type GitStatusCode } from "@/lib/api";
 import type { GitViewMode } from "@/components/git/git-context";
 import { formatBytes, formatRelative, formatTime } from "@/lib/files/format";
@@ -65,7 +64,8 @@ import { isMacPlatform } from "@/lib/keys/keys";
 import { PdfMenu } from "@/components/pdf-menu";
 import type { EventsStatus } from "@/hooks/use-events";
 import { BasketMenu } from "@/components/review/basket-menu";
-import { copyText } from "@/lib/util/clipboard";
+import { copyWithToast } from "@/lib/util/clipboard";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { setReadingWidth, useReadingWidth } from "@/lib/prefs/layout-prefs";
 import { READING_LABELS, READING_WIDTHS, parseReadingWidth } from "@/lib/layout/panel-size";
 import { cn } from "@/lib/utils";
@@ -77,17 +77,10 @@ function ThemeToggle() {
   const codeTheme = useCodeTheme();
   return (
     <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Theme">
-              <SunIcon className="dark:hidden" />
-              <MoonIcon className="hidden dark:block" />
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>Theme</TooltipContent>
-      </Tooltip>
+      <TooltipButton label="Theme" trigger={DropdownMenuTrigger}>
+        <SunIcon className="dark:hidden" />
+        <MoonIcon className="hidden dark:block" />
+      </TooltipButton>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="text-xs text-muted-foreground">Appearance</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={theme ?? "system"} onValueChange={setTheme}>
@@ -166,16 +159,9 @@ function ReadingWidthMenu() {
   const width = useReadingWidth();
   return (
     <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Reading width">
-              <MoveHorizontalIcon />
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>Reading width</TooltipContent>
-      </Tooltip>
+      <TooltipButton label="Reading width" trigger={DropdownMenuTrigger}>
+        <MoveHorizontalIcon />
+      </TooltipButton>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="text-xs text-muted-foreground">Reading width</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={width} onValueChange={(v) => setReadingWidth(parseReadingWidth(v))}>
@@ -230,16 +216,9 @@ function FileActionsMenu({ path, isDir, isFile }: { path: string; isDir: boolean
   const isRoot = !path;
   return (
     <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="File actions">
-              <MoreHorizontalIcon />
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>File actions</TooltipContent>
-      </Tooltip>
+      <TooltipButton label="File actions" trigger={DropdownMenuTrigger}>
+        <MoreHorizontalIcon />
+      </TooltipButton>
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuLabel className="truncate text-xs text-muted-foreground">
           {isRoot ? "Root folder" : isDir ? `Folder: ${path}` : path}
@@ -316,8 +295,7 @@ export function FileHeader({
 
   const copyPath = async () => {
     const text = `${repoPrefix}${path}`;
-    if (await copyText(text)) toast.success("Path copied", { description: text });
-    else toast.error("Could not copy to clipboard");
+    await copyWithToast(text, COMMON_MESSAGES.pathCopied, text);
   };
 
   const inline = file && (file.kind === "image" || file.kind === "pdf");
@@ -403,42 +381,41 @@ export function FileHeader({
           </Badge>
         ) : null}
         {editing ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button size="sm" variant="outline" className="mr-1" onClick={onDone}>
-                Done
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              Done editing <span className="opacity-60">{shortcutLabel("done", mac, desktop)}</span>
-            </TooltipContent>
-          </Tooltip>
+          <WithTooltip
+            tip={
+              <>
+                Done editing <span className="opacity-60">{shortcutLabel("done", mac, desktop)}</span>
+              </>
+            }
+          >
+            <Button size="sm" variant="outline" className="mr-1" onClick={onDone}>
+              Done
+            </Button>
+          </WithTooltip>
         ) : onEdit ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button size="sm" variant="outline" className="mr-1" onClick={onEdit}>
-                <PencilIcon /> Edit
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              Edit <span className="opacity-60">{shortcutLabel("edit", mac, desktop)}</span>
-            </TooltipContent>
-          </Tooltip>
+          <WithTooltip
+            tip={
+              <>
+                Edit <span className="opacity-60">{shortcutLabel("edit", mac, desktop)}</span>
+              </>
+            }
+          >
+            <Button size="sm" variant="outline" className="mr-1" onClick={onEdit}>
+              <PencilIcon /> Edit
+            </Button>
+          </WithTooltip>
         ) : null}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span
-              className={cn(
-                "mx-1 inline-block size-2 rounded-full",
-                liveStatus === "open" ? "bg-emerald-500" : liveStatus === "connecting" ? "bg-amber-400" : "bg-red-500",
-              )}
-              aria-label={`Live updates: ${liveStatus}`}
-            />
-          </TooltipTrigger>
-          <TooltipContent>
-            {liveStatus === "open" ? "Live updates connected" : liveStatus === "connecting" ? "Connecting..." : "Live updates disconnected, retrying"}
-          </TooltipContent>
-        </Tooltip>
+        <WithTooltip
+          tip={liveStatus === "open" ? "Live updates connected" : liveStatus === "connecting" ? "Connecting..." : "Live updates disconnected, retrying"}
+        >
+          <span
+            className={cn(
+              "mx-1 inline-block size-2 rounded-full",
+              liveStatus === "open" ? "bg-emerald-500" : liveStatus === "connecting" ? "bg-amber-400" : "bg-red-500",
+            )}
+            aria-label={`Live updates: ${liveStatus}`}
+          />
+        </WithTooltip>
         {git ? <GitButtons git={git} /> : null}
         {path ? (
           <TooltipButton label="Copy path" onClick={copyPath}>

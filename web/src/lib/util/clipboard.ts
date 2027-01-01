@@ -1,3 +1,6 @@
+import { toast } from "sonner";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -17,4 +20,13 @@ export async function copyText(text: string): Promise<boolean> {
       return false;
     }
   }
+}
+
+/** Copies `text`; toasts `success` (with `description`) when it worked, the usual error when not.
+ * Without `success` the caller toasts the success itself. Resolves to whether it worked. */
+export async function copyWithToast(text: string, success?: string, description?: string): Promise<boolean> {
+  const ok = await copyText(text);
+  if (!ok) toast.error(COMMON_MESSAGES.copyFailed);
+  else if (success !== undefined) toast.success(success, description === undefined ? undefined : { description });
+  return ok;
 }

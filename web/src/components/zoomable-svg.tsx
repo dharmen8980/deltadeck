@@ -15,13 +15,12 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TooltipButton } from "@/components/tooltip-button";
+import { TooltipButton } from "@/components/common/tooltip-button";
 import { usePanZoom, type PanZoom, type View } from "@/hooks/use-pan-zoom";
 import { useRoute } from "@/hooks/use-route";
 import { basename } from "@/lib/files/paths";
+import { saveBlob } from "@/lib/util/download";
 import { createEmitter } from "@/lib/store/create-store";
 
 /** Natural size of an SVG from its markup (viewBox, else width/height), or null. */
@@ -48,21 +47,16 @@ function ZoomControls({ pz, large = false, shortcuts = false }: { pz: PanZoom; l
       <TooltipButton label="Zoom out" keys={shortcuts ? "-" : undefined} size={size} onClick={pz.zoomOut} disabled={!pz.view || s <= pz.minScale + 1e-6}>
         <ZoomOutIcon />
       </TooltipButton>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size={large ? "sm" : "xs"}
-            className="min-w-12 px-1 font-mono tabular-nums"
-            aria-label={`Zoom ${Math.round(s * 100)}%, reset to 100%`}
-            onClick={() => pz.zoomTo(1)}
-            disabled={!pz.view}
-          >
-            {Math.round(s * 100)}%
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Reset to 100%</TooltipContent>
-      </Tooltip>
+      <TooltipButton
+        label={`Zoom ${Math.round(s * 100)}%, reset to 100%`}
+        tip="Reset to 100%"
+        size={large ? "sm" : "xs"}
+        className="min-w-12 px-1 font-mono tabular-nums"
+        onClick={() => pz.zoomTo(1)}
+        disabled={!pz.view}
+      >
+        {Math.round(s * 100)}%
+      </TooltipButton>
       <TooltipButton label="Zoom in" keys={shortcuts ? "+" : undefined} size={size} onClick={pz.zoomIn} disabled={!pz.view || s >= pz.maxScale - 1e-6}>
         <ZoomInIcon />
       </TooltipButton>
@@ -264,17 +258,6 @@ async function svgToPng(xml: string, width: number, height: number, scale: numbe
 /** Up to 2x, within canvas limits (16384 px a side, ~120 Mpx). */
 function pngScale(width: number, height: number): number {
   return Math.max(0.05, Math.min(2, 16384 / width, 16384 / height, Math.sqrt(1.2e8 / (width * height))));
-}
-
-function saveBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 // ---------- full-screen preview ----------

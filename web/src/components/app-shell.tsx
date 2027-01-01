@@ -5,7 +5,12 @@ import { flushSync } from "react-dom";
 import { FileXIcon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { DropOverlay } from "@/components/common/drop-overlay";
+import { useFileDrop } from "@/hooks/use-file-drop";
+import { useHotkey } from "@/hooks/use-hotkey";
+import { useWindowEvent } from "@/hooks/use-window-event";
+import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { Button } from "@/components/ui/button";
 import { ChangeBanner, ChangesDiff, type BannerMode } from "@/components/changes/change-banner";
 import { ChangesContext, FileChangeContext, useFileChanges } from "@/components/changes/changes-context";
@@ -22,6 +27,7 @@ import { usePanelWidth, useReadingWidth } from "@/lib/prefs/layout-prefs";
 import { READING_MAX, SIDEBAR_SPEC } from "@/lib/layout/panel-size";
 import { warmHighlighter } from "@/lib/highlight";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonStack } from "@/components/common/states";
 import { FileHeader } from "@/components/file-header";
 import { FileTree } from "@/components/file-tree";
 import { HiddenFilesButton } from "@/components/hidden-files-button";
@@ -31,7 +37,8 @@ import { MenuFolderPick, NoRootView, reloadHome, RootSwitcher } from "@/componen
 import { SearchDialog, type SearchTarget } from "@/components/search-dialog";
 import { BinaryViewer } from "@/components/viewers/binary-viewer";
 import { CodeViewer } from "@/components/viewers/code-viewer";
-import { useAsync, ViewerError, ViewerLoading, type AsyncState, type ViewerProps } from "@/components/viewers/common";
+import { ViewerError, ViewerLoading, type ViewerProps } from "@/components/viewers/common";
+import { useAsync, type AsyncState } from "@/hooks/use-async";
 import { CsvViewer } from "@/components/viewers/csv-viewer";
 import { DocxViewer } from "@/components/viewers/docx-viewer";
 import { ImageViewer } from "@/components/viewers/image-viewer";
@@ -49,7 +56,7 @@ import { setHidingState } from "@/lib/hiding/state-store";
 import { setGitIgnored } from "@/lib/hiding/git-ignored";
 import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/use-tree";
-import { api, ApiError, errorMessage, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
+import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
 import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, rememberFileInfo, startOpening } from "@/lib/files/file-cache";
 import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/changes/change-rules";
 import { configureEditClient, editMaxBytes } from "@/lib/edit/edit-api";
@@ -101,6 +108,10 @@ const VIEWERS: Record<FileKind, React.ComponentType<ViewerProps>> = {
   binary: BinaryViewer,
 };
 
+/** A dialog or menu is open: the app's shortcuts and menu commands leave it alone. */
+const modalOpen = () =>
+  !!document.querySelector("[role=dialog][data-state=open],[role=alertdialog][data-state=open],[role=menu][data-state=open]");
+
 /** A file's metadata; a protected file is refused (403) and, with reveal on, asked for again with reveal.
  * Kept for the next open (file-cache.ts): a changed mtime or size drops the cached text. */
 function loadFileInfo(path: string, reveal: boolean, signal?: AbortSignal): Promise<FileInfo> {
@@ -108,7 +119,7 @@ function loadFileInfo(path: string, reveal: boolean, signal?: AbortSignal): Prom
   return api
     .file(path, signal)
     .catch((e: unknown) => {
-      if (!reveal || !(e instanceof ApiError) || e.status !== 403) throw e;
+      if (!reveal || !hasStatus(e, HTTP.FORBIDDEN)) throw e;
       return api.file(path, signal, { reveal: true }).then((f) => {
         noteProtected(path);
         return f;
@@ -139,7 +150,7 @@ function FileView({
   const setGitView = git?.setView;
   const mode = git?.view?.path === path && !hidden ? git.view.mode : null;
   const entry = git?.byPath.get(path) ?? null;
-  const gone = deleted || (!file && error instanceof ApiError && error.status === 404);
+  const gone = deleted || (!file && hasStatus(error, HTTP.NOT_FOUND));
   const deletedInGit = gone && entry?.status === "D";
   const closeGit = useCallback(() => setGitView?.(null), [setGitView]);
   const live = gone ? null : file;
@@ -175,12 +186,11 @@ function FileView({
   }
   if (!file) {
     if (error) {
-      const status = error instanceof ApiError ? error.status : 0;
       return (
         <ViewerError
-          title={status === 403 ? "Access refused" : status === 404 ? "Not found" : "Could not open this file"}
+          title={errorTitle(error, { [HTTP.FORBIDDEN]: "Access refused", [HTTP.NOT_FOUND]: "Not found" }, "Could not open this file")}
           message={
-            status === 403
+            errorStatus(error) === HTTP.FORBIDDEN
               ? "This path is outside the viewer root or matches the deny list, so the server refuses to serve it."
               : errorMessage(error)
           }
@@ -216,36 +226,27 @@ function FileView({
 function MainArea({ dropDir, acceptDrops, children }: { dropDir: string; acceptDrops: boolean; children: React.ReactNode }) {
   const ops = useEditOps();
   const [over, setOver] = useState(false);
+  const drop = useFileDrop({
+    accept: (dt) => (hasDrag(dt) === "files" ? "files" : null),
+    effect: () => "copy",
+    onOver: () => {
+      if (!over) setOver(true);
+    },
+    onLeave: () => setOver(false),
+    onDrop: (e) => {
+      const files = Array.from(e.dataTransfer.files ?? []);
+      if (files.length) ops?.upload(dropDir, files);
+    },
+  });
   // data-find-root: what find in the file searches in views that register no find source
   if (!ops || !acceptDrops) return <div data-find-root className="min-w-0 flex-1">{children}</div>;
   return (
-    <div
-      data-find-root
-      className="relative min-w-0 flex-1"
-      onDragOver={(e) => {
-        if (hasDrag(e.dataTransfer) !== "files") return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "copy";
-        if (!over) setOver(true);
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
-      }}
-      onDrop={(e) => {
-        setOver(false);
-        if (hasDrag(e.dataTransfer) !== "files") return;
-        e.preventDefault();
-        const files = Array.from(e.dataTransfer.files ?? []);
-        if (files.length) ops.upload(dropDir, files);
-      }}
-    >
+    <div data-find-root className="relative min-w-0 flex-1" {...drop}>
       {children}
       {over ? (
-        <div className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-background/80">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <UploadIcon className="size-4" /> Drop to upload to {dropDir || "the root folder"}
-          </div>
-        </div>
+        <DropOverlay>
+          <UploadIcon className="size-4" /> Drop to upload to {dropDir || COMMON_MESSAGES.rootFolder}
+        </DropOverlay>
       ) : null}
     </div>
   );
@@ -428,16 +429,15 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
       return false;
     });
   }, [isEditing, exitEdit]);
-  useEffect(() => {
-    if (!edit || !dirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+  useWindowEvent(
+    "beforeunload",
+    useCallback((e: BeforeUnloadEvent) => {
       if (leavingRef.current) return;
       e.preventDefault();
       e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [edit, dirty]);
+    }, []),
+    { enabled: !!edit && dirty },
+  );
 
   // If the route moved away from the edited file without the guard (forced), drop the session.
   useEffect(() => {
@@ -577,7 +577,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
             if (pathRef.current === cur && !editing) setReloadKey((k) => k + 1);
           },
           (e: unknown) => {
-            if (e instanceof ApiError && e.status === 404) gone();
+            if (hasStatus(e, HTTP.NOT_FOUND)) gone();
           },
         );
         return;
@@ -627,8 +627,8 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const liveStatus = useEvents(onChange, onReconnect, checkRoot, onSeenEvent, onHidingEvent);
 
   // Keyboard: "/" and Cmd/Ctrl-K open search.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+  useHotkey(
+    useCallback((e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((o) => !o);
@@ -638,10 +638,8 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
         e.preventDefault();
         setSearchOpen(true);
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    }, []),
+  );
 
   const onSearchSelect = useCallback(
     (t: SearchTarget) => {
@@ -733,40 +731,40 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // Keyboard: Cmd/Ctrl+I edits the open file; in the desktop app Cmd/Ctrl+[ / ] go back / forward
   // (a browser has its own keys for those). The desktop menu has the same items: its command
   // right after a key the page saw is that key's echo.
-  useEffect(() => {
-    const mac = isMacPlatform();
-    const echo = menuEchoFilter<AppCommand>();
-    const modalOpen = () =>
-      !!document.querySelector("[role=dialog][data-state=open],[role=alertdialog][data-state=open],[role=menu][data-state=open]");
-    const onKey = (e: KeyboardEvent) => {
-      const action = appKeyAction(e, mac);
-      if (!action) return;
-      if (action !== "edit" && !desktop) return;
-      // recorded on repeats too: the menu accelerator fires again on each one
-      echo.key(action);
-      if (e.repeat) {
-        if (!e.defaultPrevented && !isTypingTarget(e.target)) e.preventDefault();
-        return;
-      }
-      // text fields (CodeMirror: Cmd+I selects, Cmd+[ / ] indent) keep their keys
-      if (e.defaultPrevented || isTypingTarget(e.target) || modalOpen()) return;
-      const run = commandsRef.current[action];
-      if (!run) return;
-      e.preventDefault();
-      run();
-    };
-    const onMenu = (e: Event) => {
-      const action = (e as CustomEvent<unknown>).detail;
-      if (!isAppCommand(action) || !echo.menu(action) || modalOpen()) return;
-      commandsRef.current[action]?.();
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener(APP_COMMAND_EVENT, onMenu);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener(APP_COMMAND_EVENT, onMenu);
-    };
-  }, [desktop]);
+  const [echo] = useState(() => menuEchoFilter<AppCommand>());
+  useHotkey(
+    useCallback(
+      (e: KeyboardEvent) => {
+        const action = appKeyAction(e, isMacPlatform());
+        if (!action) return;
+        if (action !== "edit" && !desktop) return;
+        // recorded on repeats too: the menu accelerator fires again on each one
+        echo.key(action);
+        if (e.repeat) {
+          if (!e.defaultPrevented && !isTypingTarget(e.target)) e.preventDefault();
+          return;
+        }
+        // text fields (CodeMirror: Cmd+I selects, Cmd+[ / ] indent) keep their keys
+        if (e.defaultPrevented || isTypingTarget(e.target) || modalOpen()) return;
+        const run = commandsRef.current[action];
+        if (!run) return;
+        e.preventDefault();
+        run();
+      },
+      [desktop, echo],
+    ),
+  );
+  useWindowEvent(
+    APP_COMMAND_EVENT,
+    useCallback(
+      (e: Event) => {
+        const action = (e as CustomEvent<unknown>).detail;
+        if (!isAppCommand(action) || !echo.menu(action) || modalOpen()) return;
+        commandsRef.current[action]?.();
+      },
+      [echo],
+    ),
+  );
 
   // A file created from the UI opens straight in the editor once its info has loaded.
   useEffect(() => {
@@ -958,29 +956,21 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
           <FindController enabled={!showEditor} fileKey={route.path} searchTerm={route.hl} />
           <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} folders={folders} onSelect={onSearchSelect} desktop={desktop} />
           {editEnabled ? (
-            <AlertDialog open={!!unsaved} onOpenChange={(o) => !o && !savingForExit && (setUnsaved(null), setPendingEdit(null))}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Save changes to {basename(unsaved?.leaving ?? "") || "this file"}?</AlertDialogTitle>
-                  <AlertDialogDescription>Your edits are not saved yet. If you discard them they are lost.</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel disabled={savingForExit}>Cancel</AlertDialogCancel>
-                  <Button variant="destructive" disabled={savingForExit} onClick={() => void resolveUnsaved("discard")}>
-                    Discard
-                  </Button>
-                  <AlertDialogAction
-                    disabled={savingForExit}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      void resolveUnsaved("save");
-                    }}
-                  >
-                    {savingForExit ? "Saving..." : "Save"}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <ConfirmDialog
+              open={!!unsaved}
+              onOpenChange={(o) => !o && !savingForExit && (setUnsaved(null), setPendingEdit(null))}
+              title={<>Save changes to {basename(unsaved?.leaving ?? "") || "this file"}?</>}
+              description="Your edits are not saved yet. If you discard them they are lost."
+              extra={
+                <Button variant="destructive" disabled={savingForExit} onClick={() => void resolveUnsaved("discard")}>
+                  Discard
+                </Button>
+              }
+              action={savingForExit ? COMMON_MESSAGES.saving : "Save"}
+              onAction={() => void resolveUnsaved("save")}
+              keepOpen
+              busy={savingForExit}
+            />
           ) : null}
         </GitContext.Provider>
       </ChangesContext.Provider>
@@ -1013,10 +1003,7 @@ export function AppShell() {
             <Skeleton key={i} className="h-5 w-full" />
           ))}
         </div>
-        <div className="flex-1 space-y-3 p-6">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
+        <SkeletonStack className="flex-1 space-y-3 p-6" rows={["h-8 w-1/3", "h-4 w-2/3"]} />
       </div>
     );
   }

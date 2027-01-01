@@ -5,7 +5,7 @@ import { ChevronRightIcon, ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRoute } from "@/hooks/use-route";
-import { ApiError, errorMessage } from "@/lib/api";
+import { errorMessage, hasStatus, HTTP } from "@/lib/api";
 import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,8 @@ import { useFileChange } from "@/components/changes/changes-context";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { CodeLines } from "./code-viewer";
-import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { useAsync } from "@/hooks/use-async";
+import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { TextViewer } from "./text-viewer";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
@@ -210,7 +211,7 @@ export function JsonViewer({ file, reloadKey }: ViewerProps) {
   else if (first && !first.source && tab === null && data?.text === first.text && fc?.changed) setFirst({ ...first, source: true });
   const autoSource = Boolean(first && first.path === file.path && first.source);
 
-  if (error instanceof ApiError && error.status === 413) return <TextViewer file={file} reloadKey={reloadKey} />;
+  if (hasStatus(error, HTTP.TOO_LARGE)) return <TextViewer file={file} reloadKey={reloadKey} />;
   if (!data) {
     if (error) return <ViewerError message={errorMessage(error)} file={file} />;
     return loading ? <ViewerLoading /> : null;

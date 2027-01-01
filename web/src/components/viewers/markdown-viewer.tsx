@@ -13,12 +13,15 @@ import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
-import { isExternal, isWebLink, resolveLink, viewerHref } from "@/lib/files/paths";
+import { isExternal, isWebLink, resolveLink } from "@/lib/files/paths";
 import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
 import { cachedHighlight, highlight, langForFence } from "@/lib/highlight";
 import { MARKDOWN_REMARK_PLUGINS, markdownImage, markdownRehypePlugins } from "@/lib/markdown/pipeline";
 import { stickyScroll } from "@/lib/layout/sticky-scroll";
-import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { useAsync } from "@/hooks/use-async";
+import { useCopied } from "@/hooks/use-copied";
+import { AppLink } from "@/components/common/app-link";
+import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { MermaidDiagram, preloadMermaidFor } from "./mermaid-viewer";
 
 // ---------- helpers ----------
@@ -60,7 +63,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const shikiLang = langForFence(lang);
   const [html, setHtml] = useState<{ code: string; html: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopied();
   const codeTheme = useCodeTheme();
   const scheme = useColorScheme();
   const highlightable = Boolean(shikiLang) && code.length <= HIGHLIGHT_MAX_BYTES;
@@ -85,16 +88,6 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
     };
   }, [code, shikiLang, codeTheme, scheme]);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
-    } catch {
-      /* ignore */
-    }
-  };
-
   return (
     <div
       className={`code-block not-prose group relative my-4 overflow-hidden rounded-lg border bg-code${long ? " code-long" : ""}`}
@@ -108,7 +101,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
       ) : null}
       <button
         type="button"
-        onClick={copy}
+        onClick={() => copy(code)}
         className="no-print absolute right-2 top-1.5 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100"
         aria-label="Copy code"
       >
@@ -271,19 +264,18 @@ export function markdownComponents(docPath: string, opts: MarkdownComponentOptio
         );
       }
       return (
-        <a
+        <AppLink
           {...rest}
-          href={viewerHref(path, target.hash || undefined)}
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-            e.preventDefault();
+          path={path}
+          hash={target.hash || undefined}
+          onOpen={() => {
             navigate(path, { hash: target.hash || undefined });
             if (path === docPath && target.hash) scrollToId(target.hash);
             else window.scrollTo({ top: 0 });
           }}
         >
           {children}
-        </a>
+        </AppLink>
       );
     },
     img({ src, alt, title }) {
