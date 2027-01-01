@@ -316,10 +316,10 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-08 | Grammars warmed at idle | python, typescript, tsx, markdown, json …; 3 s idle timeout | web/src/lib/highlight/warm-samples.ts:5-20; web/src/lib/highlight/constants.ts:22-24; web/src/lib/highlight/warm.ts:27 | UNTESTED |
 | NFR-LIMIT-WEB-09 | afterPaint idle timeout / fallback | 300 / 16 ms | web/src/lib/util/scheduling.ts:7 (FRAME_MS in lib/constants/layout.ts) | UNTESTED |
 | NFR-LIMIT-WEB-10 | Text viewer chunk / max / auto-loads on change / find reads | 256 KB / 1 MB / 4 / 32 MB | web/src/components/viewers/text-viewer.tsx:20-25 | UNTESTED |
-| NFR-LIMIT-WEB-11 | Find: max matches / budget / worker timeout / main-thread max / worker idle | 5000 / 400 ms / 2000 ms / 1 MB / 30 s | web/src/lib/find/core.ts:20-22; web/src/lib/find/run.ts:23-25; web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | find.test.ts::cap…, ::budget…, ::runFind… |
+| NFR-LIMIT-WEB-11 | Find: max matches / budget / worker timeout / main-thread max / worker idle | 5000 / 400 ms / 2000 ms / 1 MB / 30 s | web/src/lib/find/constants.ts (FIND_MAX_MATCHES, FIND_BUDGET_MS, FIND_HARD_TIMEOUT_MS, MAIN_THREAD_MAX); web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | find/core.test.ts::cap…, ::budget…; find/run.test.ts::runFind… |
 | NFR-LIMIT-WEB-12 | Find debounce typing / change; wrap cue / SR announce; early-open window | 120 / 60 ms; 1200 / 500 ms; 3000 ms | web/src/components/find/use-find.ts:12-13; find-bar.tsx:16, 18; find-controller.tsx:15 | UNTESTED |
-| NFR-LIMIT-WEB-13 | Menu echo window | 400 ms | web/src/lib/find/keys.ts:67 | find.test.ts::menu echo… |
-| NFR-LIMIT-WEB-14 | Find seed length | 200 | web/src/lib/find/keys.ts:39 | find.test.ts::seedFromSelection… |
+| NFR-LIMIT-WEB-13 | Menu echo window | 400 ms | web/src/lib/find/constants.ts (MENU_ECHO_MS) | find/keys.test.ts::menu echo… |
+| NFR-LIMIT-WEB-14 | Find seed length | 200 | web/src/lib/find/constants.ts (SEED_MAX) | find/keys.test.ts::seedFromSelection… |
 | NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff/constants.ts:6-10, 15, 24 | diff/line-diff.test.ts::maxEditLength gives up; diff/line-marks.test.ts::huge diffs… |
 | NFR-LIMIT-WEB-16 | Removed lines kept inline | 500 | web/src/lib/diff/constants.ts:27 | diff/line-marks.test.ts::removed lines kept for the inline view are capped |
 | NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/changes/change-rules.ts:87, 90 | changes/change-rules.test.ts::tracked kinds… |
