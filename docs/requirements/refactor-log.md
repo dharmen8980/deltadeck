@@ -113,3 +113,40 @@ Collected tests: 462 before and after (same test ids; 461 passed, 1 skipped).
   - **FR-TREE-03:** Sort by Modified reorders the tree, is stored as `viewer.sort=mtime` and survives a reload.
   - **FR-HIDDEN-07:** right-click Hide shows the "Hidden z.md" toast and the row leaves the tree.
   - **FR-HIDDEN-06:** the second tab drops the row and shows "1 hidden" through SSE. The dialog eye toggles at once, rolls back when `/api/hiding/update` returns 500 (with an error toast), then applies, and the row comes back in the second tab.
+
+## W2
+
+Web `lib/` regrouped into feature folders in tracks (plan row W2). Each track moves its tests to
+`web/test/<domain>/` (one test file per module) and retargets components' `@/lib/...` imports
+itself, so no shims are left at the old web paths. The test glob was already `test/**/*.test.ts`
+(W1), and `check-test-imports.mjs` and `ci.yml` needed no change.
+
+### W2 (a): api, edit, roots, hiding, changes
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| W2a | web/src/lib/api.ts (file) | split into api/types/{config,files,hiding,git,search,viewers}.ts, api/raw.ts (rawUrl, rawText, pdfUrl), api/protected-paths.ts, api/files-api.ts (getJson, api); errorMessage moved to api/http.ts; api/index.ts barrel | Needed (46 `@/lib/api` importers, plus 8 relative type imports). The barrel keeps `@/lib/api` working, so components did not change. Tested modules import types from the types file directly | search-coverage.ts, tree.ts, tree.test.ts (type imports) | FR-UI-*, FR-API (client), NFR-PERF-OPEN-* |
+| W2a | complete.ts:ProjectName, ProjectNames | moved to api/types/search.ts | /api/complete response shapes live with the other API types. This also removes the api.ts → complete.ts import | edit/complete.ts | FR-EDITOR-10 |
+| W2a | complete.ts (file) | moved to edit/complete.ts, not api/complete.ts as the plan says | It holds the editor's completion helpers (name cache, link targets, heading slugs), not API code. Its only importer is components/edit/completions.ts | completions.ts, edit/complete.test.ts | FR-EDITOR-10, NFR-LIMIT-WEB-19 |
+| W2a | edit-api.ts (file) | split into edit/edit-api.ts (limits, types, token, editApi), edit/load-for-edit.ts (loadEditable), edit/upload-rules.ts (uploadProblem) | Smaller files, one job each | app-shell, editor-pane, file-ops, history-sheet, trash-sheet, edit-context | FR-EDITOR-*, FR-OPS-* |
+| W2a | edit-api.ts: re-exports of name-rules (foldName, nameRules, utf8Length, validateName, validatePath, NameRules) and EDIT_MAX_BYTES | removed | Shorter. Importers now import from edit/name-rules.ts. Nothing imported EDIT_MAX_BYTES through edit-api | editor-pane, file-ops, trash-sheet, edit-context | FR-OPS-02, FR-EDITOR-01 |
+| W2a | edit-limits.ts (file) | moved to edit/constants.ts (EDIT_MAX_BYTES), which also names MAX_NAME_BYTES=255, AUDIT_DEFAULT_LIMIT=50 and MAX_DUPLICATE_TRIES=100 | Per-feature constants (plan §4.2). file-ops-plan's local DUPLICATE_NUMBER_LIMIT became MAX_DUPLICATE_TRIES. Values and messages are unchanged ("max 255 bytes" stays literal) | edit-api, editor-lang, name-rules, file-ops-plan, editor-lang.test.ts | NFR-LIMIT-SRV-17, NFR-LIMIT-DUP-03, FR-OPS-02 |
+| W2a | name-rules.ts, editor-lang.ts, json-problem.ts, file-ops-plan.ts, pasted-images.ts | moved to edit/ | Feature folder. Still alias-free (relative `.ts`) | components (imports), tests | FR-EDITOR-01, -07, -12, FR-OPS-02, FR-TREE-13, FR-HIDDEN-08, -09 |
+| W2a | roots-api.ts | moved to roots/roots-api.ts | Feature folder | root-switcher, app-shell, use-change-tracker, hiding/api | FR-UI-02, -25 (roots) |
+| W2a | hiding-api.ts (file) | split into hiding/api.ts (requests, queue, batches), hiding/state-store.ts, hiding/events.ts, hiding/optimistic.ts, hiding/constants.ts (PATH_BATCH, COUNT_BATCH, OWN_ECHO_MS, OPTIMISTIC_MAX_MS) | Plan target. Each store stays a single module-level instance (R3). optimisticHide, unhideOptimistic and settleOptimistic are now exported so hiding/api can use them | app-shell, hidden-files-dialog, hide-menu | FR-HIDDEN-06, FR-TREE-18, NFR-LIMIT-WEB-28, NFR-LIMIT-HID-05, NFR-LIMIT-DUP-09 |
+| W2a | hiding-api.ts:hidingState() | removed | Not needed: nothing called it (grep over web, desktop and site). useHiding and setHidingState stay | — | FR-HIDDEN-06 |
+| W2a | hidden-items.ts, git-ignored.ts, reveal-confirmed.ts | moved to hiding/ | Feature folder. git-ignored keeps its "use client" | hidden-files-dialog, app-shell, search-dialog, whats-new.tsx, protected-file | FR-HIDDEN-01…05, -09, FR-TREE-09 |
+| W2a | seen-store.ts (file) | split into changes/seen-types.ts, changes/seen-transport.ts (needsDigest, HttpError, seenTransport: bodyOf, fitsKeepalive, call), changes/seen-store.ts (openChangeStore) | Smaller files (305 lines before). The request order, token retry, keepalive rule and error swallowing are unchanged. The test suite (11 tests) passes without edits except its imports | use-change-tracker, use-events, seen-store.test.ts | FR-CHANGES-01, NFR-LIMIT-WEB-20 |
+| W2a | seen-store.ts: KEEPALIVE_MAX and the keepalive factors; change-rules.ts: 0.001, `* 1000`, `+ 1`; whats-new.ts: loader defaults 3 / 500 / 3000 | named in changes/constants.ts (KEEPALIVE_MAX, JSON_ESCAPE_WORST_FACTOR, UTF8_MAX_BYTES_PER_UNIT, KEEPALIVE_ENVELOPE_BYTES, MTIME_EPSILON_S, MTIME_EPSILON_MS, FEED_CONCURRENCY, FEED_CACHE_MAX, FEED_RETRY_MS) plus constants/time.ts MS_PER_SECOND | Per-feature constants (plan §4.2). Values are byte-identical | seen-transport, change-rules, whats-new, seen-store.test.ts | NFR-LIMIT-WEB-17, -20, -22, FR-CHANGES-08 |
+| W2a | change-rules.ts, whats-new.ts | moved to changes/ | Feature folder | components (imports), tests | FR-TREE-07, FR-CHANGES-06…11 |
+| W2a | test/util/api-http.test.ts, test/editor-helpers.test.ts | split into test/api/{query,http,token-retry}.test.ts and test/edit/{json-problem,pasted-images}.test.ts | Tests mirror their source module. The same 16 tests | — | FR-EDITOR-07, -12 |
+| W2a | app-shell.tsx, editor-pane.tsx, file-ops.tsx: multi-line AlertDialog import | joined onto one line | The split imports added 2 lines to each file, and the size baseline may only shrink (net −7 each, baseline lowered) | — | — |
+
+**Verification (W2 a).**
+- **FR/NFR checked:** FR-EDITOR, FR-OPS, FR-HIDDEN, FR-UI (roots), and the NFR-LIMIT-WEB rows for this track (-17, -19, -20, -22, -28). The Code and Tests columns now point at the new paths, and the component line references that moved were renumbered.
+- **Checks:**
+  - web: 357/357 tests, lint 229 warnings (limit 230), typegen, tsc and build all pass.
+  - pytest: 462 passed. check-ruff is within its baseline. check-sizes passes with the baseline shrunk. check-test-imports: 147 files, no `@/` imports.
+  - desktop: 27/27 tests, typecheck passes.
+- **Bundle baseline** (`PHASES=bundle`, ports 8850+, before f201ecf vs after, summarize TOL 0.15): no `REGRESSION?`. Static JS is +448 B (+0.005%) and first-load JS +856 B decoded (+0.04%), from the extra module boundaries. The file count is unchanged (167).
+- **Left for X1:** docs/development.md:236-242 still names src/lib/{change-rules,whats-new,seen-store}.ts.

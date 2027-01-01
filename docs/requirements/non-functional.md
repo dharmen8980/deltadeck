@@ -181,7 +181,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-SRV-17 | Text save max | 2 MB | config.py:73, 188; web/src/lib/edit-limits.ts:4 | api/test_edit_disabled_and_auth.py::test_body_size_limit |
+| NFR-LIMIT-SRV-17 | Text save max | 2 MB | config.py:73, 188; web/src/lib/edit/constants.ts:14 | api/test_edit_disabled_and_auth.py::test_body_size_limit |
 | NFR-LIMIT-SRV-18 | Upload per file (`--upload-max-mb`) | 25 MB | config.py:70, 186; edit_routes.py:260-265 | edit/test_edit_ops.py::test_upload |
 | NFR-LIMIT-SRV-19 | Files / fields per upload | 20 / 20 | edit_routes.py:19, 260 | UNTESTED |
 | NFR-LIMIT-SRV-20 | Upload body cap | upload max × 20 + 1 MB | app.py:349 | UNTESTED |
@@ -225,7 +225,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-DOCX-01 | File size | 20 MB | docx.py:35; web/src/lib/change-rules.ts:12 | documents/test_docx_cache.py::test_api_docx_size_limit |
+| NFR-LIMIT-DOCX-01 | File size | 20 MB | docx.py:35; web/src/lib/changes/change-rules.ts:90 | documents/test_docx_cache.py::test_api_docx_size_limit |
 | NFR-LIMIT-DOCX-02 | Uncompressed zip total | 128 MB | docx.py:36 | documents/test_docx_package_limits.py::test_zip_bomb_refused |
 | NFR-LIMIT-DOCX-03 | One XML part / all XML | 8 / 24 MB | docx.py:37-38 | documents/test_docx_package_limits.py::test_too_many_parts_and_large_xml, ::test_total_xml_limit |
 | NFR-LIMIT-DOCX-04 | Indexing skips docs with more XML than | 12 MB | docx.py:39 | UNTESTED |
@@ -272,7 +272,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-HID-02 | Git refresh for listings | ≤ once per 5 s | hidden.py:33 | hiding/test_git_toggle.py::test_items_queries_git_throttled |
 | NFR-LIMIT-HID-03 | File count cap | 10,000 | hidden.py:34 | hiding/test_tree_listing.py::test_count_cap |
 | NFR-LIMIT-HID-04 | Count budget: entries / time | 100,000 / 1.5 s | hidden.py:35-36 | hiding/test_tree_listing.py::test_count_budget_null |
-| NFR-LIMIT-HID-05 | Paths per count request | 50 (web batches of 50) | hiding_routes.py:20, 84; web/src/lib/hiding-api.ts:22 | UNTESTED |
+| NFR-LIMIT-HID-05 | Paths per count request | 50 (web batches of 50) | hiding_routes.py:20, 84; web/src/lib/hiding/constants.ts:18 | UNTESTED |
 | NFR-LIMIT-HID-06 | Rules per folder / rule length / adds per update | 500 / 512 / 100 | hiding.py:41-43 | hiding/test_gate.py::test_limits, ::test_bad_updates |
 | NFR-LIMIT-HID-07 | Paths per update / stored choices / reported applied | 500 / 5000 / 1000 | hiding.py:44-46 | hiding/test_gate.py::test_limits |
 | NFR-LIMIT-HID-08 | Rows from `/api/hiding/items` | 5000 | hiding.py:47 | hiding/test_tree_listing.py::test_items_cap |
@@ -322,18 +322,18 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-14 | Find seed length | 200 | web/src/lib/find/keys.ts:39 | find.test.ts::seedFromSelection… |
 | NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff.ts:14-18, 192, 296 | diff.test.ts::maxEditLength gives up; line-marks.test.ts::huge diffs… |
 | NFR-LIMIT-WEB-16 | Removed lines kept inline | 500 | web/src/lib/line-marks.ts:57 | line-marks.test.ts::removed lines kept for the inline view are capped |
-| NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/change-rules.ts:9, 12 | change-rules.test.ts::tracked kinds… |
+| NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/changes/change-rules.ts:87, 90 | changes/change-rules.test.ts::tracked kinds… |
 | NFR-LIMIT-WEB-18 | Outline max bytes / budget / worker idle | 2 MB / 1500 ms / 30 s | web/src/lib/outline/index.ts:26-28; web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | outline-index.test.ts |
-| NFR-LIMIT-WEB-19 | Completion name limit | 50 | web/src/lib/complete.ts:23 | complete.test.ts::NameCache does not narrow a result cut by the limit |
-| NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/seen-store.ts:100 | seen-store.test.ts::keepalive… |
+| NFR-LIMIT-WEB-19 | Completion name limit | 50 | web/src/lib/edit/complete.ts:204 | edit/complete.test.ts::NameCache does not narrow a result cut by the limit |
+| NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/changes/constants.ts:28 | changes/seen-store.test.ts::keepalive… |
 | NFR-LIMIT-WEB-21 | Basket lines per item | 60 | web/src/lib/review-basket.ts:277 | review-basket.test.ts::clipLines… |
-| NFR-LIMIT-WEB-22 | What's new summary concurrency / feed diff timeout | 3 / 200 ms | web/src/components/changes/whats-new.tsx:72, 78; web/src/lib/whats-new.ts:119 | whats-new.test.ts::loader: bounded concurrency… |
+| NFR-LIMIT-WEB-22 | What's new summary concurrency / feed diff timeout | 3 / 200 ms | web/src/components/changes/whats-new.tsx:72, 78; web/src/lib/changes/constants.ts:42 | changes/whats-new.test.ts::loader: bounded concurrency… |
 | NFR-LIMIT-WEB-23 | Changes refetch gap / retry | 2000 / 3000 ms | web/src/components/changes/changes-context.tsx:66-68 | UNTESTED |
-| NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/hooks/use-change-tracker.ts:77-79 | UNTESTED |
+| NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/hooks/use-change-tracker.ts:71-73 | UNTESTED |
 | NFR-LIMIT-WEB-25 | Git status debounce / poll | 700 ms / 30 s | web/src/components/git/git-context.tsx:32-34 | UNTESTED |
 | NFR-LIMIT-WEB-26 | SSE reconnect backoff | min(30 s, 1 s × 2^n) | web/src/hooks/use-events.ts:95 | UNTESTED |
-| NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/components/hidden-files-dialog.tsx:75-78 | UNTESTED |
-| NFR-LIMIT-WEB-28 | Hiding API path batch / own-echo / optimistic max | 200 / 3000 ms / 15 s | web/src/lib/hiding-api.ts:20, 44, 188 | UNTESTED |
+| NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/components/hidden-files-dialog.tsx:74-77 | UNTESTED |
+| NFR-LIMIT-WEB-28 | Hiding API path batch / own-echo / optimistic max | 200 / 3000 ms / 15 s | web/src/lib/hiding/constants.ts:16, 22, 24 | UNTESTED |
 | NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/components/viewers/data-table.tsx:31-36 | virtual-rows.test.ts |
 | NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json-viewer.tsx:21; toc.tsx:24; diff/diff-view.tsx:7 | diff.test.ts::collapseContext keeps context around changes |
 | NFR-LIMIT-WEB-31 | Panel widths | sidebar 320 (192-640, ≤50%); TOC 240 (160-448, ≤35%); content ≥480; step 16 (Shift 64) | web/src/lib/panel-size.ts:14-22 | panel-size.test.ts |
@@ -347,15 +347,15 @@ No shared source and no test that the copies agree. Change both sides together.
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers.py:16; web/src/lib/change-rules.ts:9 | change-rules.test.ts (client copy only) |
-| NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx.py:35; web/src/lib/change-rules.ts:12 | change-rules.test.ts (client copy only) |
-| NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config.py:73; web/src/lib/edit-limits.ts:4 | UNTESTED |
+| NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers.py:16; web/src/lib/changes/change-rules.ts:87 | changes/change-rules.test.ts (client copy only) |
+| NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx.py:35; web/src/lib/changes/change-rules.ts:90 | changes/change-rules.test.ts (client copy only) |
+| NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config.py:73; web/src/lib/edit/constants.ts:14 | UNTESTED |
 | NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers.py:33; web/src/lib/table-pager.ts:31 | UNTESTED |
-| NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py:20-34; web/src/lib/name-rules.ts:14-16 | UNTESTED (agreement) |
+| NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py:20-34; web/src/lib/edit/name-rules.ts:122-124 | UNTESTED (agreement) |
 | NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf.py:45; web/src/components/print-document.tsx:24 | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf.py:42-43; desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
-| NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding.py:43; web/src/components/hidden-files-dialog.tsx:79 | UNTESTED |
-| NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding_routes.py:20; web/src/lib/hiding-api.ts:22 | UNTESTED |
+| NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding.py:43; web/src/components/hidden-files-dialog.tsx:78 | UNTESTED |
+| NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding_routes.py:20; web/src/lib/hiding/constants.ts:18 | UNTESTED |
 | NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers.py:19; web/src/components/viewers/text-viewer.tsx:21 | UNTESTED |
 | NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git.py:61; web/src/components/git/blame-view.tsx:13 | UNTESTED |
 | NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/shared/contract.ts = web/src/lib/desktop/contract.ts (byte-identical); web listeners (FR-DESK-NAV-02) | contract.test.js::FR-DESK-NAV-02; desktop-contract.test.ts::FR-DESK-NAV-02; shared/page-events.test.js |
@@ -376,7 +376,7 @@ not weaken.
 | NFR-SEC-06 | Edit token 32 random bytes per root app, constant-time compare; root token per launch | | edit.py:291; edit_routes.py:53; roots.py:143-218 | api/test_edit_disabled_and_auth.py::test_auth; roots/test_gate.py::test_gate |
 | NFR-SEC-07 | Same-site check for tokens, reveal, pdf, git, hiding | Sec-Fetch-Site + Origin | http_common.py:58 | documents/test_pdf.py::test_pdf_refuses_cross_site_requests; documents/test_docx_cache.py::test_pdf_export_accepts_docx_only_same_site |
 | NFR-SEC-08 | Editing default: on from the CLI, off in `Settings` unless set (tests and embedders start read-only) | `allow_edit: bool = False` | config.py:182, 295-297 | api/test_edit_disabled_and_auth.py::test_disabled_by_default, ::test_cli_edit_default_and_read_only |
-| NFR-SEC-09 | Deny list and template exemptions | `.env`, `.env.*`, `*.pem`, `*.key`; not `.env*.example/.sample/.template` | config.py:20-26; web/src/lib/name-rules.ts:14-15 | api/test_deny.py::test_denied_refused_everywhere, ::test_custom_deny_and_no_default |
+| NFR-SEC-09 | Deny list and template exemptions | `.env`, `.env.*`, `*.pem`, `*.key`; not `.env*.example/.sample/.template` | config.py:20-26; web/src/lib/edit/name-rules.ts:122-123 | api/test_deny.py::test_denied_refused_everywhere, ::test_custom_deny_and_no_default |
 | NFR-SEC-10 | Denied files only with `reveal=1`; `--no-reveal` turns it off | | config.py:196 | hiding/test_tree_listing.py::test_items_no_deny_with_no_reveal; edit/test_env_edit.py::test_env_edit_needs_reveal_and_editing |
 | NFR-SEC-11 | Always-hidden names | `.git`, `.deltadeck-tmp-*`, `.ldv-tmp-*` | paths.py:41 | api/test_security_and_api.py::test_ignore_list; hiding/test_tree_listing.py::test_count_skips_git_dir |
 | NFR-SEC-12 | No symlink escapes; swap races refused | O_NOFOLLOW, dir fds | fsops.py:18-19 | edit/test_edit_safety.py::test_symlinks_refused; edit/test_edit_integrity.py::test_symlink_swap_race_never_writes_outside; fs/test_paths.py::test_outside_symlinks_absent_from_tree_and_search |
@@ -405,7 +405,7 @@ not weaken.
 | NFR-REL-06 | Malformed state and prefs fall back to defaults | | config.py:347-387; hiding.py:195-305; desktop/src/storage/json-file.ts readJson; desktop/src/storage/settings.ts loadSettings | hiding/test_persistence.py::test_prefs_survive_a_restart_and_stale_or_bad_files, ::test_migrate_v1 |
 | NFR-REL-07 | Missed watcher events are caught | restart with backoff; directory and full passes | reconcile.py; store.py:777-904 | watch/test_reconciler.py::test_directory_pass_catches_create_delete_rename_and_moves, watch/test_watch_loop.py::test_watch_loop_restarts_after_error_and_requests_full_pass |
 | NFR-REL-08 | Search index degrades, never blocks | retry writes, rebuild on corruption, temp/memory fallback | search.py:63, 337, 620-665 | search/test_index_live.py::test_failed_write_is_retried_on_a_later_change, search/test_storage.py::test_corruption_while_running_resets, ::test_symlinked_db_is_not_followed |
-| NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx:444; desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
+| NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx:437; desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
 | NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop.py:276-301; desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
 | NFR-REL-11 | Git timeouts are errors, not crashes | | git.py:235-295 | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
 | NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx.py:40 | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
@@ -419,7 +419,7 @@ not weaken.
 |---|---|---|---|---|
 | NFR-A11Y-01 | Find results announced | `role=status aria-live=polite` (sr-only) | web/src/components/find/find-bar.tsx:157 | UNTESTED |
 | NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/edit/editor-pane.tsx; edit/file-ops.tsx; viewers/table-pager.tsx | UNTESTED |
-| NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hidden-files-dialog.tsx:225-331 | UNTESTED |
+| NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hidden-files-dialog.tsx:224-330 | UNTESTED |
 | NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx:180; ui/alert.tsx:29; edit/editor-pane.tsx:666 | UNTESTED |
 | NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/return-focus.ts:13 | UNTESTED |
 | NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/panel-size.ts:18-19; components/resize-handle.tsx | panel-size.test.ts::keyboard… |
@@ -457,7 +457,7 @@ not weaken.
   open-time parallel fetch (FR-UI-30 asks only for the first table page for
   csv/xlsx). It is the change tracker reading the CSV's text once, after
   `/api/file`, for the "changed since viewed" snapshot, banner and **Show
-  changes** (FR-CHANGES-11; change-rules.test.ts "tracked kinds: csv by its
+  changes** (FR-CHANGES-11; changes/change-rules.test.ts "tracked kinds: csv by its
   own text, xlsx not at all"). Warm and Back opens reuse the snapshot and make
   no `/api/content`; .xlsx has no tracked text and never makes one. The 5th
   request on orders-25k.csv (4 on small.csv) is the `/api/seen/commit` of the
