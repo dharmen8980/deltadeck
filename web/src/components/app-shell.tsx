@@ -69,14 +69,15 @@ import { FindController } from "@/components/find/find-controller";
 import { configureRootsClient } from "@/lib/roots-api";
 import { ancestors, basename, dirname } from "@/lib/paths";
 import { buildTree, findDir, withoutHidden, type SortMode } from "@/lib/tree";
+import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 const NO_KINDS: FileKind[] = [];
 
 // The sidebar's saved sort, file type filter and "changed only" toggle.
-const sortPref = createPref<SortMode>("viewer.sort", (raw) => (raw === "mtime" ? "mtime" : "name"), (v) => v);
+const sortPref = createPref<SortMode>(STORAGE_KEYS.sort, (raw) => (raw === "mtime" ? "mtime" : "name"), (v) => v);
 const kindsPref = createPref<FileKind[]>(
-  "viewer.kinds",
+  STORAGE_KEYS.kinds,
   (raw) => {
     try {
       const k: unknown = JSON.parse(raw ?? "[]");
@@ -88,7 +89,7 @@ const kindsPref = createPref<FileKind[]>(
   },
   (v) => JSON.stringify(v),
 );
-const changedOnlyPref = createPref<boolean>("viewer.changedOnly", (raw) => raw === "1", (on) => (on ? "1" : "0"));
+const changedOnlyPref = createPref<boolean>(STORAGE_KEYS.changedOnly, (raw) => raw === "1", (on) => (on ? "1" : "0"));
 
 // The editor (and CodeMirror) is only downloaded when someone actually edits.
 const EditorPane = lazy(() => import("@/components/edit/editor-pane").then((m) => ({ default: m.EditorPane })));
@@ -555,9 +556,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
       // Renames are inferred server-side (same size, mtime and name); no client guessing.
       const rename = ev.renames.find((r) => r.from === cur);
       if (rename) {
-        if (!ownMoves.has(rename.from)) {
-          toast.info("The open file was moved", { description: `${rename.from} → ${rename.to}` });
-        }
+        if (!ownMoves.has(rename.from)) toast.info("The open file was moved", { description: `${rename.from} → ${rename.to}` });
         // Commit the editor's new path before the route changes so the session survives.
         if (editRef.current?.path === cur) flushSync(() => setEdit((e) => (e ? { ...e, path: rename.to, from: cur } : e)));
         navigate(rename.to, { replace: true, hash: hashRef.current || undefined, force: true });

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createPref, readItem, writeItem } from "../src/lib/prefs.ts";
+import { editWrapKey, STORAGE_KEYS } from "../src/lib/constants/storage-keys.ts";
+import { createPref, readChoice, readItem, writeItem } from "../src/lib/prefs.ts";
 
 const g = globalThis as { window?: unknown };
 
@@ -49,4 +50,32 @@ test("prefs: saved under the key; null removes it; read once", () => {
     p.set(null);
     assert.equal(m.has("ldv.pdf-options"), false);
   });
+});
+
+test("readChoice: the saved value when allowed, else the fallback", () => {
+  const m = new Map<string, string>([["viewer.editMode", "preview"], ["viewer.editWrap.doc", "sideways"]]);
+  withWindow({ getItem: (k: string) => m.get(k) ?? null }, () => {
+    const modes = ["editor", "split", "preview"] as const;
+    assert.equal(readChoice("viewer.editMode", modes, "split"), "preview");
+    assert.equal(readChoice("viewer.editWrap.doc", ["on", "off"] as const, "on"), "on");
+    assert.equal(readChoice("missing", modes, "editor"), "editor");
+  });
+});
+
+test("storage keys keep their saved values", () => {
+  assert.equal(STORAGE_KEYS.editMode, "viewer.editMode");
+  assert.equal(STORAGE_KEYS.pdfOptions, "ldv.pdf-options");
+  assert.equal(editWrapKey("doc"), "viewer.editWrap.doc");
+  assert.equal(editWrapKey("code"), "viewer.editWrap.code");
+  assert.deepEqual(Object.values(STORAGE_KEYS), [
+    "viewer.sort",
+    "viewer.kinds",
+    "viewer.changedOnly",
+    "viewer.editMode",
+    "viewer.codeTheme",
+    "viewer.sidebarWidth",
+    "viewer.tocWidth",
+    "viewer.readingWidth",
+    "ldv.pdf-options",
+  ]);
 });

@@ -20,6 +20,7 @@ import {
   type XlsxResponse,
 } from "@/lib/api";
 import { FileStore, PrefetchQueue, SharedRequests, type Stamp } from "@/lib/file-cache-core";
+import { KIB } from "@/lib/constants/units";
 
 /** A file and the version of it wanted. */
 export type FileRef = Stamp & { path: string };
@@ -154,7 +155,7 @@ export function forgetAllFiles(): void {
 
 const queue = new PrefetchQueue(2);
 /** Above this a text is not prefetched (the code viewer shows larger files in pages anyway). */
-const PREFETCH_MAX = 300 * 1024;
+const PREFETCH_MAX = 300 * KIB;
 // Viewers that read /api/content. Not csv/xlsx (paged tables): a CSV's text is read only by the
 // change tracker (trackedText), once per new version, after the metadata (NFR-PERF-OPEN-09).
 const CONTENT_KINDS = new Set<FileKind>(["markdown", "mermaid", "code", "json"]);

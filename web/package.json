@@ -9,7 +9,7 @@
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev --hostname 127.0.0.1 --port 3000",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "lint": "eslint",
-    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"test/*.test.ts\""
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

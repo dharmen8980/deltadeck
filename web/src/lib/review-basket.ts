@@ -5,6 +5,8 @@
 
 import { diffLineRows, type LineDiff, type MarkdownBlockDiff, type MdBlock } from "./diff.ts";
 import { plural } from "./format.ts";
+import { fnv1a36 } from "./util/hash.ts";
+import { indentWidth } from "./util/indent.ts";
 
 export type ReviewChangeKind = "added" | "modified" | "removed";
 
@@ -226,17 +228,6 @@ function enclosing(flat: readonly NamedSymbolRange[], lines: readonly number[]):
   return out.sort((a, b) => a.depth - b.depth);
 }
 
-/** Leading whitespace width (a tab counts 4). */
-function indentOf(line: string): number {
-  let w = 0;
-  for (const c of line) {
-    if (c === " ") w++;
-    else if (c === "\t") w += 4;
-    else break;
-  }
-  return w;
-}
-
 /** "Setup > Install" for a markdown hunk ("start of the document" above the first heading). */
 export function markdownLocation(blocks: readonly MdBlock[], h: ReviewHunk): string {
   const path = headingPath(blocks, h.start ?? (h.removedBefore != null ? h.removedBefore - 1 : null));
@@ -268,11 +259,11 @@ export function lineLocation(
   let sym = symbols?.length ? enclosingSymbols(symbols, lines) : [];
   const first = h.beforeText.split("\n").find((l) => l.trim());
   if (symbols?.length && lineText && h.start === null && h.removedBefore != null && h.removedBefore > 1 && first !== undefined) {
-    const deep = indentOf(first);
+    const deep = indentWidth(first);
     const inside: string[] = [];
     for (const s of enclosing(symbols, [h.removedBefore - 1])) {
       const head = lineText(s.line);
-      if (head === undefined || indentOf(head) >= deep) break;
+      if (head === undefined || indentWidth(head) >= deep) break;
       inside.push(s.name);
     }
     if (inside.length > sym.length) sym = inside;
@@ -317,12 +308,7 @@ export interface BasketItem {
   note: string;
 }
 
-/** FNV-1a, base 36. */
-function hash(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(36);
-}
+const hash = fnv1a36;
 
 /** Per hunk: how many earlier hunks have the same kind and text (tells identical changes of a file apart in ids). */
 export function hunkOccurrences(hunks: readonly ReviewHunk[]): number[] {

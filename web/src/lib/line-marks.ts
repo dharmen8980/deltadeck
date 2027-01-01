@@ -4,6 +4,8 @@
 
 import { diffWordsInLine, type LineDiff } from "./diff.ts";
 import { plural } from "./format.ts";
+import { lowerBound } from "./util/binary-search.ts";
+import { indentWidth } from "./util/indent.ts";
 
 export type LineChangeKind = "added" | "modified";
 
@@ -174,13 +176,7 @@ export function lineMarks(diff: LineDiff, opts: LineMarksOptions = {}): LineMark
 
 /** The changes (marks.anchors, sorted) in lines [from, to]: those in a part of a large file not loaded yet. */
 export function anchorsBetween(anchors: readonly number[], from: number, to: number): number[] {
-  let lo = 0;
-  let hi = anchors.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (anchors[mid] < from) lo = mid + 1;
-    else hi = mid;
-  }
+  const lo = lowerBound(anchors, from);
   const out: number[] = [];
   for (let i = lo; i < anchors.length && anchors[i] <= to; i++) out.push(anchors[i]);
   return out;
@@ -198,20 +194,9 @@ export interface SymbolRange {
   depth: number;
 }
 
-/** Leading whitespace width (a tab counts 4). */
-function indentOf(line: string): number {
-  let w = 0;
-  for (const c of line) {
-    if (c === " ") w++;
-    else if (c === "\t") w += 4;
-    else break;
-  }
-  return w;
-}
-
 /** Indentation of the first non-blank removed line; null when all of them are blank. */
 function removedIndent(run: Pick<RemovedRun, "lines">): number | null {
-  for (const l of run.lines) if (l.trim()) return indentOf(l);
+  for (const l of run.lines) if (l.trim()) return indentWidth(l);
   return null;
 }
 
@@ -253,17 +238,7 @@ export function changedSymbols(
     while (open.length && flat[open[open.length - 1]].depth >= flat[i].depth) ends[open.pop()!] = flat[i].line - 1;
     open.push(i);
   }
-  /** first index in `a` with a[i] >= x */
-  const lower = (a: number[], x: number) => {
-    let lo = 0;
-    let hi = a.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (a[mid] < x) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  };
+  const lower = lowerBound;
   for (let i = 0; i < flat.length; i++) {
     const s = flat[i];
     const end = Math.max(s.line, s.endLine ?? ends[i]);
@@ -280,7 +255,7 @@ export function changedSymbols(
       if (c <= last || head === undefined) hit = !((starts.get(c) ?? Number.POSITIVE_INFINITY) <= s.depth);
       else {
         const ri = runs[ci].indent;
-        hit = ri !== null && ri > indentOf(head);
+        hit = ri !== null && ri > indentWidth(head);
       }
       if (hit) {
         out.add(i);

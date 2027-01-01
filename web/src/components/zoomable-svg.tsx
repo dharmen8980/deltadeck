@@ -22,6 +22,7 @@ import { TooltipButton } from "@/components/tooltip-button";
 import { usePanZoom, type PanZoom, type View } from "@/hooks/use-pan-zoom";
 import { useRoute } from "@/hooks/use-route";
 import { basename } from "@/lib/paths";
+import { createEmitter } from "@/lib/store/create-store";
 
 /** Natural size of an SVG from its markup (viewBox, else width/height), or null. */
 export function svgNaturalSize(svg: string): { width: number; height: number } | null {
@@ -165,12 +166,12 @@ export interface PreviewItem {
 }
 
 const previews = new Map<string, PreviewItem>();
-const previewListeners = new Set<() => void>();
+const previewsChanged = createEmitter();
 let previewVersion = 0;
 
 function bumpPreviews() {
   previewVersion++;
-  for (const l of previewListeners) l();
+  previewsChanged.emit();
 }
 
 export function registerPreview(item: PreviewItem): () => void {
@@ -183,12 +184,7 @@ export function registerPreview(item: PreviewItem): () => void {
   };
 }
 
-function subscribePreviews(cb: () => void) {
-  previewListeners.add(cb);
-  return () => {
-    previewListeners.delete(cb);
-  };
-}
+const subscribePreviews = previewsChanged.subscribe;
 
 const getPreviewVersion = () => previewVersion;
 

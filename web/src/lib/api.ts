@@ -1,7 +1,13 @@
 // Typed client for the local FastAPI backend. Every request is a relative
 // same-origin `/api/...` URL; nothing in here ever talks to another host.
 
+import { ApiError, FETCH_INIT, fetchOrThrow, readJsonBody } from "./api/http.ts";
+import { API_MESSAGES } from "./api/messages.ts";
+import { qs } from "./api/query.ts";
+import { API_ROUTES } from "./api/routes.ts";
 import type { ProjectNames } from "./complete.ts";
+import { HTTP } from "./constants/http-status.ts";
+import { PDF_PARAM } from "./constants/url-params.ts";
 
 export type FileKind =
   | "markdown"
@@ -397,65 +403,30 @@ export interface GitBlameResponse {
   commits: Record<string, GitBlameCommit>;
 }
 
-export class ApiError extends Error {
-  status: number;
-  body: unknown;
-  constructor(status: number, message: string, body: unknown) {
-    super(message);
-    this.status = status;
-    this.body = body;
-  }
-}
-
-function qs(params: Record<string, string | number | undefined | null>): string {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v === undefined || v === null) continue;
-    sp.set(k, String(v));
-  }
-  const s = sp.toString();
-  return s ? `?${s}` : "";
-}
+export { ApiError };
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(url, { signal, cache: "no-store", credentials: "same-origin" });
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError(0, "Cannot reach the viewer server. Is `uv run deltadeck` running?", null);
-  }
+  const res = await fetchOrThrow(() => fetch(url, { signal, ...FETCH_INIT }), API_MESSAGES.unreachableHint);
   if (!res.ok) {
-    let body: unknown = null;
+    const body = await readJsonBody(res);
     let message = `${res.status} ${res.statusText}`;
-    try {
-      body = await res.json();
-      const detail = (body as { detail?: unknown })?.detail;
-      if (typeof detail === "string") message = `${res.status}: ${detail}`;
-    } catch {
-      /* not JSON */
-    }
-    if (res.status === 403) message = `Access refused (403)${message.includes(":") ? message.slice(message.indexOf(":")) : ""}`;
-    if (res.status === 404) message = "File not found (404). It may have been deleted or moved.";
+    const detail = (body as { detail?: unknown } | null)?.detail;
+    if (typeof detail === "string") message = `${res.status}: ${detail}`;
+    if (res.status === HTTP.FORBIDDEN) message = `Access refused (403)${message.includes(":") ? message.slice(message.indexOf(":")) : ""}`;
+    if (res.status === HTTP.NOT_FOUND) message = API_MESSAGES.notFound;
     throw new ApiError(res.status, message, body);
   }
   return (await res.json()) as T;
 }
 
-export const rawUrl = (path: string) => `/api/raw${qs({ path })}`;
+export const rawUrl = (path: string) => `${API_ROUTES.raw}${qs({ path })}`;
 
 /**
  * The first `maxBytes` of a file as UTF-8 text (invalid bytes replaced, like /api/text), cut at
  * the last line break when there was more. For find in a large file whose text is not all loaded.
  */
 export async function rawText(path: string, maxBytes: number, signal?: AbortSignal): Promise<{ text: string; truncated: boolean }> {
-  let res: Response;
-  try {
-    res = await fetch(rawUrl(path), { signal, cache: "no-store", credentials: "same-origin" });
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError(0, "Cannot reach the viewer server.", null);
-  }
+  const res = await fetchOrThrow(() => fetch(rawUrl(path), { signal, ...FETCH_INIT }));
   if (!res.ok || !res.body) throw new ApiError(res.status, `Could not read the file (${res.status})`, null);
   const reader = res.body.getReader();
   const dec = new TextDecoder();
@@ -489,7 +460,7 @@ export interface PdfOptions {
 }
 
 export const pdfUrl = (path: string, o: PdfOptions) =>
-  `/api/pdf${qs({ path, paper: o.paper, orientation: o.orientation, toc: o.toc ? 1 : 0 })}`;
+  `${API_ROUTES.pdf}${qs({ path, [PDF_PARAM.paper]: o.paper, [PDF_PARAM.orientation]: o.orientation, [PDF_PARAM.toc]: o.toc ? 1 : 0 })}`;
 
 /** Paths last listed as protected (deny-list): opening one asks for its metadata with reveal
  * straight away, instead of after a refused request. */
@@ -504,55 +475,55 @@ export const isKnownProtected = (path: string) => protectedPaths.has(path);
 export const noteProtected = (path: string) => void protectedPaths.add(path);
 
 export const api = {
-  config: (signal?: AbortSignal) => getJson<AppConfig>("/api/config", signal),
-  tree: (signal?: AbortSignal) => getJson<TreeResponse>("/api/tree", signal),
+  config: (signal?: AbortSignal) => getJson<AppConfig>(API_ROUTES.config, signal),
+  tree: (signal?: AbortSignal) => getJson<TreeResponse>(API_ROUTES.tree, signal),
   /** the direct children of one hidden folder */
   hidden: (path: string, signal?: AbortSignal) =>
-    getJson<HiddenListResponse>(`/api/hidden${qs({ path })}`, signal).then((r) => {
+    getJson<HiddenListResponse>(`${API_ROUTES.hidden}${qs({ path })}`, signal).then((r) => {
       noteHidden(r.entries);
       return r;
     }),
   /** reveal: metadata of a protected (deny-list) file, which is refused (403) without it */
   file: (path: string, signal?: AbortSignal, opts?: { reveal?: boolean }) =>
-    getJson<FileInfo>(`/api/file${qs({ path, reveal: opts?.reveal ? 1 : undefined })}`, signal),
+    getJson<FileInfo>(`${API_ROUTES.file}${qs({ path, reveal: opts?.reveal ? 1 : undefined })}`, signal),
   content: (path: string, signal?: AbortSignal) =>
-    getJson<ContentResponse>(`/api/content${qs({ path })}`, signal),
+    getJson<ContentResponse>(`${API_ROUTES.content}${qs({ path })}`, signal),
   textInitial: (path: string, signal?: AbortSignal) =>
-    getJson<TextResponse>(`/api/text${qs({ path })}`, signal),
+    getJson<TextResponse>(`${API_ROUTES.text}${qs({ path })}`, signal),
   textRange: (path: string, start: number, length: number, signal?: AbortSignal) =>
-    getJson<TextResponse>(`/api/text${qs({ path, start, length })}`, signal),
+    getJson<TextResponse>(`${API_ROUTES.text}${qs({ path, start, length })}`, signal),
   textLine: (path: string, line: number, signal?: AbortSignal) =>
-    getJson<TextResponse>(`/api/text${qs({ path, line })}`, signal),
+    getJson<TextResponse>(`${API_ROUTES.text}${qs({ path, line })}`, signal),
   /** a protected file's text, only after the user confirmed (read-only view) */
   revealedText: (path: string, signal?: AbortSignal) =>
-    getJson<TextResponse>(`/api/text${qs({ path, reveal: 1 })}`, signal),
+    getJson<TextResponse>(`${API_ROUTES.text}${qs({ path, reveal: 1 })}`, signal),
   revealedTextRange: (path: string, start: number, length: number, signal?: AbortSignal) =>
-    getJson<TextResponse>(`/api/text${qs({ path, start, length, reveal: 1 })}`, signal),
+    getJson<TextResponse>(`${API_ROUTES.text}${qs({ path, start, length, reveal: 1 })}`, signal),
   /** a protected .env file's full text and the sha256 of its bytes, for the editor (never /api/raw) */
   revealedContent: (path: string, signal?: AbortSignal) =>
-    getJson<ContentResponse & { sha256: string }>(`/api/content${qs({ path, reveal: 1 })}`, signal),
+    getJson<ContentResponse & { sha256: string }>(`${API_ROUTES.content}${qs({ path, reveal: 1 })}`, signal),
   csv: (path: string, offset = 0, signal?: AbortSignal) =>
-    getJson<CsvResponse>(`/api/csv${qs({ path, offset: offset || undefined })}`, signal),
+    getJson<CsvResponse>(`${API_ROUTES.csv}${qs({ path, offset: offset || undefined })}`, signal),
   xlsx: (path: string, sheet = 0, offset = 0, signal?: AbortSignal) =>
-    getJson<XlsxResponse>(`/api/xlsx${qs({ path, sheet: sheet || undefined, offset: offset || undefined })}`, signal),
-  docx: (path: string, signal?: AbortSignal) => getJson<DocxResponse>(`/api/docx${qs({ path })}`, signal),
+    getJson<XlsxResponse>(`${API_ROUTES.xlsx}${qs({ path, sheet: sheet || undefined, offset: offset || undefined })}`, signal),
+  docx: (path: string, signal?: AbortSignal) => getJson<DocxResponse>(`${API_ROUTES.docx}${qs({ path })}`, signal),
   docxMarkdown: (path: string, signal?: AbortSignal) =>
-    getJson<DocxResponse>(`/api/docx${qs({ path, format: "markdown" })}`, signal),
+    getJson<DocxResponse>(`${API_ROUTES.docx}${qs({ path, format: "markdown" })}`, signal),
   /** The text "changed since viewed" and git compare: a .docx is tracked as its markdown. */
   trackedText: (path: string, kind: string, signal?: AbortSignal): Promise<string> =>
     kind === "docx"
-      ? getJson<DocxResponse>(`/api/docx${qs({ path, format: "markdown" })}`, signal).then((r) => r.markdown)
-      : getJson<ContentResponse>(`/api/content${qs({ path })}`, signal).then((r) => r.text),
-  gitStatus: (signal?: AbortSignal) => getJson<GitStatusResponse>("/api/git/status", signal),
-  gitFile: (path: string, signal?: AbortSignal) => getJson<GitFileResponse>(`/api/git/file${qs({ path })}`, signal),
+      ? getJson<DocxResponse>(`${API_ROUTES.docx}${qs({ path, format: "markdown" })}`, signal).then((r) => r.markdown)
+      : getJson<ContentResponse>(`${API_ROUTES.content}${qs({ path })}`, signal).then((r) => r.text),
+  gitStatus: (signal?: AbortSignal) => getJson<GitStatusResponse>(API_ROUTES.git.status, signal),
+  gitFile: (path: string, signal?: AbortSignal) => getJson<GitFileResponse>(`${API_ROUTES.git.file}${qs({ path })}`, signal),
   gitBlame: (path: string, start: number, count: number, signal?: AbortSignal) =>
-    getJson<GitBlameResponse>(`/api/git/blame${qs({ path, start, count })}`, signal),
+    getJson<GitBlameResponse>(`${API_ROUTES.git.blame}${qs({ path, start, count })}`, signal),
   search: (
     params: { q: string; folder?: string; types?: string[]; limit?: number },
     signal?: AbortSignal,
   ) =>
     getJson<SearchResponse>(
-      `/api/search${qs({
+      `${API_ROUTES.search}${qs({
         q: params.q,
         folder: params.folder || undefined,
         types: params.types && params.types.length ? params.types.join(",") : undefined,
@@ -562,7 +533,7 @@ export const api = {
     ),
   /** names from the search index starting with `prefix`; `path` (the open file) only ranks them */
   complete: (params: { prefix: string; path?: string; limit?: number }, signal?: AbortSignal) =>
-    getJson<ProjectNames>(`/api/complete${qs({ prefix: params.prefix, path: params.path || undefined, limit: params.limit })}`, signal),
+    getJson<ProjectNames>(`${API_ROUTES.complete}${qs({ prefix: params.prefix, path: params.path || undefined, limit: params.limit })}`, signal),
 };
 
 export function errorMessage(e: unknown): string {

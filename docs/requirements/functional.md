@@ -206,7 +206,7 @@ measurable side (speed, memory, limits, security rules) is in
 |---|---|---|---|---|
 | FR-UI-01 | Boot / config gate | Fetches `/api/config` first with a skeleton; if unreachable, mounts the shell, which shows errors and reconnects. | components/app-shell.tsx:1000-1040 | UNTESTED |
 | FR-UI-02 | No-folder chooser | With `no_root`: "No folder selected" with recent folders (remove buttons) and Choose folder when a picker exists. | components/root-switcher.tsx:226-295; components/app-shell.tsx:1032 | roots/test_switcher.py::test_no_root_mode (server side) |
-| FR-UI-03 | URL routing | `/?p=<path>&hl=<q>&hll=<line>#<hash>` is the single source of open file, highlight and target; driven by `history`, hashchange, popstate. | hooks/use-route.ts:1-60, 99-232 | history-index.test.ts (position part only) |
+| FR-UI-03 | URL routing | `/?p=<path>&hl=<q>&hll=<line>#<hash>` is the single source of open file, highlight and target; driven by `history`, hashchange, popstate. | hooks/use-route.ts:1-60, 99-232; lib/constants/url-params.ts (ROUTE_PARAM); lib/store/create-store.ts | history-index.test.ts (position part only) |
 | FR-UI-04 | Back / Forward buttons | Header ← / → move through places visited in this tab, disabled at the ends, tooltip shows the shortcut. | components/file-header.tsx:150-163; hooks/use-route.ts:214-232; lib/history-index.ts | history-index.test.ts (all 4); app-keys.test.ts::shortcut labels per platform |
 | FR-UI-05 | Breadcrumbs | Root + segments; earlier segments reveal that folder; last truncates with tooltip and shows an amber dot when unsaved. | components/file-header.tsx:322-383 | UNTESTED |
 | FR-UI-06 | File meta line | Size · relative modified time, or "Folder". | components/file-header.tsx:384-391 | format.test.ts::format: plural, formatBytes, whenMs |
@@ -215,12 +215,12 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-UI-09 | Raw open / download | Images/PDF: open raw in new tab; others: download; hidden for protected files. | components/file-header.tsx:316-319, 448-460 | UNTESTED |
 | FR-UI-10 | Read-only badge | Lock badge with `edit_off_reason` or `--read-only` tooltip. | components/file-header.tsx:394-404; components/app-shell.tsx:955 | api/test_edit_disabled_and_auth.py (server side) |
 | FR-UI-11 | Appearance | Light / Dark / System (next-themes). | components/file-header.tsx:75-103; components/theme-root.tsx | UNTESTED |
-| FR-UI-12 | Code theme | Default / Dracula / Dark+, saved as `viewer.codeTheme` (default removes key), applied to viewer, fenced code and editor without reload. | components/file-header.tsx:104-113; lib/code-theme.ts; lib/code-theme-pref.ts; components/edit/code-editor.tsx:212-353 | code-theme.test.ts (all 4) |
+| FR-UI-12 | Code theme | Default / Dracula / Dark+, saved as `viewer.codeTheme` (default removes key), applied to viewer, fenced code and editor without reload. | components/file-header.tsx:104-113; lib/constants/storage-keys.ts; lib/code-theme.ts; lib/code-theme-pref.ts; components/edit/code-editor.tsx:212-353 | code-theme.test.ts (all 4) |
 | FR-UI-13 | Dark+ semantic colours | Calls, types, constants, variables coloured like VS Code (code grammars only). | lib/semantic-tokens.ts; lib/shiki.ts | semantic-tokens.test.ts (all 8) |
-| FR-UI-14 | Reading width | Markdown/docx: Narrow 42rem / Medium 56rem / Wide 72rem / Full (default), `viewer.readingWidth`. | components/file-header.tsx:165-192, 462; lib/panel-size.ts:93-116; lib/layout-prefs.ts:75-81 | panel-size.test.ts::reading width prefs |
+| FR-UI-14 | Reading width | Markdown/docx: Narrow 42rem / Medium 56rem / Wide 72rem / Full (default), `viewer.readingWidth`. | components/file-header.tsx:165-192, 462; lib/constants/storage-keys.ts; lib/panel-size.ts:93-116; lib/layout-prefs.ts:75-81 | panel-size.test.ts::reading width prefs |
 | FR-UI-15 | Sidebar collapse | Cmd/Ctrl+B or trigger; cookie; width kept; overlay sheet on mobile. | components/ui/sidebar.tsx:32, 84-105; hooks/use-mobile.ts | UNTESTED |
 | FR-UI-16 | Panel resize | Drag edge (role=separator); double-click/Enter resets; arrows 16 px (Shift 64), Home/End; `viewer.sidebarWidth`/`viewer.tocWidth`; ranges 192-640 (≤50%) and 160-448 (≤35%), ≥480 px content. | components/resize-handle.tsx:26-156; lib/panel-size.ts:14-91; lib/layout-prefs.ts:21-73 | panel-size.test.ts (all) |
-| FR-UI-17 | Prefs robustness | Blocked storage reads as default and still applies for the session; null removes the key. | lib/prefs.ts:11-80 | prefs.test.ts (both) |
+| FR-UI-17 | Prefs robustness | Blocked storage reads as default and still applies for the session; null removes the key. | lib/prefs.ts:11-62; lib/store/create-store.ts; lib/store/use-store.ts | prefs.test.ts (all); util/create-store.test.ts |
 | FR-UI-18 | Home view | Root folders and files plus "Recently changed" (15 newest). | components/folder-view.tsx:77-174; components/app-shell.tsx:862-865 | UNTESTED |
 | FR-UI-19 | Folder view | Name / Size / Modified table in the current sort. | components/folder-view.tsx:22-75 | UNTESTED |
 | FR-UI-20 | File error states | Access refused (403), Not found, Could not open, skeleton, "deleted or moved" alert on live delete. | components/app-shell.tsx:126-220; components/viewers/common.tsx:21-62 | UNTESTED |
@@ -233,7 +233,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-UI-28 | Instant re-open | Cached text, docx, first table page, metadata render at once for the same mtime+size; metadata always re-asked; a changed file reloads. | lib/file-cache.ts:1-151; lib/file-cache-core.ts; components/app-shell.tsx:110-124, 676-700 | file-cache-core.test.ts (FileStore tests) |
 | FR-UI-29 | Hover/press prefetch | 80 ms dwell, pointer-down (heavy, incl. a table page), keyboard focus; leaving cancels; shared requests fetch once. | components/file-tree.tsx:253-272; lib/file-cache.ts:153-197 | file-cache-core.test.ts (SharedRequests, PrefetchQueue tests) |
 | FR-UI-30 | Open-time parallel fetch | First open of a tree-listed file starts content (markdown, mermaid, code, json ≤300 KB) or the first table page (csv, xlsx) alongside metadata; common grammars warmed at idle. | components/app-shell.tsx:703-715, 314 | UNTESTED |
-| FR-UI-31 | Rendered caches | Highlighted lines and mermaid SVGs cached so Back and theme-switch-back show at once. | lib/shiki.ts; lib/render-cache.ts; components/viewers/mermaid-viewer.tsx:46-88 | render-cache.test.ts (all 3) |
+| FR-UI-31 | Rendered caches | Highlighted lines and mermaid SVGs cached so Back and theme-switch-back show at once. | lib/shiki.ts; lib/render-cache.ts; components/viewers/mermaid-viewer.tsx:46-88 | render-cache.test.ts (all) |
 
 ## Web UI: file tree
 
@@ -241,7 +241,7 @@ measurable side (speed, memory, limits, security rules) is in
 |---|---|---|---|---|
 | FR-TREE-01 | Sidebar header | Root name (home link), Hidden files eye, Folder settings, Sort, Filter. | components/file-tree.tsx:704-830 | UNTESTED |
 | FR-TREE-02 | Tree rendering | Folders (chevron, icon, count) before files; "empty"; expand state lifted to the shell. | components/file-tree.tsx:353-447; lib/tree.ts | tree.test.ts::buildTree marks git-ignored folders |
-| FR-TREE-03 | Sort | Name or Modified, `viewer.sort`, tree and folder view. | components/file-tree.tsx:718-742; components/app-shell.tsx:77, 276 | UNTESTED |
+| FR-TREE-03 | Sort | Name or Modified, `viewer.sort`, tree and folder view. | components/file-tree.tsx:718-742; components/app-shell.tsx:77, 276; lib/constants/storage-keys.ts | UNTESTED |
 | FR-TREE-04 | Type filter | Kind checkboxes with counts filter tree, recent, matches; Clear; `viewer.kinds`; funnel count. | components/file-tree.tsx:115-128, 562-587, 743-808 | UNTESTED |
 | FR-TREE-05 | Text filter | All terms in the path, name matches first, ≤300 results; Esc/× clears. | components/file-tree.tsx:670-689, 810-830, 855-883 | UNTESTED |
 | FR-TREE-06 | Recently changed | 10 newest files after filters, relative time. | components/file-tree.tsx:659-668, 907-927 | UNTESTED |
@@ -256,7 +256,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-TREE-15 | Rows are links | Modifier/middle click keeps browser behaviour; plain click navigates; focusable; mobile closes the overlay. | components/file-tree.tsx:302-316; components/app-shell.tsx:500-535 | UNTESTED |
 | FR-TREE-16 | Trash footer | "Trash and activity" in edit mode. | components/file-tree.tsx:951-963 | UNTESTED |
 | FR-TREE-17 | Tree load states | Skeleton rows; "Could not load the file tree: …". | components/file-tree.tsx:832-847 | UNTESTED |
-| FR-TREE-18 | Optimistic hide | Hidden items leave the sidebar before the server tree updates. | components/app-shell.tsx:386-400; lib/hiding-api.ts | tree.test.ts::withoutHidden drops paths and everything below them |
+| FR-TREE-18 | Optimistic hide | Hidden items leave the sidebar before the server tree updates. | components/app-shell.tsx:386-400; lib/hiding-api.ts; lib/store/create-store.ts | tree.test.ts::withoutHidden drops paths and everything below them |
 
 ## Web UI: viewers
 
@@ -282,7 +282,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-VIEW-CODE-04 | Copy fidelity | Copy uses source text for unfilled lines, never mark labels or removed lines. | components/viewers/code-viewer.tsx:83-104, 369-389 | UNTESTED |
 | FR-VIEW-CODE-05 | Large code fallback | >300 KB (or 413) → chunked TextViewer, bars only. | components/viewers/code-viewer.tsx:406-422 | UNTESTED |
 | FR-VIEW-OUT-01 | Code outline | Python, JS/TS, CSS/SCSS/LESS, HTML, Java, C#, shell symbols; side panel or collapsible; click jumps to `#L` and flashes; top-line entry highlights. | components/code-outline.tsx:61-265; lib/outline/* | outline-index.test.ts; outline-{python,javascript,css,html,java,csharp,shell}.test.ts |
-| FR-VIEW-OUT-02 | Outline off-thread | Web Worker, per-language chunks, 2 MB cap, 1.5 s budget, sliced fallback, cache of 24 by path/mtime/size/hash. | lib/outline/index.ts | outline-index.test.ts::computeOutline…, ::cache…, ::runOutliner… |
+| FR-VIEW-OUT-02 | Outline off-thread | Web Worker, per-language chunks, 2 MB cap, 1.5 s budget, sliced fallback, cache of 24 by path/mtime/size/hash. | lib/outline/index.ts; lib/workers/lazy-worker.ts; lib/util/hash.ts; lib/render-cache.ts | outline-index.test.ts::computeOutline…, ::cache…, ::runOutliner…; util/lazy-worker.test.ts; util/hash.test.ts |
 | FR-VIEW-OUT-03 | Outline change dots | Entries with changed lines get an amber dot. | components/toc.tsx:210-218; lib/line-marks.ts | line-marks.test.ts::changedSymbols (6) |
 | FR-VIEW-TEXT-01 | Chunked text | Head + tail, gap bars "Load 256 KB below/above", "Load all N"; live reload re-fetches loaded ranges (starts over if shrunk). | components/viewers/text-viewer.tsx:21-71, 185-260, 460-535 | UNTESTED |
 | FR-VIEW-TEXT-02 | Text `#L` targets | Target in an unloaded region fetches its chunk, then scrolls once. | components/viewers/text-viewer.tsx:261-307 | UNTESTED |
@@ -308,7 +308,7 @@ measurable side (speed, memory, limits, security rules) is in
 |---|---|---|---|---|
 | FR-EDITOR-01 | Edit entry | Header Edit, Cmd+I (Mac) / Ctrl+I, or desktop menu opens the lazy editor for editable kinds ≤2 MB when editing is on (protected `.env` only after Show contents). | components/app-shell.tsx:717-743; components/file-header.tsx:405-425; lib/editor-lang.ts; lib/app-keys.ts:20-31 | app-keys.test.ts::Cmd+I edits on a Mac, Ctrl+I elsewhere, ::Shift or Alt never count, ::other layouts: the physical key; editor-lang.test.ts::plain text kinds are editable…, ::the size limit…, ::editor language… |
 | FR-EDITOR-02 | CodeMirror | Line numbers, undo, fold, bracket closing, language, theme per code theme and scheme. | components/edit/code-editor.tsx:3-120, 350-480 | UNTESTED |
-| FR-EDITOR-03 | Layout and wrap | md/mmd: Editor / Split / Preview (~300 ms preview), `viewer.editMode`; wrap per doc/code `viewer.editWrap.*`. | components/edit/editor-pane.tsx:81-122, 526-598, 740-753 | UNTESTED |
+| FR-EDITOR-03 | Layout and wrap | md/mmd: Editor / Split / Preview (~300 ms preview), `viewer.editMode`; wrap per doc/code `viewer.editWrap.*`. | components/edit/editor-pane.tsx:81-122, 526-598, 740-753; lib/prefs.ts (readChoice); lib/constants/storage-keys.ts (editWrapKey) | prefs.test.ts::readChoice…, ::storage keys keep their saved values (keys only; UI UNTESTED) |
 | FR-EDITOR-04 | Save | Cmd/Ctrl+S or Save with base hash; a second Cmd+S during a save saves again after; status text; Saved toast with Restore previous version; over-limit refused. | components/edit/editor-pane.tsx:302-432, 627-643 | edit/test_edit_ops.py::test_save_atomic_conflict_history (server side) |
 | FR-EDITOR-05 | Conflict handling | 409 or live change with unsaved edits: banner with diff, Overwrite / Reload theirs / Copy mine. No unsaved edits: reload. Identical text adopted silently. Own saves never count. | components/edit/editor-pane.tsx:230-302, 456-480, 658-693 | edit/test_edit_live.py::test_live_updates_once (server side) |
 | FR-EDITOR-06 | Deleted while editing | Banner "Saving will create it again"; not counted as unsaved. | components/edit/editor-pane.tsx:183, 653-657 | UNTESTED |
@@ -327,9 +327,9 @@ measurable side (speed, memory, limits, security rules) is in
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
 | FR-FIND-01 | Find bar keys | Cmd/Ctrl+F opens (seeded from selection or last search); Enter/Cmd+G/F3 next, Shift previous; Alt+C/W/R by key position; Esc closes and returns focus; dialogs keep their keys. | components/find/find-controller.tsx; components/find/find-bar.tsx:54-130; lib/find/keys.ts | find.test.ts::find keys…, ::seedFromSelection…, ::seed from the global search…, ::menu echo…; page-events.test.js::find menu items dispatch deltadeck:find with their action |
-| FR-FIND-02 | Matching engine | Debounced; plain (case-insensitive), whole word, regex (errors shown); single-line matches; capped "5,000+"; worker budget; accents not folded; CRLF-aware. | lib/find/core.ts; lib/find/run.ts; components/find/use-find.ts | find.test.ts (engine tests) |
+| FR-FIND-02 | Matching engine | Debounced; plain (case-insensitive), whole word, regex (errors shown); single-line matches; capped "5,000+"; worker budget; accents not folded; CRLF-aware. | lib/find/core.ts; lib/find/run.ts; lib/workers/lazy-worker.ts; components/find/use-find.ts | find.test.ts (engine tests); util/lazy-worker.test.ts |
 | FR-FIND-03 | Find navigation | "N of M"/"No results" announced; wrap cue; first match on screen; Enter during a search applies after; persists across files and live changes near the same match. | components/find/find-bar.tsx:17-190; components/find/use-find.ts:42-174 | find.test.ts::counter and stepping, ::shiftPos…, ::registry… |
-| FR-FIND-04 | Find in code/text | Whole text incl. unloaded lines/chunks; gutter, marks, removed lines never match. | components/viewers/code-viewer.tsx:290-323; components/viewers/text-viewer.tsx:384-423; lib/find/targets.ts | find.test.ts::line mapping…, ::large file…, ::lowerBound |
+| FR-FIND-04 | Find in code/text | Whole text incl. unloaded lines/chunks; gutter, marks, removed lines never match. | components/viewers/code-viewer.tsx:290-323; components/viewers/text-viewer.tsx:384-423; lib/find/targets.ts; lib/util/binary-search.ts | find.test.ts::line mapping…, ::large file…, ::lowerBound; util/binary-search.test.ts |
 | FR-FIND-05 | Find in documents | Rendered text of md/docx/mermaid (soft breaks = spaces, `<br>`/blocks = lines), skipping controls and the print copy; opens collapsed `<details>`. | lib/find/dom.ts; lib/find/skip.ts | find.test.ts::documents skip their controls…, ::flatten… (2) |
 | FR-FIND-06 | Find in tables | Every cell of the page in display order incl. header; current cell outlined and scrolled. | components/viewers/data-table.tsx:194-246; lib/find/targets.ts | find.test.ts::cells… (5) |
 | FR-FIND-07 | Find in JSON tree | Visible keys/values; says how many more the source has. | components/viewers/json-viewer.tsx:144-160 | UNTESTED |
@@ -375,7 +375,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-HIDDEN-03 | Row tree and keys | ARIA tree, roving tabindex, arrows/Home/End, lazy expand via `/api/hidden`, Space toggles, Enter opens. | components/hidden-files-dialog.tsx:125-336, 602-629 | UNTESTED |
 | FR-HIDDEN-04 | Sticky rows, sub-groups, paging | Changed rows stay until close; >3 same-rule rows collapse; "Show N more"; counts to "10,000+"; first 5000 listed. | components/hidden-files-dialog.tsx:74, 381-465, 630-672, 1011 | hidden-items.test.ts::mergeSticky…, ::groupRules…, ::pageItems…, ::formatCount, ::partialMessage |
 | FR-HIDDEN-05 | Hide a pattern | Adds rules; pattern rows list what they hide and can be removed. | components/hidden-files-dialog.tsx:1015-1056 | hidden-items.test.ts::patternRows… |
-| FR-HIDDEN-06 | Ordered optimistic updates | Toggles apply at once, queue in order, roll back on error; other tabs via `hiding` SSE. | components/hidden-files-dialog.tsx:381-536; lib/hiding-api.ts | UNTESTED |
+| FR-HIDDEN-06 | Ordered optimistic updates | Toggles apply at once, queue in order, roll back on error; other tabs via `hiding` SSE. | components/hidden-files-dialog.tsx:381-536; lib/hiding-api.ts; lib/api/query.ts (qsRepeat) | UNTESTED |
 | FR-HIDDEN-07 | Right-click Hide | Any row (also read-only) → toast "Hidden X" with Undo. | components/hide-menu.tsx:1-60 | UNTESTED |
 | FR-HIDDEN-08 | Hidden file notice | Opening a hidden file shows a note; no tracking, git views or basket; ignore-list files read-only. | components/protected-file.tsx:35-42; components/app-shell.tsx:137-141, 206; lib/editor-lang.ts (isEditable) | editor-lang.test.ts::ignore-list files are read-only…, ::git-ignored, user-hidden and dotfiles stay editable (notice and no tracking/git/basket UNTESTED) |
 | FR-HIDDEN-09 | Protected reveal | "This file may contain secrets" with Show contents / Back; then read-only text, no download, PDF, print or copy for AI (session only). | components/protected-file.tsx:1-152; components/file-header.tsx:316-318; lib/reveal-confirmed.ts | name-rules.test.ts::built-in deny…; api/test_deny.py (server side); reveal-confirmed.test.ts::nothing is confirmed at first, ::confirming one path reveals only that path…; editor-lang.test.ts::protected files are read-only unless the server marks them editable… |
@@ -399,7 +399,7 @@ measurable side (speed, memory, limits, security rules) is in
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
 | FR-PRINT-01 | Browser print | md/docx Print → `window.print()`; print CSS hides chrome and marks; code coloured in light, plain in dark; all virtual rows render. | components/file-header.tsx:463-467; app/globals.css; components/viewers/code-viewer.tsx:267; components/viewers/data-table.tsx:144 | UNTESTED |
-| FR-PRINT-02 | PDF menu | md/mmd/docx (not protected): Download PDF, A4/Letter, Auto/Portrait/Landscape, TOC; saved as `ldv.pdf-options`; warnings from headers. | components/pdf-menu.tsx:1-172 | documents/test_pdf.py::test_pdf_head_and_auto_orientation (server side); bridge.test.js::parsePdfRequest accepts the viewer's print page |
+| FR-PRINT-02 | PDF menu | md/mmd/docx (not protected): Download PDF, A4/Letter, Auto/Portrait/Landscape, TOC; saved as `ldv.pdf-options`; warnings from headers. | components/pdf-menu.tsx:1-172; lib/constants/storage-keys.ts (pdfOptions) | documents/test_pdf.py::test_pdf_head_and_auto_orientation (server side); bridge.test.js::parsePdfRequest accepts the viewer's print page |
 | FR-PRINT-03 | Print page | `/print?p=&paper=&orientation=&toc=`: light theme, cover, optional TOC, orientation for diagrams; sets `__PDF_READY__/__PDF_ERRORS__/__PDF_TITLE__/__PDF_ORIENTATION__`. | components/print-document.tsx:1-325; app/print/page.tsx | pdf.test.js::within…; documents/test_pdf.py::test_pdf_end_to_end |
 
 ## Web UI: keyboard

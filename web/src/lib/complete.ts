@@ -4,6 +4,7 @@
 
 import GithubSlugger from "github-slugger";
 import { dirname, normalize } from "./paths.ts";
+import { LruCache } from "./render-cache.ts";
 
 /** One row of /api/complete. */
 export interface ProjectName {
@@ -20,6 +21,10 @@ export interface ProjectNames {
 
 /** what the editor asks /api/complete for (the server's maximum) */
 export const NAME_LIMIT = 50;
+/** prefixes whose answers are kept */
+const NAME_CACHE_MAX = 64;
+/** answers are kept this long (the index changes as files are saved) */
+const NAME_CACHE_TTL_MS = 60_000;
 
 /**
  * Answers per prefix, kept for a minute (the index changes as files are saved). A prefix
@@ -27,23 +32,18 @@ export const NAME_LIMIT = 50;
  * without a request: typing "sea", "sear", "searc" costs one fetch.
  */
 export class NameCache {
-  private map = new Map<string, { at: number; names: ProjectName[]; complete: boolean }>();
-  private max: number;
-  private ttlMs: number;
-  private now: () => number;
-  constructor(max = 64, ttlMs = 60_000, now: () => number = () => Date.now()) {
-    this.max = max;
-    this.ttlMs = ttlMs;
-    this.now = now;
+  private map: LruCache<string, { names: ProjectName[]; complete: boolean }>;
+  constructor(max = NAME_CACHE_MAX, ttlMs = NAME_CACHE_TTL_MS, now: () => number = () => Date.now()) {
+    this.map = new LruCache(max, Infinity, undefined, { ttlMs, now });
   }
 
   /** `complete`: these are all the names with this prefix (none were cut by the limit) */
   get(prefix: string): { names: ProjectName[]; complete: boolean } | null {
     const key = prefix.toLowerCase();
-    const t = this.now();
     for (let n = key.length; n >= 1; n--) {
-      const hit = this.map.get(key.slice(0, n));
-      if (!hit || t - hit.at > this.ttlMs) continue;
+      // peek: a lookup does not refresh an entry (the oldest answer goes first)
+      const hit = this.map.peek(key.slice(0, n));
+      if (!hit) continue;
       if (n === key.length) return { names: hit.names, complete: hit.complete };
       if (hit.complete) return { names: hit.names.filter((r) => r.name.toLowerCase().startsWith(key)), complete: true };
     }
@@ -51,10 +51,7 @@ export class NameCache {
   }
 
   set(prefix: string, names: ProjectName[], limit = NAME_LIMIT, capped = false): void {
-    const key = prefix.toLowerCase();
-    this.map.delete(key);
-    this.map.set(key, { at: this.now(), names, complete: !capped && names.length < limit });
-    while (this.map.size > this.max) this.map.delete(this.map.keys().next().value as string);
+    this.map.set(prefix.toLowerCase(), { names, complete: !capped && names.length < limit });
   }
 }
 

@@ -1,5 +1,7 @@
 /** Pure sizing rules of the resizable panels (file sidebar, contents/outline panel) and the reading width. */
 
+import { STORAGE_KEYS } from "./constants/storage-keys.ts";
+
 export interface PanelSpec {
   /** localStorage key of the saved width */
   key: string;
@@ -11,8 +13,8 @@ export interface PanelSpec {
   maxShare: number;
 }
 
-export const SIDEBAR_SPEC: PanelSpec = { key: "viewer.sidebarWidth", def: 320, min: 192, max: 640, maxShare: 0.5 };
-export const TOC_SPEC: PanelSpec = { key: "viewer.tocWidth", def: 240, min: 160, max: 448, maxShare: 0.35 };
+export const SIDEBAR_SPEC: PanelSpec = { key: STORAGE_KEYS.sidebarWidth, def: 320, min: 192, max: 640, maxShare: 0.5 };
+export const TOC_SPEC: PanelSpec = { key: STORAGE_KEYS.tocWidth, def: 240, min: 160, max: 448, maxShare: 0.35 };
 
 /** Arrow keys move the handle this far (Shift: the big step). */
 const KEY_STEP = 16;
@@ -92,7 +94,7 @@ export function dragWidth(
 
 export const READING_WIDTHS = ["narrow", "default", "wide", "full"] as const;
 export type ReadingWidth = (typeof READING_WIDTHS)[number];
-export const READING_WIDTH_KEY = "viewer.readingWidth";
+export const READING_WIDTH_KEY = STORAGE_KEYS.readingWidth;
 /** The reading width when none is saved. */
 export const READING_DEFAULT: ReadingWidth = "full";
 

@@ -1,6 +1,8 @@
 // POSIX-style relative path helpers. All paths are relative to the viewer root
 // and never start with "/". Resolution that would escape the root yields null.
 
+import { ROUTE_PARAM } from "./constants/url-params.ts";
+
 export function dirname(path: string): string {
   const i = path.lastIndexOf("/");
   return i < 0 ? "" : path.slice(0, i);
@@ -90,7 +92,7 @@ export function resolveLink(fromPath: string, href: string): ResolvedLink | null
 /** In-app URL for a root-relative path. */
 export function viewerHref(path: string, hash?: string, extra?: Record<string, string>): string {
   const sp = new URLSearchParams();
-  if (path) sp.set("p", path);
+  if (path) sp.set(ROUTE_PARAM.path, path);
   for (const [k, v] of Object.entries(extra ?? {})) sp.set(k, v);
   const q = sp.toString();
   return `/${q ? `?${q}` : ""}${hash ? `#${encodeURIComponent(hash)}` : ""}`;

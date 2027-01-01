@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { diffVersions, SYNC_MAX_CHARS, SYNC_TIMEOUT_MS } from "@/lib/diff";
-import { afterPaint } from "@/lib/after-paint";
+import { afterPaint } from "@/lib/util/scheduling";
 
 type Diffs = ReturnType<typeof diffVersions>;
 

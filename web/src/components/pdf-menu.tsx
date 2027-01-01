@@ -18,6 +18,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { pdfUrl, type FileInfo, type PdfOptions } from "@/lib/api";
 import { createPref, usePref } from "@/lib/prefs";
+import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 
 // "auto": portrait, but landscape for a standalone diagram that prints larger that way
 const DEFAULTS: PdfOptions = { paper: "a4", orientation: "auto", toc: false };
@@ -38,8 +39,7 @@ function parseOptions(raw: string | null): PdfOptions {
   }
 }
 
-// the key predates the `viewer.*` prefs: renaming it would lose saved options
-const optionsPref = createPref<PdfOptions>("ldv.pdf-options", parseOptions, (v) => JSON.stringify(v));
+const optionsPref = createPref<PdfOptions>(STORAGE_KEYS.pdfOptions, parseOptions, (v) => JSON.stringify(v));
 
 function filenameFrom(res: Response, fallback: string): string {
   const cd = res.headers.get("content-disposition") ?? "";

@@ -6,6 +6,7 @@ import { diffArrays, diffLines, diffWordsWithSpace } from "diff";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfm } from "micromark-extension-gfm";
 import { gfmFromMarkdown } from "mdast-util-gfm";
+import { KIB, MIB } from "./constants/units.ts";
 
 // ---------- line diff ----------
 
@@ -13,7 +14,7 @@ import { gfmFromMarkdown } from "mdast-util-gfm";
 export const DIFF_TIMEOUT_MS = 1000;
 /** Texts (base + shown) up to this many characters are first diffed in render, with SYNC_TIMEOUT_MS;
  * larger ones (or a sync diff that gives up) wait for an idle period. */
-export const SYNC_MAX_CHARS = 256 * 1024;
+export const SYNC_MAX_CHARS = 256 * KIB;
 export const SYNC_TIMEOUT_MS = 40;
 
 export type LineRowType = "add" | "del" | "ctx" | "skip";
@@ -292,7 +293,7 @@ export function splitMarkdownBlocks(text: string): MdBlock[] {
 }
 
 /** Above this combined length the block diff is skipped (parsing alone gets slow). */
-const BLOCK_DIFF_MAX_CHARS = 2 * 1024 * 1024;
+const BLOCK_DIFF_MAX_CHARS = 2 * MIB;
 
 /** null = gave up: texts too large, or the diff ran out of time / edit length. */
 export function diffMarkdownBlocks(
@@ -330,9 +331,7 @@ export function diffMarkdownBlocks(
     } else if (p.removed) r = p.value.length;
     else a = p.value.length;
     const pairs = Math.min(r, a);
-    for (let k = 0; k < pairs; k++) {
-      changes.push({ kind: "modified", oldBlock: oldBlocks[oi + k], newBlock: newBlocks[ni + k] });
-    }
+    for (let k = 0; k < pairs; k++) changes.push({ kind: "modified", oldBlock: oldBlocks[oi + k], newBlock: newBlocks[ni + k] });
     for (let k = pairs; k < a; k++) changes.push({ kind: "added", newBlock: newBlocks[ni + k] });
     for (let k = pairs; k < r; k++) changes.push({ kind: "removed", oldBlock: oldBlocks[oi + k], before: ni + a });
     oi += r;

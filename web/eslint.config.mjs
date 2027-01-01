@@ -34,6 +34,11 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Constants modules are where the numbers get their names.
+  {
+    files: ["src/**/constants/**/*.ts", "src/**/constants.ts"],
+    rules: { "@typescript-eslint/no-magic-numbers": "off" },
+  },
   {
     files: ["test/**/*.ts"],
     rules: { "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }] },

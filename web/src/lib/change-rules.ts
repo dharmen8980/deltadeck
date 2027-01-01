@@ -1,13 +1,15 @@
 // Pure rules for "Changed since you last looked" (no `@/` imports: unit tested with node --test).
 
+import { MIB } from "./constants/units.ts";
+
 /** File kinds whose text is fetched, snapshotted and diffed. */
 export const TEXT_KINDS: ReadonlySet<string> = new Set(["markdown", "mermaid", "code", "text", "json", "csv"]);
 
 /** Mirrors the server's readers.CONTENT_MAX: /api/content answers 413 above it. */
-export const CONTENT_MAX = 2 * 1024 * 1024;
+export const CONTENT_MAX = 2 * MIB;
 
 /** Mirrors the server's docx.DOCX_MAX: /api/docx answers 413 above it. */
-export const DOCX_MAX = 20 * 1024 * 1024;
+export const DOCX_MAX = 20 * MIB;
 
 /**
  * Kinds tracked through a text converted on the server rather than the file's own text:

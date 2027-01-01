@@ -9,6 +9,8 @@ import type { TocHeading } from "@/components/toc";
 import { DocxMarkup, docxComponents } from "@/components/viewers/docx-viewer";
 import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown-viewer";
 import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
+import { PDF_PARAM, ROUTE_PARAM } from "@/lib/constants/url-params";
+import { nextFrame, sleep } from "@/lib/util/scheduling";
 
 declare global {
   interface Window {
@@ -75,9 +77,6 @@ function svgSize(svg: SVGSVGElement | null): [number, number] | null {
   return r.width > 0 && r.height > 0 ? [r.width, r.height] : null;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
-
 /** Plain text of the first ATX h1 outside code fences, and whether it is the first block. */
 function firstHeading(md: string): { text: string; first: boolean } | null {
   let fence: string | null = null;
@@ -116,14 +115,14 @@ interface Loaded {
 
 export function PrintDocument() {
   const sp = useSearchParams();
-  const path = sp.get("p") ?? "";
-  const paperKey = sp.get("paper") === "letter" ? "letter" : "a4";
-  const orientationParam = sp.get("orientation");
+  const path = sp.get(ROUTE_PARAM.path) ?? "";
+  const paperKey = sp.get(PDF_PARAM.paper) === "letter" ? "letter" : "a4";
+  const orientationParam = sp.get(PDF_PARAM.orientation);
   const autoOrientation = orientationParam === "auto";
   // orientation=auto: portrait, except a standalone diagram that prints larger in landscape
   const [autoLandscape, setAutoLandscape] = useState<boolean | null>(null);
   const landscape = orientationParam === "landscape" || (autoOrientation && autoLandscape === true);
-  const withToc = sp.get("toc") === "1" || sp.get("toc") === "true";
+  const withToc = sp.get(PDF_PARAM.toc) === "1" || sp.get(PDF_PARAM.toc) === "true";
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
@@ -240,15 +239,15 @@ export function PrintDocument() {
       }
       await Promise.all(Array.from(root.querySelectorAll("img")).map((i) => i.decode().catch(() => undefined)));
       // Let failed images swap to their placeholders and layout settle.
-      await frame();
-      await frame();
+      await nextFrame();
+      await nextFrame();
       await sleep(50);
       if (cancelled) return;
       const article = root.querySelector<HTMLElement>("article");
       if (article) {
         fitFiguresAfterHeadings(article, contentH);
-        await frame();
-        await frame();
+        await nextFrame();
+        await nextFrame();
       }
       if (cancelled) return;
       window.__PDF_ORIENTATION__ = landscape ? "landscape" : "portrait";

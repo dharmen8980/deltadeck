@@ -10,6 +10,8 @@ import {
   type FindOptions,
   type FindResult,
 } from "./core.ts";
+import { MIB } from "../constants/units.ts";
+import { createLazyWorker } from "../workers/lazy-worker.ts";
 import type { FindWorkerRequest, FindWorkerResponse } from "./worker.ts";
 
 export interface FindOutcome extends FindResult {
@@ -18,10 +20,9 @@ export interface FindOutcome extends FindResult {
 }
 
 /** Plain queries on texts up to this size run on this thread (no copy to the worker). */
-const MAIN_THREAD_MAX = 1024 * 1024;
+const MAIN_THREAD_MAX = MIB;
 /** A search still running after this long stops the worker and is reported as too slow. */
 const FIND_HARD_TIMEOUT_MS = 2000;
-const WORKER_IDLE_MS = 30_000;
 
 export const TOO_SLOW = "This pattern takes too long; try a simpler one";
 
@@ -34,12 +35,9 @@ interface Pending {
   done: (r: FindWorkerResponse | null) => void;
 }
 
-let worker: Worker | null = null;
 /** the text the worker holds */
 let workerKey: string | null = null;
-let workerUsable = typeof Worker !== "undefined";
 let nextId = 1;
-let idleTimer: ReturnType<typeof setTimeout> | null = null;
 const pending = new Map<number, Pending>();
 
 function finish(id: number, r: FindWorkerResponse | null) {
@@ -50,36 +48,21 @@ function finish(id: number, r: FindWorkerResponse | null) {
   p.done(r);
 }
 
-function stopWorker() {
-  worker?.terminate();
-  worker = null;
-  workerKey = null;
-}
-
-function getWorker(): Worker | null {
-  if (idleTimer) clearTimeout(idleTimer);
-  idleTimer = null;
-  if (worker || !workerUsable) return worker;
-  try {
-    const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "find" });
-    w.onmessage = (e: MessageEvent<FindWorkerResponse>) => {
-      finish(e.data.id, e.data);
-      if (!pending.size) idleTimer = setTimeout(stopWorker, WORKER_IDLE_MS);
-    };
-    w.onerror = (e) => {
-      // could not start (or crashed): from now on, search on this thread
-      e.preventDefault();
-      workerUsable = false;
-      stopWorker();
-      for (const id of [...pending.keys()]) finish(id, null);
-    };
-    worker = w;
-    return w;
-  } catch {
-    workerUsable = false;
-    return null;
-  }
-}
+const worker = createLazyWorker<FindWorkerResponse>({
+  make: () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "find" }),
+  onMessage: (data) => {
+    finish(data.id, data);
+    worker.stopWhenIdle();
+  },
+  // could not start (or crashed): from now on, search on this thread
+  onError: () => {
+    for (const id of [...pending.keys()]) finish(id, null);
+  },
+  busy: () => pending.size > 0,
+  onStop: () => {
+    workerKey = null;
+  },
+});
 
 /** Send a job; its timeout runs from here (a job queued behind a slow one is re-sent, see below). */
 function post(w: Worker, p: Pending) {
@@ -100,9 +83,9 @@ function post(w: Worker, p: Pending) {
 /** `slow` took too long: stop the worker and give the jobs queued behind it a new one. */
 function restartWithout(slow: number) {
   finish(slow, null);
-  stopWorker();
+  worker.stop();
   if (!pending.size) return;
-  const w = getWorker();
+  const w = worker.get();
   for (const p of pending.values()) {
     if (w) post(w, p);
   }
@@ -131,7 +114,7 @@ export async function runFind(
   if (!c) return empty();
   if (!c.ok) return empty(c.error);
   if (!options.regex && text.length <= MAIN_THREAD_MAX) return findInText(text, c.re, { max, budgetMs: FIND_BUDGET_MS });
-  const w = getWorker();
+  const w = worker.get();
   if (!w) return here(text, query, options, max);
   const id = nextId++;
   const res = await new Promise<FindWorkerResponse | null>((resolve) => {
@@ -139,7 +122,7 @@ export async function runFind(
     pending.set(id, p);
     post(w, p);
   });
-  if (!res) return workerUsable ? { ...empty(TOO_SLOW), timedOut: true } : here(text, query, options, max);
+  if (!res) return worker.usable ? { ...empty(TOO_SLOW), timedOut: true } : here(text, query, options, max);
   if ("error" in res) {
     if (res.error === "no text") {
       workerKey = null;

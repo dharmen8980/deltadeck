@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { createEmitter } from "@/lib/store/create-store";
 import {
   clampWidth,
   parseReadingWidth,
@@ -13,8 +14,6 @@ import {
 import { createPref, usePref, type Pref } from "@/lib/prefs";
 
 /** Saved layout prefs (panel widths, reading width) in localStorage, shared by every component that shows them. */
-
-type Listener = () => void;
 
 const widthStores = new Map<string, Pref<number | null>>();
 
@@ -33,7 +32,7 @@ export function setPanelWidth(spec: PanelSpec, width: number | null) {
 }
 
 // The window width, for the "never more than a share of the window" limit.
-const viewportListeners = new Set<Listener>();
+const viewportChanged = createEmitter();
 let viewportWidth = 0;
 let viewportFrame = 0;
 function onWindowResize() {
@@ -41,15 +40,15 @@ function onWindowResize() {
   viewportFrame = requestAnimationFrame(() => {
     viewportFrame = 0;
     viewportWidth = window.innerWidth;
-    viewportListeners.forEach((l) => l());
+    viewportChanged.emit();
   });
 }
-function subscribeViewport(l: Listener) {
-  if (!viewportListeners.size) window.addEventListener("resize", onWindowResize);
-  viewportListeners.add(l);
+function subscribeViewport(l: () => void) {
+  if (!viewportChanged.size) window.addEventListener("resize", onWindowResize);
+  const unsubscribe = viewportChanged.subscribe(l);
   return () => {
-    viewportListeners.delete(l);
-    if (!viewportListeners.size) window.removeEventListener("resize", onWindowResize);
+    unsubscribe();
+    if (!viewportChanged.size) window.removeEventListener("resize", onWindowResize);
   };
 }
 function getViewport() {

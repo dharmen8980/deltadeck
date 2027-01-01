@@ -26,8 +26,8 @@ function resolveRelative(from, spec) {
   return candidates.find((c) => existsSync(c) && statSync(c).isFile()) ?? null;
 }
 
-const queue = readdirSync(TEST_DIR)
-  .filter((f) => f.endsWith(".ts"))
+const queue = readdirSync(TEST_DIR, { recursive: true })
+  .filter((f) => f.endsWith(".ts") && !f.split(/[\\/]/).includes("fixtures"))
   .map((f) => join(TEST_DIR, f));
 const seen = new Set(queue);
 const problems = [];

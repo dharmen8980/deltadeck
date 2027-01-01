@@ -1,24 +1,37 @@
 // Display formatting shared by the viewer: sizes, times and counts.
 // No `@/` imports: unit tested with node --test.
 
+import {
+  EPOCH_MS_THRESHOLD,
+  MS_PER_SECOND,
+  SECONDS_PER_DAY,
+  SECONDS_PER_HOUR,
+  SECONDS_PER_MINUTE,
+  SECONDS_PER_MONTH,
+} from "./constants/time.ts";
+import { KIB } from "./constants/units.ts";
+
 /** "3 lines", "1 line" */
 export const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 
+/** sizes below 10 (of their unit) keep one decimal: "2.5 MB", "12 MB" */
+const ONE_DECIMAL_BELOW = 10;
+
 export function formatBytes(n: number): string {
   if (!Number.isFinite(n)) return "?";
-  if (n < 1024) return `${n} B`;
+  if (n < KIB) return `${n} B`;
   const units = ["KB", "MB", "GB"];
-  let v = n / 1024;
+  let v = n / KIB;
   let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
+  while (v >= KIB && i < units.length - 1) {
+    v /= KIB;
     i++;
   }
-  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
+  return `${v < ONE_DECIMAL_BELOW ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
 }
 
 export function formatTime(mtime: number): string {
-  const d = new Date(mtime * 1000);
+  const d = new Date(mtime * MS_PER_SECOND);
   return d.toLocaleString(undefined, {
     year: "numeric",
     month: "short",
@@ -29,20 +42,20 @@ export function formatTime(mtime: number): string {
 }
 
 export function formatRelative(mtime: number): string {
-  const diff = Date.now() / 1000 - mtime;
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 86400 * 30) return `${Math.floor(diff / 86400)}d ago`;
-  return new Date(mtime * 1000).toLocaleDateString();
+  const diff = Date.now() / MS_PER_SECOND - mtime;
+  if (diff < SECONDS_PER_MINUTE) return "just now";
+  if (diff < SECONDS_PER_HOUR) return `${Math.floor(diff / SECONDS_PER_MINUTE)}m ago`;
+  if (diff < SECONDS_PER_DAY) return `${Math.floor(diff / SECONDS_PER_HOUR)}h ago`;
+  if (diff < SECONDS_PER_MONTH) return `${Math.floor(diff / SECONDS_PER_DAY)}d ago`;
+  return new Date(mtime * MS_PER_SECOND).toLocaleDateString();
 }
 
 /** Epoch milliseconds from seconds, milliseconds or an ISO string (NaN if unknown). */
 export function whenMs(v: number | string | undefined | null): number {
   if (v === undefined || v === null || v === "") return NaN;
-  if (typeof v === "number") return v > 1e12 ? v : v * 1000;
+  if (typeof v === "number") return v > EPOCH_MS_THRESHOLD ? v : v * MS_PER_SECOND;
   const n = Number(v);
-  return Number.isFinite(n) ? (n > 1e12 ? n : n * 1000) : Date.parse(v);
+  return Number.isFinite(n) ? (n > EPOCH_MS_THRESHOLD ? n : n * MS_PER_SECOND) : Date.parse(v);
 }
 
 export function formatWhen(v: number | string | undefined | null): string {

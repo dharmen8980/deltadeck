@@ -1,6 +1,9 @@
 // Pure parts of the What's new feed: the list of rows, and the lazy summary loader (bounded
 // concurrency, cached by version). No `@/` imports (relative `.ts` ones are fine): unit tested with node --test.
 
+import { LruCache } from "./render-cache.ts";
+import { createEmitter } from "./store/create-store.ts";
+
 /** A mode of the feed panel: changed since viewed, or uncommitted (git status against the last commit). */
 export type FeedModeId = "changes" | "uncommitted";
 
@@ -117,12 +120,12 @@ export function createSummaryLoader<T>(opts: LoaderOptions = {}): SummaryLoader<
   const maxEntries = Math.max(1, opts.maxEntries ?? 500);
   const pause = opts.yieldFn ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
   const retryMs = Math.max(0, opts.retryMs ?? 3000);
-  const cache = new Map<string, T>();
+  const cache = new LruCache<string, T>(maxEntries);
   const running = new Set<string>();
   let queue: { key: string; run: () => Promise<T> }[] = [];
   /** the keys of the last want(), with their latest job (a retry runs the fresh one) */
   let wanted = new Map<string, { key: string; run: () => Promise<T> }>();
-  const listeners = new Set<() => void>();
+  const loaded = createEmitter();
 
   const retry = (key: string) => {
     setTimeout(() => {
@@ -133,11 +136,7 @@ export function createSummaryLoader<T>(opts: LoaderOptions = {}): SummaryLoader<
     }, retryMs);
   };
 
-  const put = (key: string, v: T) => {
-    cache.delete(key);
-    cache.set(key, v);
-    while (cache.size > maxEntries) cache.delete(cache.keys().next().value as string);
-  };
+  const put = (key: string, v: T) => cache.set(key, v);
 
   const pump = () => {
     while (running.size < concurrency && queue.length) {
@@ -158,17 +157,14 @@ export function createSummaryLoader<T>(opts: LoaderOptions = {}): SummaryLoader<
         if (ok) put(job.key, v as T);
         else retry(job.key);
         pump();
-        if (ok) for (const fn of listeners) fn();
+        if (ok) loaded.emit();
       })();
     }
   };
 
   return {
     get(key) {
-      if (!cache.has(key)) return undefined;
-      const v = cache.get(key) as T;
-      put(key, v);
-      return v;
+      return cache.get(key);
     },
     want(jobs) {
       const seen = new Set<string>();
@@ -180,10 +176,7 @@ export function createSummaryLoader<T>(opts: LoaderOptions = {}): SummaryLoader<
       });
       pump();
     },
-    subscribe(fn) {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
+    subscribe: loaded.subscribe,
     pending: () => ({ running: running.size, queued: queue.length }),
   };
 }

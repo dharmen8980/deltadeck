@@ -2,13 +2,12 @@
 // worker failed to start): after an idle period, with the parse in short
 // slices between idle callbacks. Loaded lazily by index.ts.
 
+import { abortError } from "../util/abort.ts";
 import { Budget, OutlineTimeout, parseCooperative, type OutlineSymbol } from "./common.ts";
 import { loadOutliner, type OutlineTarget } from "./run.ts";
 
 /** The most one uninterrupted step (a scanner, the SCSS / LESS preprocessing, an extraction) may take. */
 const MAIN_THREAD_STEP_MS = 100;
-
-const abortError = () => new DOMException("Aborted", "AbortError");
 
 /** On this thread: after an idle period, the parse in short slices between idle callbacks. */
 export async function computeOnMainThread(

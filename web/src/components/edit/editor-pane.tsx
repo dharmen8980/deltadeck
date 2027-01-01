@@ -50,11 +50,12 @@ import { jsonProblem, type JsonProblem } from "@/lib/json-problem";
 import { isTypingTarget } from "@/lib/keys";
 import { dirname } from "@/lib/paths";
 import { imageAssetsDir, imageLinks, imageStamp, pastedImageName } from "@/lib/pasted-images";
-import { readItem, writeItem } from "@/lib/prefs";
+import { readChoice, writeItem } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 import type { CodeEditorHandle } from "./code-editor";
 import { useEditOps } from "./edit-context";
 import { DiffView } from "@/components/diff/diff-view";
+import { editWrapKey, STORAGE_KEYS } from "@/lib/constants/storage-keys";
 
 const CodeEditor = lazy(() => import("./code-editor"));
 
@@ -76,11 +77,6 @@ interface Base {
 interface Conflict {
   theirs: EditableText | null;
   reason: "save" | "disk";
-}
-
-function readPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
-  const v = readItem(key);
-  return (allowed as readonly string[]).includes(v ?? "") ? (v as T) : fallback;
 }
 
 export interface EditorPaneProps {
@@ -110,11 +106,11 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
   const [loaded, setLoaded] = useState<EditableText | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setModeState] = useState<Mode>(() =>
-    hasPreview ? readPref("viewer.editMode", ["editor", "split", "preview"] as const, "split") : "editor",
+    hasPreview ? readChoice(STORAGE_KEYS.editMode, ["editor", "split", "preview"] as const, "split") : "editor",
   );
   const [wrap, setWrapState] = useState<boolean>(() => {
     const def = isMd || file.kind === "text" || isMmd ? "on" : "off";
-    return readPref(`viewer.editWrap.${isMd || isMmd ? "doc" : "code"}`, ["on", "off"] as const, def) === "on";
+    return readChoice(editWrapKey(isMd || isMmd ? "doc" : "code"), ["on", "off"] as const, def) === "on";
   });
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -154,11 +150,11 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
 
   const setMode = (m: Mode) => {
     setModeState(m);
-    writeItem("viewer.editMode", m);
+    writeItem(STORAGE_KEYS.editMode, m);
   };
   const setWrap = (w: boolean) => {
     setWrapState(w);
-    writeItem(`viewer.editWrap.${isMd || isMmd ? "doc" : "code"}`, w ? "on" : "off");
+    writeItem(editWrapKey(isMd || isMmd ? "doc" : "code"), w ? "on" : "off");
   };
 
   // Load the exact bytes once per edit session (the path may later change through a rename).

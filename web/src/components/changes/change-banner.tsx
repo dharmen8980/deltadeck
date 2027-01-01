@@ -13,6 +13,8 @@ import type { GitCompareState } from "@/components/git/git-context";
 import { cn } from "@/lib/utils";
 import type { FileChangeState } from "./changes-context";
 import { SummaryText, summaryDetail, type SummaryDetail } from "./change-summary";
+// TOP matches the scroll-margin-top of the targets (globals.css, DiffView)
+import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
 
 /**
  * The marked changes on screen: highlighted blocks and removal markers, the first line of
@@ -20,8 +22,6 @@ import { SummaryText, summaryDetail, type SummaryDetail } from "./change-summary
  */
 const TARGETS =
   ".markdown-body > [data-change], .markdown-body > .md-removed, .markdown-body > .md-removed-end, [data-change-hunk], [data-diff-hunk]";
-/** Matches the scroll-margin-top of the targets (globals.css, DiffView). */
-const TOP = 96;
 
 /** Scrolls to the next (1) or previous (-1) change below/above the top of the view. */
 function jumpToChange(dir: 1 | -1, first = false): boolean {
