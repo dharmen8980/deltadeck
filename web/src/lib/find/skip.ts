@@ -3,6 +3,7 @@
 
 import { CHANGE_UI } from "../diff/code-marks-dom.ts";
 import { lowerBoundBy } from "../util/binary-search.ts";
+import { DEFAULT_TOP_INSET_PX, FIND_BAR_GAP_PX, HEADER_GAP_PX } from "./constants.ts";
 
 /** Never searched: the marks UI (labels, removed lines), scripts, styles, hidden parts, and anything marked `.no-find`. */
 export const FIND_SKIP = `script,style,template,noscript,[hidden],.no-find,.${CHANGE_UI},.sr-only,.mermaid-print`;
@@ -16,9 +17,9 @@ export const DOC_SKIP = `${FIND_SKIP},.no-print,button`;
  */
 export function topInset(bar = true): number {
   const header = document.querySelector("header.sticky");
-  const base = header ? Math.max(0, header.getBoundingClientRect().bottom) + 40 : 56;
+  const base = header ? Math.max(0, header.getBoundingClientRect().bottom) + HEADER_GAP_PX : DEFAULT_TOP_INSET_PX;
   const el = bar ? document.querySelector("[data-find-bar]") : null;
-  return el ? Math.max(base, el.getBoundingClientRect().bottom + 8) : base;
+  return el ? Math.max(base, el.getBoundingClientRect().bottom + FIND_BAR_GAP_PX) : base;
 }
 
 /** The first line element (`sel`, in document order under `root`) not above the top of the visible page. */

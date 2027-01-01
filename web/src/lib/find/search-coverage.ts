@@ -1,4 +1,4 @@
-import type { SearchResponse } from "./api/types/search.ts";
+import type { SearchResponse } from "../api/types/search.ts";
 
 const n = (x: number) => x.toLocaleString("en-US");
 

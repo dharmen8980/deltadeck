@@ -1,6 +1,6 @@
 // What the find bar can search: each viewer registers a small description of its content (a
 // "find source"); the bar (components/find/find-bar.tsx, loaded on first use) turns the visible
-// one into a search target (targets.ts). This module stays tiny because every viewer imports it.
+// one into a search target (targets/). This module stays tiny because every viewer imports it.
 
 import { createEmitter } from "../store/create-store.ts";
 import type { FindOptions } from "./core.ts";

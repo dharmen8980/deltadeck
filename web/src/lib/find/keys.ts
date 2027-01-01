@@ -1,5 +1,6 @@
-// Find in the open file: the keyboard side, pure (tested in test/find.test.ts).
+// Find in the open file: the keyboard side, pure (tested in test/find/keys.test.ts).
 
+import { MENU_ECHO_MS, SEED_MAX } from "./constants.ts";
 import type { FindAction } from "./registry.ts";
 
 export interface KeyLike {
@@ -35,9 +36,6 @@ export function findKeyAction(e: KeyLike, mac: boolean): FindAction | null {
   return null;
 }
 
-/** Longest query taken from the selection. */
-export const SEED_MAX = 200;
-
 /**
  * The query to start from, from the selected text: its first non-blank line, trimmed (matches
  * never span lines), or null when there is nothing usable.
@@ -62,9 +60,6 @@ export function seedFromSearch(q: string | null | undefined): string | null {
     .filter(Boolean);
   return seedFromSelection(words.join(" "));
 }
-
-/** How long after a find shortcut the same desktop menu command is taken as its echo. */
-export const MENU_ECHO_MS = 400;
 
 /**
  * The desktop menu has the same shortcuts as the page: where both see one key press, the menu's

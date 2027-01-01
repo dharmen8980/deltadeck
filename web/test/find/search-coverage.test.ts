@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchCoverageHint, searchCoverageNotice } from "../src/lib/search-coverage.ts";
+import { searchCoverageHint, searchCoverageNotice } from "../../src/lib/find/search-coverage.ts";
 
 const res = (extra: object) => ({ indexing: false, names: [], content: [], ...extra });
 
