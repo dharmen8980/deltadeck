@@ -20,9 +20,12 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
+from .fs.filetypes import ext_of, kind_of
+from .fs.guard import PathGuard
 from .fs.pathnames import fold_rel, nfc
+from .fs.relpath import PathError
+from .fs.verdict import DENIED, Verdict
 from .git.repo import GitError, GitRepo  # GitError: git/process.py
-from .paths import DENIED, PathError, PathGuard, Verdict, ext_of, kind_of
 
 log = logging.getLogger("deltadeck")
 
@@ -92,14 +95,7 @@ class GitIgnored:
         if not paths or not rel:
             return False
         rel = nfc(rel)
-        if rel in paths:
-            return True
-        i = rel.find("/")
-        while i != -1:
-            if rel[:i] in paths:
-                return True
-            i = rel.find("/", i + 1)
-        return False
+        return rel in paths or _below_any(rel, paths)
 
     def is_rule_path(self, rel: str) -> bool:
         """A file whose change may change what git ignores."""

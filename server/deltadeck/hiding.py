@@ -16,8 +16,8 @@ name always hides; then the path's own choice; then a pattern, its ignore-list e
 choice keeps the folders above it visible (only that path shows, the rest stays hidden); a folder
 hidden by a pattern or a hide choice hides everything in it.
 
-Rule parsing and UserRules import nothing but config (paths.py imports them); Hiding, which
-drives the store, imports paths lazily."""
+Rule parsing and UserRules import nothing but config (fs/guard.py imports them); Hiding, which
+drives the store, imports fs lazily."""
 
 from __future__ import annotations
 
@@ -207,7 +207,7 @@ def prefs_path(settings) -> str:
 
 
 def _always_hidden(name: str) -> bool:
-    from .paths import ALWAYS_HIDDEN
+    from .fs.verdict import ALWAYS_HIDDEN
 
     low = fold(name)
     return any(fnmatch.fnmatchcase(low, fold(p)) for p in ALWAYS_HIDDEN)
@@ -216,7 +216,7 @@ def _always_hidden(name: str) -> bool:
 def clean_path(raw: object) -> str | None:
     """A choice path as stored (NFC), or None: not a normalised root-relative path (check_rel,
     PATH_MAX) or with an always-hidden component."""
-    from .paths import check_rel
+    from .fs.relpath import check_rel
 
     if not isinstance(raw, str):
         return None
@@ -504,7 +504,7 @@ class Hiding:
 
     @staticmethod
     def _always() -> tuple[str, ...]:
-        from .paths import ALWAYS_HIDDEN
+        from .fs.verdict import ALWAYS_HIDDEN
 
         return ALWAYS_HIDDEN
 
@@ -524,7 +524,7 @@ class Hiding:
         def paths(raw) -> list[str]:
             out = []
             for p in raw:
-                from .paths import check_rel
+                from .fs.relpath import check_rel
 
                 if not isinstance(p, str) or check_rel(nfc(p), lambda _p: False) is None:
                     raise HidingError(400, "not a folder-relative path", path=p if isinstance(p, str) else None)
@@ -546,7 +546,7 @@ class Hiding:
         verdicts and reads follow the new settings at once). Uses what git was last found to ignore
         and track (kept up to date by the watcher and the passes; asked again after the update):
         no git runs here. HidingError: nothing changed."""
-        from .paths import PathGuard
+        from .fs.guard import PathGuard
 
         if not self.enabled:
             raise HidingError(409, self.disabled_reason or "hidden-file settings are off")
@@ -745,7 +745,7 @@ class Hiding:
             if choice is not None:
                 out["choice"] = choice
             if not is_dir:
-                from .paths import ext_of, kind_of
+                from .fs.filetypes import ext_of, kind_of
 
                 out["kind"] = kind_of(out["name"])
                 out["ext"] = ext_of(out["name"])

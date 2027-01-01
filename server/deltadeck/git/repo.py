@@ -7,7 +7,8 @@ import os
 import threading
 from http import HTTPStatus
 
-from ..paths import PathError, PathGuard, check_rel
+from ..fs.guard import PathGuard
+from ..fs.relpath import PathError, check_rel
 from .blame import BlameMixin
 from .blob import BlobMixin
 from .constants import (

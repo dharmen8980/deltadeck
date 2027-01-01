@@ -30,12 +30,12 @@ from .edit import Editor
 from .edit.routes import register_edit_routes
 from .events import register_event_routes
 from .file_routes import register_file_routes
+from .fs.guard import PathGuard
 from .fs.names import NAME_MAX
 from .git.link import GitLink
 from .git.routes import register_git_routes
 from .hidden import GitIgnored, list_hidden_dir
 from .hiding import Hiding, HidingPrefs, load_prefs
-from .paths import PathGuard
 from .pdf.renderer import PdfRenderer
 from .reconcile import Reconciler, backstop_intervals, watch_loop
 from .search import MAX_COMPLETE, MAX_FILES, SearchIndex

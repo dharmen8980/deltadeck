@@ -8,8 +8,8 @@ import tempfile
 
 import pytest
 from deltadeck.config import Settings, canonical_path
+from deltadeck.fs.guard import PathGuard
 from deltadeck.fs.pathnames import root_key
-from deltadeck.paths import PathGuard
 from deltadeck.search import SearchIndex, index_file, prune_indexes, storage
 from deltadeck.store import Store
 from helpers.fs import write

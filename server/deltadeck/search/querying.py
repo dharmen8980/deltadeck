@@ -9,8 +9,9 @@ import time
 from http import HTTPStatus
 
 from ..docx import DOCX_MAX, DocxError, convert_cached
+from ..fs.filetypes import ext_of
 from ..fs.names import NAME_MAX, family_exts
-from ..paths import PathError, check_rel, ext_of
+from ..fs.relpath import PathError, check_rel
 from ..store import Entry
 from .constants import (
     COMPLETE_SCAN,

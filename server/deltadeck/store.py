@@ -20,9 +20,11 @@ import threading
 import time
 from dataclasses import dataclass, field
 
+from .fs.filetypes import ext_of, kind_of
+from .fs.guard import PathGuard
 from .fs.pathnames import fold, fold_rel
+from .fs.verdict import Verdict
 from .hidden import SCOPED_MAX, GitIgnored, HiddenEntry
-from .paths import PathGuard, Verdict, ext_of, kind_of
 
 log = logging.getLogger("deltadeck.store")
 
@@ -79,10 +81,8 @@ class Entry:
         return (self.size, self.mtime_ns)
 
     def to_json(self) -> dict:
-        return {
-            "path": self.path, "name": self.name, "size": self.size,
-            "mtime": self.mtime_ns / 1e9, "kind": self.kind, "ext": self.ext,
-        }
+        return {"path": self.path, "name": self.name, "size": self.size,
+                "mtime": self.mtime_ns / 1e9, "kind": self.kind, "ext": self.ext}
 
 
 @dataclass

@@ -8,7 +8,7 @@ import time
 import pytest
 from deltadeck import store as store_mod
 from deltadeck.config import Settings
-from deltadeck.paths import PathGuard
+from deltadeck.fs.guard import PathGuard
 from helpers.fs import case_insensitive, write
 from helpers.store import make_store
 from helpers.watch import store_tree

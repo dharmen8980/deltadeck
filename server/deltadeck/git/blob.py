@@ -7,7 +7,8 @@ import os
 from http import HTTPStatus
 
 from ..docx import DOCX_MAX, DocxError, convert_blob_cached
-from ..paths import PathError, ext_of
+from ..fs.filetypes import ext_of
+from ..fs.relpath import PathError
 from ..readers import CONTENT_MAX
 from .constants import BINARY_SNIFF, LS_TREE_FIELDS, OID, SYMLINK_MODE
 from .process import GitError

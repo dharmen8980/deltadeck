@@ -7,8 +7,9 @@ import stat as stat_mod
 import unicodedata
 from dataclasses import dataclass
 
+from ..fs.guard import PathGuard
 from ..fs.pathnames import fold
-from ..paths import PathError, PathGuard
+from ..fs.relpath import PathError
 from .constants import MAX_NAME_BYTES
 from .errors import EditError
 from .names import bad_char

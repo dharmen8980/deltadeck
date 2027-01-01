@@ -6,11 +6,11 @@ import asyncio
 
 import pytest
 from deltadeck.config import Settings, canonical_path
+from deltadeck.fs.guard import PathGuard
 from deltadeck.git.link import GitLink
 from deltadeck.git.process import GitError
 from deltadeck.git.repo import GitRepo
 from deltadeck.hidden import GitIgnored
-from deltadeck.paths import PathGuard
 from deltadeck.reconcile import Reconciler
 from deltadeck.store import Store
 from helpers.fs import write

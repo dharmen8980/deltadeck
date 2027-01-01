@@ -11,7 +11,7 @@ from ..api.paths import API_GIT_BLAME, API_GIT_FILE, API_GIT_STATUS
 from ..api.responses import detail
 from ..api.routing import read_route
 from ..core.errors import HttpError
-from ..paths import PathError
+from ..fs.relpath import PathError
 from .constants import BLAME_CHUNK, BLAME_MAX_CHUNK
 from .process import GitError
 
