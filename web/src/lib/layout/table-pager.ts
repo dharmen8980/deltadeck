@@ -1,5 +1,7 @@
 // Page math for the CSV / xlsx preview pager (no "@/" imports: tested with plain node).
 
+import type { TablePageResponse } from "../api/types/viewers.ts";
+
 /** One page as the server returned it (/api/csv, /api/xlsx). */
 export interface TablePage {
   /** data row (0-based, header excluded) of the first row shown */
@@ -77,4 +79,16 @@ export function pagerLabel(p: TablePage): string {
   const of = `${p.estimated ? "about " : ""}${n(p.total)}`;
   if (!p.count) return p.total ? `No rows here, ${of} in all` : "No rows";
   return `Rows ${n(from)}–${n(to)} of ${of}`;
+}
+
+/** The pager state of a page as /api/csv or /api/xlsx returned it. */
+export function tablePage(data: TablePageResponse & { total_estimated?: boolean }): TablePage {
+  return {
+    offset: data.offset,
+    count: data.rows.length,
+    total: data.total_rows,
+    estimated: !!data.total_estimated,
+    hasMore: data.has_more,
+    pageSize: data.page_size,
+  };
 }
