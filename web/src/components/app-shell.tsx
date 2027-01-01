@@ -30,7 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonStack } from "@/components/common/states";
 import { FileHeader } from "@/components/file-header";
 import { FileTree } from "@/components/file-tree";
-import { HiddenFilesButton } from "@/components/hidden-files-button";
+import { HiddenFilesButton } from "@/components/hiding/hidden-files-button";
 import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed } from "@/components/protected-file";
 import { FolderView, HomeView } from "@/components/folder-view";
 import { MenuFolderPick, NoRootView, reloadHome, RootSwitcher } from "@/components/root-switcher";

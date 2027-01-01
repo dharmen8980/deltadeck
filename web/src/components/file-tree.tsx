@@ -84,7 +84,7 @@ import { filterFiles, IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type Dir
 import { cn } from "@/lib/utils";
 import { copyWithToast } from "@/lib/util/clipboard";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
-import { HideItem, useHidingCtx, type HidingCtx } from "@/components/hide-menu";
+import { HideItem, useHidingCtx, type HidingCtx } from "@/components/hiding/hide-menu";
 
 interface TreeCtx {
   sort: SortMode;

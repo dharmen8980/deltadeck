@@ -5,9 +5,12 @@
 
 import { useState } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { HiddenFilesDialog } from "@/components/hidden-files-dialog";
+import { HiddenFilesDialog } from "@/components/hiding/hidden-files-dialog";
 import { DialogTrigger } from "@/components/ui/dialog";
 import { TooltipButton } from "@/components/common/tooltip-button";
+
+/** The badge shows counts up to this, then "99+". */
+const BADGE_MAX = 99;
 
 export function HiddenFilesButton({
   root,
@@ -35,7 +38,7 @@ export function HiddenFilesButton({
             className="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-muted-foreground px-0.5 text-[9px] leading-none text-background"
             aria-hidden
           >
-            {count > 99 ? "99+" : count}
+            {count > BADGE_MAX ? `${BADGE_MAX}+` : count}
           </span>
         ) : null}
       </TooltipButton>
