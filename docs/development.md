@@ -92,6 +92,8 @@ A directory pass over a folder of 20,000 files after one new file costs about
 
 ## Tests
 
+Before a refactor, check the [functional](requirements/functional.md) and [non-functional](requirements/non-functional.md) requirements: every behaviour, limit and measured baseline, with the tests that cover it.
+
 ```sh
 uv run pytest -q
 ```

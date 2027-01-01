@@ -135,6 +135,7 @@ See [Development](https://github.com/dharmen8980/deltadeck/blob/main/docs/develo
 | [Desktop app](https://github.com/dharmen8980/deltadeck/blob/main/docs/desktop.md)         | Installing, first launch, data and logs, building the app, desktop mode                                                   |
 | [Security model](https://github.com/dharmen8980/deltadeck/blob/main/docs/security.md)     | What the server allows, refuses and why                                                                                   |
 | [Known limits](https://github.com/dharmen8980/deltadeck/blob/main/docs/known-limits.md)   | Things that do not work (yet)                                                                                             |
+| [Requirements](https://github.com/dharmen8980/deltadeck/blob/main/docs/requirements/functional.md) | Functional and [non-functional](https://github.com/dharmen8980/deltadeck/blob/main/docs/requirements/non-functional.md) requirements: the refactor checklist, with test coverage and measured baselines |
 
 ## License
 
