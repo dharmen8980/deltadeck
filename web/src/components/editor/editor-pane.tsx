@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { lazy, Suspense, useCallback, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { useTheme } from "next-themes";
 import {
   AlertTriangleIcon,
@@ -19,7 +19,6 @@ import {
   UploadIcon,
   WrapTextIcon,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertDialogAction } from "@/components/ui/alert-dialog";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
@@ -35,44 +34,30 @@ import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/
 import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
 import { useEditorDirty } from "@/hooks/editor/use-editor-dirty";
 import { useEditorImageDrop } from "@/hooks/editor/use-editor-image-drop";
-import { useHotkey } from "@/hooks/use-hotkey";
+import type { DiskChange } from "@/hooks/editor/types";
+import { useConflictActions } from "@/hooks/editor/use-conflict-actions";
+import { useDiskSync } from "@/hooks/editor/use-disk-sync";
+import { useEditorKeys } from "@/hooks/editor/use-editor-keys";
+import { useEditorPrefs, type EditorMode as Mode } from "@/hooks/editor/use-editor-prefs";
+import { useEditorSave } from "@/hooks/editor/use-editor-save";
+import { useEditorSession } from "@/hooks/editor/use-editor-session";
 import { useRoute } from "@/hooks/use-route";
-import { errorMessage, hasStatus, HTTP, type FileInfo } from "@/lib/api";
-import { copyWithToast } from "@/lib/util/clipboard";
-import { editApi, editMaxBytes, sizeLimitLabel } from "@/lib/edit/edit-api";
-import { loadEditable, type EditableText } from "@/lib/edit/load-for-edit";
-import { utf8Length } from "@/lib/edit/name-rules";
+import type { FileInfo } from "@/lib/api";
+import { editMaxBytes } from "@/lib/edit/edit-api";
 import { editorLangFor } from "@/lib/edit/editor-lang";
-import { jsonProblem, type JsonProblem } from "@/lib/edit/json-problem";
-import { isTypingTarget } from "@/lib/keys/keys";
-import { readChoice, writeItem } from "@/lib/prefs/prefs";
+import { jsonProblem } from "@/lib/edit/json-problem";
 import { cn } from "@/lib/utils";
-import type { CodeEditorHandle } from "@/lib/editor/handle";
 import { useEditOps } from "./edit-context";
 import { DiffView } from "@/components/diff/diff-view";
-import { editWrapKey, STORAGE_KEYS } from "@/lib/constants/storage-keys";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
-
 const CodeEditor = lazy(() => import("./code-editor"));
 
 export interface EditorPaneHandle {
   /** Save now; resolves true when the file on disk now has the editor's content. */
   save: () => Promise<boolean>;
   /** The live-updates stream reported a change to the open file. */
-  externalChange: (kind: "modified" | "deleted" | "added") => void;
+  externalChange: (kind: DiskChange) => void;
   getText: () => string | null;
-}
-
-type Mode = "editor" | "split" | "preview";
-
-interface Base {
-  sha256: string | null;
-  text: string;
-}
-
-interface Conflict {
-  theirs: EditableText | null;
-  reason: "save" | "disk";
 }
 
 export interface EditorPaneProps {
@@ -90,289 +75,30 @@ export interface EditorPaneProps {
 export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, onSaved, handleRef }: EditorPaneProps) {
   const { resolvedTheme } = useTheme();
   const dark = resolvedTheme === "dark";
-  const { navigate } = useRoute();
   const isMd = file.kind === "markdown";
   const isMmd = file.kind === "mermaid";
   const hasPreview = isMd || isMmd;
   const isJson = file.kind === "json";
   /** a protected .env file (opened after reveal): loaded with reveal, saved with no history kept */
   const secret = file.hidden === "deny";
-  const secretRef = useRef(secret);
-
-  const [loaded, setLoaded] = useState<EditableText | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [mode, setModeState] = useState<Mode>(() =>
-    hasPreview ? readChoice(STORAGE_KEYS.editMode, ["editor", "split", "preview"] as const, "split") : "editor",
-  );
-  const [wrap, setWrapState] = useState<boolean>(() => {
-    const def = isMd || file.kind === "text" || isMmd ? "on" : "off";
-    return readChoice(editWrapKey(isMd || isMmd ? "doc" : "code"), ["on", "off"] as const, def) === "on";
-  });
-  const [saving, setSaving] = useState(false);
-  const [missing, setMissing] = useState(false);
-  const [conflict, setConflict] = useState<Conflict | null>(null);
-  const [showDiff, setShowDiff] = useState(true);
-  const [liveText, setLiveText] = useState<string>("");
-  const [jsonDialog, setJsonDialog] = useState<JsonProblem | null>(null);
-
-  const editorRef = useRef<CodeEditorHandle>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
-  const baseRef = useRef<Base>({ sha256: null, text: "" });
-  const savingRef = useRef(false);
-  /** the save in flight (a second Cmd-S waits for it, then saves again if still dirty) */
-  const inflightRef = useRef<Promise<boolean> | null>(null);
-  /** bumped whenever a save starts or ends: disk reads that overlap a save are stale */
-  const saveGenRef = useRef(0);
-  /** sha256 of every version this editor session wrote */
-  const ownShasRef = useRef<Set<string>>(new Set());
-  const checkDiskRef = useRef<(kind: "modified" | "deleted" | "added", recheck?: boolean) => Promise<void>>(async () => {});
-  const doSaveRef = useRef<(skipJsonCheck?: boolean) => Promise<boolean>>(async () => false);
-  const pendingCheckRef = useRef<"modified" | "deleted" | "added" | null>(null);
-  const missingRef = useRef(false);
-  const pathRef = useRef(path);
   const editOps = useEditOps();
-  const maxBytes = editMaxBytes(editOps?.config);
-  const maxBytesRef = useRef(maxBytes);
-  const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    pathRef.current = path;
-    maxBytesRef.current = maxBytes;
-    missingRef.current = missing;
-  });
 
-  const setMode = (m: Mode) => {
-    setModeState(m);
-    writeItem(STORAGE_KEYS.editMode, m);
-  };
-  const setWrap = (w: boolean) => {
-    setWrapState(w);
-    writeItem(editWrapKey(isMd || isMmd ? "doc" : "code"), w ? "on" : "off");
-  };
-
-  // Load the exact bytes once per edit session (the path may later change through a rename).
-  useEffect(() => {
-    const ctrl = new AbortController();
-    loadEditable(pathRef.current, ctrl.signal, maxBytesRef.current, secretRef.current)
-      .then((t) => {
-        baseRef.current = { sha256: t.sha256, text: t.text };
-        setLiveText(t.text);
-        setLoaded(t);
-      })
-      .catch((e) => {
-        if ((e as Error).name !== "AbortError") setLoadError(errorMessage(e));
-      });
-    return () => ctrl.abort();
-  }, []);
-
-  const { dirty, hasEdits, updateDirty, markClean } = useEditorDirty(editorRef, onDirtyChange);
+  const { mode, setMode, wrap, setWrap } = useEditorPrefs(file.kind);
+  const [showDiff, setShowDiff] = useState(true);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const session = useEditorSession(path, editMaxBytes(editOps?.config), secret);
+  const { editorRef, pathRef, loaded, loadError, missing, liveText, scheduleLiveText } = session;
+  const dirtyState = useEditorDirty(editorRef, onDirtyChange);
+  const { dirty, updateDirty, markClean } = dirtyState;
 
   const onDocChange = useCallback(() => {
     updateDirty();
-    if (liveTimer.current) clearTimeout(liveTimer.current);
-    liveTimer.current = setTimeout(() => {
-      const t = editorRef.current?.getText();
-      if (t !== undefined) setLiveText(t);
-    }, 300);
-  }, [updateDirty]);
-  useEffect(
-    () => () => {
-      if (liveTimer.current) clearTimeout(liveTimer.current);
-    },
-    [],
-  );
+    scheduleLiveText();
+  }, [updateDirty, scheduleLiveText]);
 
-  const replaceWith = useCallback(
-    (t: EditableText) => {
-      const ed = editorRef.current;
-      if (!ed) return;
-      if (ed.getText() !== t.text) ed.setText(t.text);
-      baseRef.current = { sha256: t.sha256, text: t.text };
-      setMissing(false);
-      missingRef.current = false;
-      setConflict(null);
-      setLiveText(t.text);
-      markClean(ed.getDoc());
-    },
-    [markClean],
-  );
-
-  /** The disk now holds exactly the editor's text: adopt it as the new base, no conflict. */
-  const adoptIfEqual = useCallback(
-    (theirs: EditableText | null): boolean => {
-      const ed = editorRef.current;
-      if (!ed || !theirs || ed.getText() !== theirs.text) return false;
-      baseRef.current = { sha256: theirs.sha256, text: theirs.text };
-      setMissing(false);
-      missingRef.current = false;
-      setConflict(null);
-      markClean(ed.getDoc());
-      return true;
-    },
-    [markClean],
-  );
-
-  const checkDisk = useCallback(
-    async (kind: "modified" | "deleted" | "added", recheck = false): Promise<void> => {
-      if (savingRef.current) {
-        pendingCheckRef.current = kind;
-        return;
-      }
-      if (kind === "deleted") {
-        setMissing(true);
-        missingRef.current = true;
-        updateDirty();
-        return;
-      }
-      const gen = saveGenRef.current;
-      let theirs: EditableText;
-      try {
-        theirs = await loadEditable(pathRef.current, undefined, maxBytesRef.current, secretRef.current);
-      } catch (e) {
-        if (hasStatus(e, HTTP.NOT_FOUND) && gen === saveGenRef.current && !savingRef.current) {
-          setMissing(true);
-          missingRef.current = true;
-          updateDirty();
-        }
-        return;
-      }
-      if (savingRef.current) {
-        pendingCheckRef.current = kind;
-        return;
-      }
-      if (gen !== saveGenRef.current) {
-        // A save started and finished while this read was in flight: the result may be older
-        // than our own save. Read again.
-        void checkDiskRef.current(kind, recheck);
-        return;
-      }
-      if (theirs.sha256 === baseRef.current.sha256) {
-        if (missingRef.current) {
-          setMissing(false);
-          missingRef.current = false;
-          updateDirty();
-        }
-        return; // our own save, or a touch without content change
-      }
-      if (adoptIfEqual(theirs)) return; // someone saved exactly what we have
-      if (ownShasRef.current.has(theirs.sha256) && !recheck) {
-        // Looks like a late answer about one of our own earlier saves: look once more.
-        setTimeout(() => void checkDiskRef.current(kind, true), 250);
-        return;
-      }
-      if (!hasEdits()) {
-        replaceWith(theirs);
-        toast.info("Reloaded: the file changed on disk", { description: pathRef.current });
-        return;
-      }
-      setConflict({ theirs, reason: "disk" });
-    },
-    [replaceWith, updateDirty, adoptIfEqual, hasEdits],
-  );
-  useEffect(() => {
-    checkDiskRef.current = checkDisk;
-  }, [checkDisk]);
-
-  const doSave = useCallback(
-    async (skipJsonCheck = false): Promise<boolean> => {
-      const ed = editorRef.current;
-      if (!ed) return false;
-      if (savingRef.current) {
-        // Cmd-S while a save is in flight: save again afterwards if there is still something new.
-        const prev = inflightRef.current;
-        if (!prev) return false;
-        return prev.then((ok) => {
-          if (!ok || !editorRef.current) return false;
-          if (!hasEdits() && !missingRef.current) return true;
-          return doSaveRef.current(skipJsonCheck);
-        });
-      }
-      const doc = ed.getDoc();
-      if (!doc) return false;
-      const content = ed.textOf(doc);
-      if (isJson && !skipJsonCheck) {
-        const p = jsonProblem(content);
-        if (p) {
-          setJsonDialog(p);
-          return false;
-        }
-      }
-      if (utf8Length(content) > maxBytesRef.current) {
-        toast.error("Too large to save", { description: `The editor saves files up to ${sizeLimitLabel(maxBytesRef.current)}.` });
-        return false;
-      }
-      const target = pathRef.current;
-      const creating = missingRef.current;
-      savingRef.current = true;
-      saveGenRef.current += 1;
-      setSaving(true);
-      let resolveInflight: (ok: boolean) => void = () => {};
-      inflightRef.current = new Promise<boolean>((r) => (resolveInflight = r));
-      let ok = false;
-      try {
-        const r = await editApi.saveFile({
-          path: target,
-          content,
-          base_sha256: creating ? null : baseRef.current.sha256,
-          ...(creating ? { create: true } : {}),
-        });
-        baseRef.current = { sha256: r.sha256, text: content };
-        ownShasRef.current.add(r.sha256);
-        setMissing(false);
-        missingRef.current = false;
-        setConflict(null);
-        markClean(doc);
-        onSaved?.(target, { mtime: r.mtime, size: r.size, text: content });
-        const historyId = r.history_id;
-        toast.success("Saved", {
-          description: target,
-          action: historyId
-            ? {
-                label: "Restore previous version",
-                onClick: () => {
-                  editApi
-                    .restoreHistory(target, historyId)
-                    .then(() => toast.success("Previous version restored", { description: target }))
-                    .catch((e) => toast.error("Could not restore", { description: errorMessage(e) }));
-                },
-              }
-            : undefined,
-        });
-        ok = true;
-        return true;
-      } catch (e) {
-        if (hasStatus(e, HTTP.CONFLICT)) {
-          const theirs = await loadEditable(target, undefined, maxBytesRef.current, secretRef.current).catch(() => null);
-          if (adoptIfEqual(theirs)) {
-            // The file on disk already holds exactly the editor's text.
-            ok = true;
-            return true;
-          }
-          if (theirs && theirs.sha256 === baseRef.current.sha256 && !creating) {
-            // Nothing changed after all (e.g. a racing touch): just report the error.
-            toast.error(COMMON_MESSAGES.couldNotSave, { description: errorMessage(e) });
-          } else {
-            setConflict({ theirs, reason: "save" });
-          }
-          return false;
-        }
-        toast.error(COMMON_MESSAGES.couldNotSave, { description: errorMessage(e) });
-        return false;
-      } finally {
-        savingRef.current = false;
-        saveGenRef.current += 1;
-        inflightRef.current = null;
-        resolveInflight(ok);
-        setSaving(false);
-        const pending = pendingCheckRef.current;
-        pendingCheckRef.current = null;
-        if (pending) void checkDisk(pending);
-      }
-    },
-    [isJson, markClean, onSaved, checkDisk, adoptIfEqual, hasEdits],
-  );
-  useEffect(() => {
-    doSaveRef.current = doSave;
-  }, [doSave]);
+  const disk = useDiskSync(session, dirtyState);
+  const { conflict, checkDisk } = disk;
+  const { saving, doSave, jsonDialog, setJsonDialog } = useEditorSave(session, { ...disk, isJson, onSaved, hasEdits: dirtyState.hasEdits });
 
   useImperativeHandle(
     handleRef,
@@ -381,75 +107,13 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
       externalChange: (kind) => void checkDisk(kind),
       getText: () => editorRef.current?.getText() ?? null,
     }),
-    [doSave, checkDisk],
+    [doSave, checkDisk, editorRef],
   );
 
-  // Cmd/Ctrl-S anywhere while editing (CodeMirror handles it itself when focused).
-  useHotkey(
-    useCallback(
-      (e: KeyboardEvent) => {
-        if (e.defaultPrevented) return;
-        if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "s") {
-          e.preventDefault();
-          void doSave(false);
-        }
-      },
-      [doSave],
-    ),
-  );
-
-  // Esc leaves the editor from anywhere (toolbar, body after a dialog closed), not only from
-  // inside CodeMirror, which handles its own Esc (search panel first, then onEscape).
-  useHotkey(
-    useCallback(
-      (e: KeyboardEvent) => {
-        if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
-        const t = e.target instanceof Element ? e.target : null;
-        if (t?.closest(".cm-editor")) return;
-        if (isTypingTarget(t) || t?.closest("[role=menu], [role=listbox]")) return;
-        // capture phase: a dialog, menu or popover that is about to close on this Esc is still here
-        if (
-          document.querySelector(
-            "[role=dialog]:not([data-state=closed]), [role=alertdialog]:not([data-state=closed]), [role=menu]:not([data-state=closed]), [data-radix-popper-content-wrapper]:not(:has([role=tooltip])):not(:has([data-state=closed])), .cm-search",
-          )
-        )
-          return;
-        e.preventDefault();
-        onExit();
-      },
-      [onExit],
-    ),
-    { capture: true },
-  );
-
-  // ---------- conflict actions ----------
-
-  const overwrite = async () => {
-    if (!conflict) return;
-    if (conflict.theirs) baseRef.current = { sha256: conflict.theirs.sha256, text: conflict.theirs.text };
-    else {
-      setMissing(true);
-      missingRef.current = true;
-    }
-    setConflict(null);
-    await doSave(true);
-  };
-  const reloadTheirs = async () => {
-    const theirs = conflict?.theirs ?? (await loadEditable(pathRef.current, undefined, maxBytesRef.current, secretRef.current).catch(() => null));
-    if (!theirs) {
-      toast.error("Could not load the version on disk");
-      return;
-    }
-    replaceWith(theirs);
-  };
-  const copyMine = async () => {
-    const t = editorRef.current?.getText() ?? "";
-    await copyWithToast(t, "Your version is on the clipboard");
-  };
-
+  const saveNow = useCallback(() => void doSave(false), [doSave]);
+  useEditorKeys(saveNow, onExit);
+  const { overwrite, reloadTheirs, copyMine } = useConflictActions(session, { ...disk, doSave });
   const { uploading, onFiles } = useEditorImageDrop(isMd, pathRef, editorRef);
-
-  // ---------- preview ----------
 
   const onScrollFraction = useCallback((f: number) => {
     const el = previewRef.current;
@@ -458,6 +122,7 @@ export function EditorPane({ path, file, onDirtyChange, onExit, onOpenHistory, o
     if (max > 0) el.scrollTop = f * max;
   }, []);
 
+  const { navigate } = useRoute();
   const scrollPreviewTo = useCallback((id: string) => {
     const root = document.querySelector<HTMLElement>("[data-edit-preview]");
     const el =

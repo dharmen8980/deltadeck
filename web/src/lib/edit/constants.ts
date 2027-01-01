@@ -8,3 +8,7 @@ export const MAX_NAME_BYTES = 255;
 export const AUDIT_DEFAULT_LIMIT = 50;
 /** "<stem> copy <n><ext>" stops before this n */
 export const MAX_DUPLICATE_TRIES = 100;
+/** the preview and JSON check follow the editor after this pause in typing */
+export const LIVE_TEXT_DEBOUNCE_MS = 300;
+/** a disk read that matches one of our own saves is read once more after this delay */
+export const DISK_RECHECK_MS = 250;
