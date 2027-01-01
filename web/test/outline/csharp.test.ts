@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outlineCSharp, tokenize } from "../src/lib/outline/csharp.ts";
-import { find, fixture, rows } from "./outline-util.ts";
+import { outlineCSharp } from "../../src/lib/outline/csharp/outline.ts";
+import { tokenize } from "../../src/lib/outline/csharp/tokenize.ts";
+import { find, fixture, rows } from "../helpers/outline.ts";
 
 test("c#: file-scoped namespace, members of every kind, tricky strings", () => {
   const out = outlineCSharp(fixture("sample.cs"));

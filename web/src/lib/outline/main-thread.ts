@@ -1,13 +1,11 @@
 // The outline on the main thread, for when there is no worker (tests, or the
 // worker failed to start): after an idle period, with the parse in short
-// slices between idle callbacks. Loaded lazily by index.ts.
+// slices between idle callbacks. Loaded lazily by worker-client.ts.
 
-import { abortError } from "../util/abort.ts";
+import { throwIfAborted } from "../util/abort.ts";
 import { Budget, OutlineTimeout, parseCooperative, type OutlineSymbol } from "./common.ts";
+import { MAIN_THREAD_STEP_MS } from "./constants.ts";
 import { loadOutliner, type OutlineTarget } from "./run.ts";
-
-/** The most one uninterrupted step (a scanner, the SCSS / LESS preprocessing, an extraction) may take. */
-const MAIN_THREAD_STEP_MS = 100;
 
 /** On this thread: after an idle period, the parse in short slices between idle callbacks. */
 export async function computeOnMainThread(
@@ -16,9 +14,7 @@ export async function computeOnMainThread(
   opts: { signal?: AbortSignal; budgetMs: number; yieldFn: () => Promise<void> },
 ): Promise<OutlineSymbol[] | null> {
   const { signal, budgetMs, yieldFn } = opts;
-  const abortIf = () => {
-    if (signal?.aborted) throw abortError();
-  };
+  const abortIf = () => throwIfAborted(signal);
   await yieldFn();
   abortIf();
   const loaded = await loadOutliner(target.lang);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outlineJava } from "../src/lib/outline/java.ts";
-import { find, fixture, rows } from "./outline-util.ts";
+import { outlineJava } from "../../src/lib/outline/java.ts";
+import { find, fixture, rows } from "../helpers/outline.ts";
 
 test("java: package, types, constructors, methods, fields, nested types", () => {
   const out = outlineJava(fixture("Sample.java"));

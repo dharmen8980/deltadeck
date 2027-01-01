@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outlineJavaScript } from "../src/lib/outline/javascript.ts";
-import { find, fixture, rows } from "./outline-util.ts";
+import { outlineJavaScript } from "../../src/lib/outline/javascript/extract.ts";
+import { find, fixture, rows } from "../helpers/outline.ts";
 
 test("typescript: declarations, class members, overloads, tests", () => {
   const out = outlineJavaScript(fixture("sample.ts"), "ts");

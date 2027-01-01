@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outlineHtml } from "../src/lib/outline/html.ts";
-import { find, fixture, rows } from "./outline-util.ts";
+import { outlineHtml } from "../../src/lib/outline/html.ts";
+import { find, fixture, rows } from "../helpers/outline.ts";
 
 test("html: headings, landmarks, ids, script and style contents", () => {
   const out = outlineHtml(fixture("sample.html"));

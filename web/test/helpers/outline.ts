@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import type { OutlineSymbol } from "../src/lib/outline/common.ts";
+import type { OutlineSymbol } from "../../src/lib/outline/common.ts";
 
 /** A fixture under test/fixtures/outline (stored as .txt so tsc and eslint skip it). */
 export function fixture(name: string): string {
-  return readFileSync(new URL(`./fixtures/outline/${name}.txt`, import.meta.url), "utf8");
+  return readFileSync(new URL(`../fixtures/outline/${name}.txt`, import.meta.url), "utf8");
 }
 
 /** The outline as indented "kind name @line" rows: compact, and exact about nesting. */

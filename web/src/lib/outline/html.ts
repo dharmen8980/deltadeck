@@ -7,9 +7,9 @@
 
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { parser } from "@lezer/html";
-import { Budget, cleanName, LineIndex, NO_BUDGET, parseWithBudget, shiftLines, type OutlineSymbol } from "./common.ts";
+import { Budget, cleanName, NO_BUDGET, nodeHelpers, parseWithBudget, shiftLines, type OutlineSymbol } from "./common.ts";
 import { extract as extractCss, parserFor as cssParser } from "./css.ts";
-import { extract as extractJs, parserFor as jsParser, type JsVariant } from "./javascript.ts";
+import { extract as extractJs, parserFor as jsParser, type JsVariant } from "./javascript/extract.ts";
 
 export function parserFor(): typeof parser {
   return parser;
@@ -43,8 +43,7 @@ function scriptVariant(type: string | undefined, lang: string | undefined): JsVa
 }
 
 export function extract(tree: Tree, text: string, budget: Budget = NO_BUDGET): OutlineSymbol[] {
-  const lines = new LineIndex(text);
-  const slice = (n: SyntaxNode) => text.slice(n.from, n.to);
+  const { lines, slice, endOf } = nodeHelpers(text);
 
   const attrs = (tag: SyntaxNode): Map<string, string> => {
     const m = new Map<string, string>();
@@ -84,7 +83,7 @@ export function extract(tree: Tree, text: string, budget: Budget = NO_BUDGET): O
       }
       const name = slice(tagName).toLowerCase();
       const line = lines.line(tag.from);
-      const endLine = lines.line(Math.max(el.from, el.to - 1));
+      const endLine = endOf(el);
       const a = attrs(tag);
       const id = a.get("id");
 

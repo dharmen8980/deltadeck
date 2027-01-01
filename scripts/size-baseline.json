@@ -29,7 +29,5 @@
   "web/src/components/viewers/markdown-viewer.tsx": 399,
   "web/src/components/viewers/text-viewer.tsx": 511,
   "web/src/components/zoomable-svg.tsx": 463,
-  "web/src/hooks/use-change-tracker.ts": 342,
-  "web/src/lib/outline/csharp.ts": 419,
-  "web/src/lib/outline/javascript.ts": 368
+  "web/src/hooks/use-change-tracker.ts": 342
 }

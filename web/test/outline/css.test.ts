@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outlineCss, preprocess } from "../src/lib/outline/css.ts";
-import { find, fixture, rows } from "./outline-util.ts";
+import { outlineCss, preprocess } from "../../src/lib/outline/css.ts";
+import { find, fixture, rows } from "../helpers/outline.ts";
 
 test("css: selectors, groups, keyframes, font-face, layers, nesting", () => {
   const out = outlineCss(fixture("sample.css"), "css");

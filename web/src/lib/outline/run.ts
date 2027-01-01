@@ -1,5 +1,5 @@
 // Loading and running one language's outliner. Shared by the outline worker
-// (worker.ts) and the main-thread fallback in index.ts. The extractors (and
+// (worker.ts) and the main-thread fallback (main-thread.ts). The extractors (and
 // their Lezer parsers) are only fetched by dynamic import() when a file of
 // that language is opened.
 
@@ -39,7 +39,7 @@ export async function loadOutliner(lang: OutlineLang): Promise<Loaded> {
     case "python":
       return { kind: "lezer", mod: (await import("./python.ts")) as unknown as LezerModule };
     case "javascript":
-      return { kind: "lezer", mod: (await import("./javascript.ts")) as unknown as LezerModule };
+      return { kind: "lezer", mod: (await import("./javascript/extract.ts")) as unknown as LezerModule };
     case "css":
       return { kind: "lezer", mod: (await import("./css.ts")) as unknown as LezerModule };
     case "html":
@@ -47,7 +47,7 @@ export async function loadOutliner(lang: OutlineLang): Promise<Loaded> {
     case "java":
       return { kind: "lezer", mod: (await import("./java.ts")) as unknown as LezerModule };
     case "csharp":
-      return { kind: "sync", run: (await import("./csharp.ts")).outlineCSharp };
+      return { kind: "sync", run: (await import("./csharp/outline.ts")).outlineCSharp };
     case "shell":
       return { kind: "sync", run: (await import("./shell.ts")).outlineShell };
   }

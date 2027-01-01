@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outlinePython } from "../src/lib/outline/python.ts";
-import { find, fixture, rows } from "./outline-util.ts";
+import { outlinePython } from "../../src/lib/outline/python.ts";
+import { find, fixture, rows } from "../helpers/outline.ts";
 
 test("python: classes, methods, nested and decorated functions", () => {
   const out = outlinePython(fixture("sample.py"));

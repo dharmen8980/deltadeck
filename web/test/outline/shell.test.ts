@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outlineShell } from "../src/lib/outline/shell.ts";
-import { fixture, rows } from "./outline-util.ts";
+import { outlineShell } from "../../src/lib/outline/shell.ts";
+import { fixture, rows } from "../helpers/outline.ts";
 
 test("shell: function syntaxes under section headers; heredocs and strings skipped", () => {
   assert.deepEqual(rows(outlineShell(fixture("sample.sh"))), [
