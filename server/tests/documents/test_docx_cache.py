@@ -7,8 +7,9 @@ import os
 import subprocess
 
 import pytest
-from deltadeck import docx as docxmod
 from deltadeck.docx import DocxError, convert_cached
+from deltadeck.docx import cache as docx_cache
+from deltadeck.docx import limits as docx_limits
 from helpers.docx_build import heading, make_docx, para, rich
 from helpers.fs import write
 from helpers.server import running, wait_until
@@ -48,9 +49,10 @@ def test_api_docx(root):
 
 def test_api_docx_size_limit(root, monkeypatch):
     rich(root / "big.docx")
-    monkeypatch.setattr("deltadeck.file_routes.DOCX_MAX", 100)
+    monkeypatch.setattr("deltadeck.docx.limits.DOCX_MAX", 100)
     with running(root) as c:
-        assert c.get("/api/docx?path=big.docx").status_code == 413
+        r = c.get("/api/docx?path=big.docx")
+        assert r.status_code == 413 and r.json()["size"] > 100  # the route's answer (the cache's has no size)
 
 
 def test_cache_invalidated_on_change(root):
@@ -63,25 +65,25 @@ def test_cache_invalidated_on_change(root):
     r2 = convert_cached(str(p))
     assert r2 is not r1 and "version two" in r2.markdown
     # markdown-only results are upgraded when HTML is wanted
-    docxmod.cache_clear()
+    docx_cache.cache_clear()
     m = convert_cached(str(p), images=False)
     assert m.html is None and convert_cached(str(p), images=False) is m
     assert convert_cached(str(p)).html == "<p>version two, longer</p>"
 
 
 def test_cache_is_bounded(root, monkeypatch):
-    monkeypatch.setattr(docxmod, "CACHE_ENTRIES", 2)
+    monkeypatch.setattr(docx_limits, "CACHE_ENTRIES", 2)
     for i in range(4):
         make_docx(root / f"{i}.docx", para(f"doc {i}"))
         convert_cached(str(root / f"{i}.docx"))
-    assert len(docxmod._cache) == 2
+    assert len(docx_cache._cache) == 2
 
 
 def test_busy_conversion_answers_503_and_indexing_has_its_own_lock(root, monkeypatch):
     p = root / "a.docx"
     make_docx(p, para("hello"))
-    monkeypatch.setattr(docxmod, "BUSY_TIMEOUT", 0.05)
-    with docxmod._convert_lock:
+    monkeypatch.setattr(docx_limits, "BUSY_TIMEOUT", 0.05)
+    with docx_cache._convert_lock:
         with pytest.raises(DocxError) as e:
             convert_cached(str(p))
         assert e.value.status == 503
@@ -99,27 +101,27 @@ def test_markdown_and_html_requests_share_one_conversion(root, monkeypatch):
     p = root / "a.docx"
     make_docx(p, para("shared"))
     calls = []
-    real_convert = docxmod.convert_docx
-    monkeypatch.setattr(docxmod, "convert_docx", lambda *a, **kw: calls.append(kw.get("images")) or real_convert(*a, **kw))
+    real_convert = docx_cache.convert_docx
+    monkeypatch.setattr(docx_cache, "convert_docx", lambda *a, **kw: calls.append(kw.get("images")) or real_convert(*a, **kw))
     out = {}
-    with docxmod._convert_lock:  # another document converting: both requests wait
+    with docx_cache._convert_lock:  # another document converting: both requests wait
         md = threading.Thread(target=lambda: out.setdefault("md", convert_cached(str(p), images=False)))
         md.start()
         time.sleep(0.05)
         html = threading.Thread(target=lambda: out.setdefault("html", convert_cached(str(p))))
         html.start()
-        wait_until(lambda: docxmod._html_waiting, timeout=5)
+        wait_until(lambda: docx_cache._html_waiting, timeout=5)
     md.join(5)
     html.join(5)
     assert calls == [True]
     assert out["md"] is out["html"] and out["html"].html == "<p>shared</p>"
-    assert not docxmod._html_waiting
+    assert not docx_cache._html_waiting
     # a markdown request on its own still skips the images
-    docxmod.cache_clear()
+    docx_cache.cache_clear()
     assert convert_cached(str(p), images=False).html is None and calls == [True, False]
 
 def test_background_results_do_not_evict(root, monkeypatch):
-    monkeypatch.setattr(docxmod, "CACHE_ENTRIES", 2)
+    monkeypatch.setattr(docx_limits, "CACHE_ENTRIES", 2)
     for i in range(4):
         make_docx(root / f"{i}.docx", para(f"doc {i}"))
     a = convert_cached(str(root / "0.docx"))
@@ -136,8 +138,8 @@ def test_blob_conversion_is_cached():
         calls.append(1)
         return make_docx(None, para("from git"))
 
-    assert docxmod.convert_blob_cached("abc123", read).markdown == "from git\n"
-    assert docxmod.convert_blob_cached("abc123", read).markdown == "from git\n"
+    assert docx_cache.convert_blob_cached("abc123", read).markdown == "from git\n"
+    assert docx_cache.convert_blob_cached("abc123", read).markdown == "from git\n"
     assert len(calls) == 1
 
 

@@ -150,7 +150,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-02 | File info entries cached | 200 | web/src/lib/files/cache/constants.ts (FILE_INFO_MAX) | UNTESTED |
 | NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts (BLOCK_CACHE_MAX_ENTRIES, BLOCK_CACHE_MAX_BYTES, LINES_CACHE_MAX_ENTRIES, LINES_CACHE_MAX_BYTES); web/src/lib/highlight/render.ts (blockCache, linesCache); components/viewers/mermaid-viewer.tsx (rendered) | files/cache/lru-cache.test.ts (LruCache) |
 | NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/cache.ts (LruCache); outline/constants.ts OUTLINE_CACHE_MAX | outline/cache.test.ts::cache… |
-| NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx.py (CACHE_ENTRIES, CACHE_BYTES) | documents/test_docx_cache.py::test_cache_is_bounded |
+| NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx/limits.py (CACHE_ENTRIES, CACHE_BYTES) | documents/test_docx_cache.py::test_cache_is_bounded |
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers/delimited.py (CSV_CHECKPOINTS_MAX); readers/table.py (CSV_INDEX_FILES) | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search.py (CACHE_KIB) | UNTESTED |
 | NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | store.py (Store.subscribe) | UNTESTED |
@@ -228,16 +228,16 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-DOCX-01 | File size | 20 MB | docx.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | documents/test_docx_cache.py::test_api_docx_size_limit |
-| NFR-LIMIT-DOCX-02 | Uncompressed zip total | 128 MB | docx.py (UNCOMPRESSED_MAX) | documents/test_docx_package_limits.py::test_zip_bomb_refused |
-| NFR-LIMIT-DOCX-03 | One XML part / all XML | 8 / 24 MB | docx.py (XML_PART_MAX, XML_TOTAL_MAX) | documents/test_docx_package_limits.py::test_too_many_parts_and_large_xml, ::test_total_xml_limit |
-| NFR-LIMIT-DOCX-04 | Indexing skips docs with more XML than | 12 MB | docx.py (XML_TOTAL_BACKGROUND_MAX) | UNTESTED |
-| NFR-LIMIT-DOCX-05 | Wait for a running conversion before 503 | 30 s | docx.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
-| NFR-LIMIT-DOCX-06 | Compression ratio (members >1 MB) | 200 | docx.py (RATIO_MAX, RATIO_MIN) | documents/test_docx_package_limits.py::test_zip_bomb_refused |
-| NFR-LIMIT-DOCX-07 | Zip members | 10,000 | docx.py (MEMBERS_MAX) | documents/test_docx_package_limits.py::test_too_many_parts_and_large_xml |
-| NFR-LIMIT-DOCX-08 | One image / all images / count | 5 MB / 16 MB / 200 | docx.py (IMAGE_MAX, IMAGES_TOTAL_MAX, IMAGES_COUNT_MAX) | documents/test_docx_package_limits.py::test_image_limits |
-| NFR-LIMIT-DOCX-09 | HTML without images / markdown | 4 MB / 2 MB | docx.py (HTML_MAX, MARKDOWN_MAX) | documents/test_docx_package_limits.py::test_truncation_at_a_block |
-| NFR-LIMIT-DOCX-10 | Warnings kept | 20 | docx.py (WARNINGS_MAX) | UNTESTED |
+| NFR-LIMIT-DOCX-01 | File size | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | documents/test_docx_cache.py::test_api_docx_size_limit |
+| NFR-LIMIT-DOCX-02 | Uncompressed zip total | 128 MB | docx/limits.py (UNCOMPRESSED_MAX) | documents/test_docx_package_limits.py::test_zip_bomb_refused |
+| NFR-LIMIT-DOCX-03 | One XML part / all XML | 8 / 24 MB | docx/limits.py (XML_PART_MAX, XML_TOTAL_MAX) | documents/test_docx_package_limits.py::test_too_many_parts_and_large_xml, ::test_total_xml_limit |
+| NFR-LIMIT-DOCX-04 | Indexing skips docs with more XML than | 12 MB | docx/limits.py (XML_TOTAL_BACKGROUND_MAX) | UNTESTED |
+| NFR-LIMIT-DOCX-05 | Wait for a running conversion before 503 | 30 s | docx/limits.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
+| NFR-LIMIT-DOCX-06 | Compression ratio (members >1 MB) | 200 | docx/limits.py (RATIO_MAX, RATIO_MIN) | documents/test_docx_package_limits.py::test_zip_bomb_refused |
+| NFR-LIMIT-DOCX-07 | Zip members | 10,000 | docx/limits.py (MEMBERS_MAX) | documents/test_docx_package_limits.py::test_too_many_parts_and_large_xml |
+| NFR-LIMIT-DOCX-08 | One image / all images / count | 5 MB / 16 MB / 200 | docx/limits.py (IMAGE_MAX, IMAGES_TOTAL_MAX, IMAGES_COUNT_MAX) | documents/test_docx_package_limits.py::test_image_limits |
+| NFR-LIMIT-DOCX-09 | HTML without images / markdown | 4 MB / 2 MB | docx/limits.py (HTML_MAX, MARKDOWN_MAX) | documents/test_docx_package_limits.py::test_truncation_at_a_block |
+| NFR-LIMIT-DOCX-10 | Warnings kept | 20 | docx/limits.py (WARNINGS_MAX) | UNTESTED |
 
 ### PDF export and desktop bridge
 
@@ -351,7 +351,7 @@ No shared source and no test that the copies agree. Change both sides together.
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers/text.py (CONTENT_MAX); web/src/lib/changes/change-rules.ts (CONTENT_MAX) | changes/change-rules.test.ts (client copy only) |
-| NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | changes/change-rules.test.ts (client copy only) |
+| NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | changes/change-rules.test.ts (client copy only) |
 | NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config.py (EDIT_MAX_BYTES); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | UNTESTED |
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
@@ -388,7 +388,7 @@ not weaken.
 | NFR-SEC-15 | Private files and dirs | files 0600, dirs 0700 (server data; desktop settings and logs) | core/atomic.py write_json_atomic (private); seen.py (SeenDB._conn); search.py (_try_lock, SearchIndex._open_data, SearchIndex._connect); recovery.py (History.__init__, History.save); desktop/src/storage/json-file.ts writeJson; desktop/src/storage/paths.ts ensureDataDir; desktop/src/server/server-log.ts openLog; desktop/src/constants/fs.ts | roots/test_switcher.py::test_state_file_malformed_and_mode; hiding/test_persistence.py::test_saved_in_the_data_dir_only |
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | app.py (create_app); pdf.py (CHROME_ARGS, make_route_guard) | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git.py (GIT_MIN_VERSION … _base_env) | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
-| NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx.py (_DECL, BLOCK_TAGS … _CTRL); web/src/lib/markdown/docx-hast.ts (DATA_IMAGE, SAFE_HREF, DOCX_SCHEMA) | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; markdown/docx-hast.test.ts |
+| NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx/package.py (_DECL); docx/sanitize.py (BLOCK_TAGS … _CTRL); web/src/lib/markdown/docx-hast.ts (DATA_IMAGE, SAFE_HREF, DOCX_SCHEMA) | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; markdown/docx-hast.test.ts |
 | NFR-SEC-19 | Markdown raw HTML sanitised; external images never fetched | rehype-sanitize default schema | web/src/components/viewers/markdown-viewer.tsx (MdImage, MarkdownMarkup) | UNTESTED |
 | NFR-SEC-20 | Electron renderer lockdown | sandbox, contextIsolation, no node, webSecurity, loopback DNS, no remote debugging, guarded navigation/popups/permissions | desktop/src/security/hardening.ts | E2E-dev (webPreferences only) |
 | NFR-SEC-21 | Electron fuses | RunAsNode, NODE_OPTIONS, inspect off; asar integrity; asar only | desktop/scripts/after-pack.js (FUSES) | UNTESTED |
@@ -411,7 +411,7 @@ not weaken.
 | NFR-REL-09 | Unsaved edits are never dropped silently | beforeunload in browser and Electron | web/src/components/app-shell.tsx (Shell.onBeforeUnload); desktop/src/app/unload-prompt.ts | desktop/test/app/unload-prompt.test.js::FR-DESK-WIN-06 (Electron); browser UNTESTED |
 | NFR-REL-10 | No orphan server processes | stdin EOF exits the server; Electron escalates to SIGKILL | desktop.py (_stdin_eof, start_stdin_watchdog); desktop/src/server/server-process.ts stop | desktop/test_ready_and_shutdown.py::test_ready_line_pick_and_stdin_eof; E2E (assertServerGone) |
 | NFR-REL-11 | Git timeouts are errors, not crashes | | git.py run_git; core/proc.py run_capped | git/test_status.py::test_status_timeout_is_an_error_not_a_crash |
-| NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
+| NFR-REL-12 | Busy docx conversion answers 503, not a hang | 30 s | docx/limits.py (BUSY_TIMEOUT) | documents/test_docx_cache.py::test_busy_conversion_answers_503_and_indexing_has_its_own_lock |
 | NFR-REL-13 | A stale upsert never drops a fresh row | | store.py | fs/test_path_edge_cases.py::test_stale_upsert_does_not_drop_fresh_row |
 | NFR-REL-14 | Seen keeps the record on a full disk | older snapshots dropped first | seen.py (SeenDB, text_if_digest, docx_text_if_digest); core/sqlite.py is_disk_full | seen/test_db.py::test_disk_full_keeps_the_record |
 | NFR-REL-15 | Hung PDF renderer cannot wedge export | crashed and destroyed before Python's deadline | desktop/src/bridge/within.ts; desktop/src/bridge/pdf-render.ts renderOne (finally) | bridge/within.test.js::within…; E2E-dev (hung page) |

@@ -21,7 +21,7 @@ def self_check() -> None:
     import zipfile
 
     from . import app, desktop  # noqa: F401 - import errors are the check
-    from .docx import convert_docx
+    from .docx.convert import convert_docx
     from .search import CONTENTLESS_DELETE, TOKENIZE
 
     # store.py imports watchfiles lazily: check its native (FSEvents/inotify) extension made it into the bundle

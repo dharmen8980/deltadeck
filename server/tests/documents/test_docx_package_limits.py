@@ -6,8 +6,8 @@ import os
 import zipfile
 
 import pytest
-from deltadeck import docx as docxmod
 from deltadeck.docx import DocxError, convert_docx
+from deltadeck.docx import limits as docx_limits
 from helpers.docx_build import PNG_1PX, REL_BASE, W, image, make_docx, para
 
 pytestmark = pytest.mark.usefixtures("fresh_docx_cache")
@@ -33,7 +33,7 @@ def test_zip_bomb_refused(monkeypatch):
     with pytest.raises(DocxError) as e:
         convert_docx(bomb)
     assert e.value.status == 413 and "expands" in e.value.detail
-    monkeypatch.setattr(docxmod, "UNCOMPRESSED_MAX", 64 * 1024)
+    monkeypatch.setattr(docx_limits, "UNCOMPRESSED_MAX", 64 * 1024)
     stored = make_docx(None, para("x"), extra={"word/media/a.bin": os.urandom(80 * 1024)},
                        compression=zipfile.ZIP_STORED)
     with pytest.raises(DocxError) as e:
@@ -42,11 +42,11 @@ def test_zip_bomb_refused(monkeypatch):
 
 
 def test_too_many_parts_and_large_xml(monkeypatch):
-    monkeypatch.setattr(docxmod, "MEMBERS_MAX", 8)
+    monkeypatch.setattr(docx_limits, "MEMBERS_MAX", 8)
     with pytest.raises(DocxError):
         convert_docx(make_docx(None, para("x"), extra={f"x/{i}.bin": b"1" for i in range(10)}))
-    monkeypatch.setattr(docxmod, "MEMBERS_MAX", 10_000)
-    monkeypatch.setattr(docxmod, "XML_PART_MAX", 1000)
+    monkeypatch.setattr(docx_limits, "MEMBERS_MAX", 10_000)
+    monkeypatch.setattr(docx_limits, "XML_PART_MAX", 1000)
     with pytest.raises(DocxError) as e:
         convert_docx(make_docx(None, para("x" * 2000)))
     assert e.value.status == 413
@@ -77,24 +77,24 @@ def test_xml_checks_follow_content_not_names(monkeypatch):
     assert e.value.status == 422
     ok = f'<w:document xmlns:w="{W}"><w:body>{para("real body " + "x" * 2000)}</w:body></w:document>'
     assert "real body" in convert_docx(_main_part_named("word/main.bin", ok)).markdown
-    monkeypatch.setattr(docxmod, "XML_PART_MAX", 1000)
+    monkeypatch.setattr(docx_limits, "XML_PART_MAX", 1000)
     with pytest.raises(DocxError) as e:  # the per-part limit applies to it as well
         convert_docx(_main_part_named("word/main.bin", ok))
     assert e.value.status == 413
     # binary media do not count as XML
-    monkeypatch.setattr(docxmod, "XML_PART_MAX", 8 * 1024 * 1024)
-    monkeypatch.setattr(docxmod, "XML_TOTAL_MAX", 20_000)
+    monkeypatch.setattr(docx_limits, "XML_PART_MAX", 8 * 1024 * 1024)
+    monkeypatch.setattr(docx_limits, "XML_TOTAL_MAX", 20_000)
     assert convert_docx(make_docx(None, para("x"), media={"big.png": PNG_1PX + os.urandom(64 * 1024)})).markdown
 
 
 def test_total_xml_limit(monkeypatch):
     big = para("y" * 6000)
     data = make_docx(None, big, footnotes={1: "z" * 6000})
-    monkeypatch.setattr(docxmod, "XML_TOTAL_MAX", 10_000)
+    monkeypatch.setattr(docx_limits, "XML_TOTAL_MAX", 10_000)
     with pytest.raises(DocxError) as e:
         convert_docx(data)
     assert e.value.status == 413 and "XML" in e.value.detail
-    monkeypatch.setattr(docxmod, "XML_TOTAL_MAX", 1_000_000)
+    monkeypatch.setattr(docx_limits, "XML_TOTAL_MAX", 1_000_000)
     assert convert_docx(data).markdown
     with pytest.raises(DocxError):
         convert_docx(data, xml_total_max=10_000)  # the indexer's lower limit
@@ -102,7 +102,7 @@ def test_total_xml_limit(monkeypatch):
 
 def test_corrupt_and_unsupported_files():
     for data, word in [(b"not a zip at all", "not a zip"),
-                       (docxmod.OLE_MAGIC + b"\0" * 600, "password-protected"),
+                       (docx_limits.OLE_MAGIC + b"\0" * 600, "password-protected"),
                        (make_docx(None, para("x"))[:200], "not a zip"),
                        (_zip({"hello.txt": "hi"}), "not a .docx")]:
         with pytest.raises(DocxError) as e:
@@ -123,19 +123,19 @@ def _zip(files):
 
 
 def test_image_limits(monkeypatch):
-    monkeypatch.setattr(docxmod, "IMAGES_COUNT_MAX", 1)
+    monkeypatch.setattr(docx_limits, "IMAGES_COUNT_MAX", 1)
     body = para(image("rIdA", "first")) + para(image("rIdB", "second"))
     data = make_docx(None, body, rels={"rIdA": ("image", "media/a.png", False), "rIdB": ("image", "media/b.png", False)},
                      media={"a.png": PNG_1PX, "b.png": PNG_1PX})
     r = convert_docx(data)
     assert r.images == 1 and r.images_dropped == 1
     assert r.html.count("data:image/png") == 1 and '<img alt="second">' in r.html
-    monkeypatch.setattr(docxmod, "IMAGES_COUNT_MAX", 200)
-    monkeypatch.setattr(docxmod, "IMAGE_MAX", 10)
+    monkeypatch.setattr(docx_limits, "IMAGES_COUNT_MAX", 200)
+    monkeypatch.setattr(docx_limits, "IMAGE_MAX", 10)
     r = convert_docx(data)
     assert r.images == 0 and r.images_dropped == 2 and "data:" not in r.html
     # formats a browser cannot show (EMF) are dropped too, alt text kept
-    monkeypatch.setattr(docxmod, "IMAGE_MAX", 5 * 1024 * 1024)
+    monkeypatch.setattr(docx_limits, "IMAGE_MAX", 5 * 1024 * 1024)
     emf = make_docx(None, para(image("rIdE", "vector")), rels={"rIdE": ("image", "media/e.emf", False)},
                     media={"e.emf": b"\x01\0\0\0" * 10})
     r = convert_docx(emf)
@@ -143,7 +143,7 @@ def test_image_limits(monkeypatch):
 
 
 def test_truncation_at_a_block(monkeypatch):
-    monkeypatch.setattr(docxmod, "MARKDOWN_MAX", 60)
+    monkeypatch.setattr(docx_limits, "MARKDOWN_MAX", 60)
     r = convert_docx(make_docx(None, "".join(para(f"paragraph number {i}") for i in range(10))))
     assert r.truncated and 0 < len(r.blocks) < 10
     assert r.html.count("<p>") == len(r.blocks) == r.markdown.count("paragraph number")
