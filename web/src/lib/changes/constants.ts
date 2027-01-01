@@ -20,3 +20,8 @@ export const MTIME_EPSILON_MS = 1;
 export const FEED_CONCURRENCY = 3;
 export const FEED_CACHE_MAX = 500;
 export const FEED_RETRY_MS = 3000;
+
+/** The open file's live refetches are spaced at least this far apart (ms) while it keeps changing. */
+export const CHANGES_REFETCH_GAP_MS = 2000;
+/** Retry delay (ms) of the open file's fetch after a network failure (server restarting, stream reconnecting). */
+export const CHANGES_RETRY_MS = 3000;

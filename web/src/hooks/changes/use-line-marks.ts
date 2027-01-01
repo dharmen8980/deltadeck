@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { diffLineRows, normalizeText, SYNC_MAX_CHARS, SYNC_TIMEOUT_MS, type LineDiff } from "@/lib/diff";
 import { afterPaint } from "@/lib/util/scheduling";
 import { lineMarks, type LineMarks } from "@/lib/diff/line-marks";
-import { useFileChange } from "./changes-context";
+import { useFileChange } from "./use-file-changes";
 
 /** A lone CR on screen splits a line for the diff (normalizeText) but not there: line numbers would not match. */
 const LONE_CR = /\r(?!\n)/;

@@ -17,7 +17,7 @@ import { SkeletonStack } from "@/components/common/states";
 import { AppLink } from "@/components/common/app-link";
 import { FileKindIcon } from "@/components/file-icon";
 import { addWithToast, basketKind, itemsFor, reviewHunksOf, symbolsOf, useBasket } from "@/components/review/basket-context";
-import type { ChangeTracker } from "@/hooks/use-change-tracker";
+import type { ChangeTracker } from "@/hooks/changes/use-change-tracker";
 import { api, ApiError, type FileKind, type TreeResponse } from "@/lib/api";
 import { hasLineMarks, isMarkdownText, isTracked, trackedMax } from "@/lib/changes/change-rules";
 import { diffVersions, summarizeChange, type ChangeSummary } from "@/lib/diff";

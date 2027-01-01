@@ -5,7 +5,7 @@ import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import type { Components } from "react-markdown";
 import { toJsxRuntime, type Components as JsxComponents } from "hast-util-to-jsx-runtime";
 import { DownloadIcon, ImageOffIcon } from "lucide-react";
-import { useFileChange } from "@/components/changes/changes-context";
+import { useFileChange } from "@/hooks/changes/use-file-changes";
 import { useFindSource } from "@/components/find/use-find-source";
 import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/outline/toc";
 import { Badge } from "@/components/ui/badge";

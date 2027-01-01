@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { TreeResponse } from "@/lib/api";
 import { isChangedSince, isNewSince, remapPath } from "@/lib/changes/change-rules";
 import { sha256HexOrNull } from "@/lib/util/digest";
@@ -59,6 +59,10 @@ export interface ChangeTracker {
   /** reload the records (the live-update stream reconnected: events may have been missed) */
   resync(): void;
 }
+
+/** The root-level tracker; null when the feature is off (no history on the server, no root). */
+export const ChangesContext = createContext<ChangeTracker | null>(null);
+export const useChanges = () => useContext(ChangesContext);
 
 /** A file's seen record before a Mark as seen; null: it had none (a new file). */
 export interface PreviousSeen {

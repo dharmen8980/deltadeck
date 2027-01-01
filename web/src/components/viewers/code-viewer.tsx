@@ -8,7 +8,7 @@ import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
 import { highlightLines, langForFile, type ShikiLang } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
 import { CodeWithOutline } from "@/components/code-outline";
-import { useLineMarks } from "@/components/changes/use-line-marks";
+import { useLineMarks } from "@/hooks/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
 import { applyCodeMarks, CHANGE_UI, copyWithoutMarks, toggleRemoved, type AppliedCodeMarks } from "@/lib/diff/code-marks-dom";

@@ -70,7 +70,7 @@ import {
 import { TooltipButton } from "@/components/common/tooltip-button";
 import { FileKindIcon } from "@/components/file-icon";
 import { SidebarEdge } from "@/components/resize-handle";
-import { useChanges } from "@/components/changes/changes-context";
+import { useChanges } from "@/hooks/changes/use-change-tracker";
 import { useChangesSource, WhatsNewPanel } from "@/components/changes/whats-new";
 import { useGit } from "@/components/git/git-context";
 import { useUncommittedSource } from "@/components/git/uncommitted-source";

@@ -9,7 +9,7 @@ import { useRoute } from "@/hooks/use-route";
 import { api, errorMessage, rawText, type TextResponse, type TextSegment } from "@/lib/api";
 import { formatBytes, pluralSuffix } from "@/lib/files/format";
 import { cn } from "@/lib/utils";
-import { useLineMarks } from "@/components/changes/use-line-marks";
+import { useLineMarks } from "@/hooks/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { lineAtViewportTop } from "@/lib/find/skip";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";

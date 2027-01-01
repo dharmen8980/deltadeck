@@ -331,8 +331,8 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/changes/constants.ts (KEEPALIVE_MAX) | changes/seen-store.test.ts::keepalive… |
 | NFR-LIMIT-WEB-21 | Basket lines per item | 60 | web/src/lib/review/basket-item.ts (ITEM_MAX_LINES) | review/basket-item.test.ts::clipLines… |
 | NFR-LIMIT-WEB-22 | What's new summary concurrency / feed diff timeout | 3 / 200 ms | web/src/components/changes/whats-new.tsx (CONCURRENCY, FEED_DIFF_TIMEOUT_MS); web/src/lib/changes/constants.ts (FEED_CONCURRENCY) | changes/whats-new.test.ts::loader: bounded concurrency… |
-| NFR-LIMIT-WEB-23 | Changes refetch gap / retry | 2000 / 3000 ms | web/src/components/changes/changes-context.tsx (REFETCH_GAP_MS, RETRY_MS) | UNTESTED |
-| NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/hooks/use-change-tracker.ts (OWN_WRITE_TTL_MS, IN_FLIGHT_MS) | UNTESTED |
+| NFR-LIMIT-WEB-23 | Changes refetch gap / retry | 2000 / 3000 ms | web/src/lib/changes/constants.ts (CHANGES_REFETCH_GAP_MS, CHANGES_RETRY_MS); web/src/hooks/changes/use-file-changes.ts (useFileChanges) | UNTESTED |
+| NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/hooks/changes/use-change-tracker.ts (OWN_WRITE_TTL_MS, IN_FLIGHT_MS) | UNTESTED |
 | NFR-LIMIT-WEB-25 | Git status debounce / poll | 700 ms / 30 s | web/src/components/git/git-context.tsx (CHANGE_DEBOUNCE_MS, POLL_MS) | UNTESTED |
 | NFR-LIMIT-WEB-26 | SSE reconnect backoff | min(30 s, 1 s × 2^n) | web/src/hooks/use-events.ts (useEvents.connect) | UNTESTED |
 | NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/components/hidden-files-dialog.tsx (PAGE, RELOAD_DEBOUNCE_MS, COUNT_RETRY_MS, COUNT_TRIES) | UNTESTED |
