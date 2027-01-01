@@ -17,12 +17,12 @@ import { FileKindIcon } from "@/components/file-icon";
 import { addWithToast, basketKind, itemsFor, reviewHunksOf, symbolsOf, useBasket } from "@/components/review/basket-context";
 import type { ChangeTracker } from "@/hooks/use-change-tracker";
 import { api, ApiError, type FileKind, type TreeResponse } from "@/lib/api";
-import { hasLineMarks, isMarkdownText, isTracked, trackedMax } from "@/lib/change-rules";
+import { hasLineMarks, isMarkdownText, isTracked, trackedMax } from "@/lib/changes/change-rules";
 import { diffVersions, summarizeChange, type ChangeSummary } from "@/lib/diff";
-import { formatRelative, plural } from "@/lib/format";
-import { useGitIgnored } from "@/lib/git-ignored";
-import { viewerHref } from "@/lib/paths";
-import { IGNORED_CLASS, IGNORED_NOTE } from "@/lib/tree";
+import { formatRelative, plural } from "@/lib/files/format";
+import { useGitIgnored } from "@/lib/hiding/git-ignored";
+import { viewerHref } from "@/lib/files/paths";
+import { IGNORED_CLASS, IGNORED_NOTE } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
 import {
   changedItems,
@@ -31,7 +31,7 @@ import {
   type FeedItem,
   type FeedModeId,
   type SummaryLoader,
-} from "@/lib/whats-new";
+} from "@/lib/changes/whats-new";
 import { SummaryText, summaryDetail, type SummaryDetail } from "./change-summary";
 
 /**

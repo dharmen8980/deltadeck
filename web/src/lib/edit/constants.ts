@@ -1,0 +1,10 @@
+import { MIB } from "../constants/units.ts";
+
+/** The editor's size limit when the server does not say (config.edit_max_bytes). */
+export const EDIT_MAX_BYTES = 2 * MIB;
+/** the longest file or folder name, in UTF-8 bytes (the server's limit) */
+export const MAX_NAME_BYTES = 255;
+/** audit entries asked for when the caller does not say */
+export const AUDIT_DEFAULT_LIMIT = 50;
+/** "<stem> copy <n><ext>" stops before this n */
+export const MAX_DUPLICATE_TRIES = 100;

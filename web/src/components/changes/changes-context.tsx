@@ -4,9 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { toast } from "sonner";
 import type { ChangeTracker } from "@/hooks/use-change-tracker";
 import { ApiError, type FileInfo } from "@/lib/api";
-import { trackedText } from "@/lib/file-cache";
-import { isChangedSince, isMarkdownText, isTracked, trackedMax } from "@/lib/change-rules";
-import { basename } from "@/lib/paths";
+import { trackedText } from "@/lib/files/file-cache";
+import { isChangedSince, isMarkdownText, isTracked, trackedMax } from "@/lib/changes/change-rules";
+import { basename } from "@/lib/files/paths";
 import { normalizeText, type LineDiff, type MarkdownBlockDiff } from "@/lib/diff";
 import { useVersionDiffs } from "./use-version-diffs";
 

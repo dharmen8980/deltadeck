@@ -2,8 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type FileInfo, type GitFileResponse, type GitStatusFile, type GitStatusResponse } from "@/lib/api";
-import { isMarkdownText, isTracked, trackedMax } from "@/lib/change-rules";
-import { trackedText } from "@/lib/file-cache";
+import { isMarkdownText, isTracked, trackedMax } from "@/lib/changes/change-rules";
+import { trackedText } from "@/lib/files/file-cache";
 import { normalizeText } from "@/lib/diff";
 import type { FileChangeState } from "@/components/changes/changes-context";
 import { useVersionDiffs } from "@/components/changes/use-version-diffs";

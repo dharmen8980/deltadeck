@@ -3,9 +3,10 @@
 // (hooks/use-highlight.ts): no element is added or changed, so React-owned and Shiki-owned
 // nodes stay untouched and both kinds of highlight can be shown at once.
 
-import { clearHighlight, hasHighlight, highlightsSupported, setHighlight } from "../highlights.ts";
+import { clearHighlight, hasHighlight, highlightsSupported, setHighlight } from "../highlight/highlights.ts";
 import { FIND_SKIP, topInset } from "./skip.ts";
 import { lowerBoundBy } from "../util/binary-search.ts";
+import { REVEAL_MAX_VIEWPORT_SHARE, SCROLL_EDGE_PX, VIEWPORT_BOTTOM_PAD_PX } from "./constants.ts";
 
 export { DOC_SKIP, FIND_SKIP, lineAtViewportTop, topInset } from "./skip.ts";
 
@@ -181,8 +182,8 @@ export function scrollRectIntoView(getRect: () => DOMRect | null, from: Element 
     const rect = getRect();
     if (!rect) return;
     const box = el.getBoundingClientRect();
-    if (scrollable(el, "x") && (rect.left < box.left + 24 || rect.right > box.right - 24)) {
-      el.scrollLeft += rect.left - box.left - Math.max(24, (box.width - rect.width) / 2);
+    if (scrollable(el, "x") && (rect.left < box.left + SCROLL_EDGE_PX || rect.right > box.right - SCROLL_EDGE_PX)) {
+      el.scrollLeft += rect.left - box.left - Math.max(SCROLL_EDGE_PX, (box.width - rect.width) / 2);
     }
     if (scrollable(el, "y") && (rect.top < box.top || rect.bottom > box.bottom)) {
       el.scrollTop += rect.top - box.top - Math.max(0, (box.height - rect.height) / 2);
@@ -191,7 +192,7 @@ export function scrollRectIntoView(getRect: () => DOMRect | null, from: Element 
   const rect = getRect();
   if (!rect) return;
   const inset = topInset();
-  if (rect.top < inset || rect.bottom > window.innerHeight - 16 || rect.top > window.innerHeight * 0.75) {
+  if (rect.top < inset || rect.bottom > window.innerHeight - VIEWPORT_BOTTOM_PAD_PX || rect.top > window.innerHeight * REVEAL_MAX_VIEWPORT_SHARE) {
     const top = window.scrollY + rect.top - Math.max(inset, (window.innerHeight - rect.height) / 2);
     window.scrollTo({ top: Math.max(0, top) });
   }

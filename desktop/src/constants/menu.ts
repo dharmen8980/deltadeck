@@ -1,4 +1,4 @@
-// Menu accelerators (app/menu.ts). The page handles the same keys itself (web/src/lib/app-keys.ts,
+// Menu accelerators (app/menu.ts). The page handles the same keys itself (web/src/lib/keys/app-keys.ts,
 // web/src/lib/find/keys.ts); Done Editing has none: Esc in the page.
 
 export const ACCELERATORS = {

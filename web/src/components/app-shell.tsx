@@ -5,16 +5,7 @@ import { flushSync } from "react-dom";
 import { FileXIcon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { ChangeBanner, ChangesDiff, type BannerMode } from "@/components/changes/change-banner";
 import { ChangesContext, FileChangeContext, useFileChanges } from "@/components/changes/changes-context";
@@ -27,9 +18,9 @@ import { FileOpsProvider } from "@/components/edit/file-ops";
 import { BlameView } from "@/components/git/blame-view";
 import { GitContext, useGit, useGitCompare, useGitState, type GitViewMode } from "@/components/git/git-context";
 import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
-import { usePanelWidth, useReadingWidth } from "@/lib/layout-prefs";
-import { READING_MAX, SIDEBAR_SPEC } from "@/lib/panel-size";
-import { warmHighlighter } from "@/lib/shiki";
+import { usePanelWidth, useReadingWidth } from "@/lib/prefs/layout-prefs";
+import { READING_MAX, SIDEBAR_SPEC } from "@/lib/layout/panel-size";
+import { warmHighlighter } from "@/lib/highlight";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileHeader } from "@/components/file-header";
 import { FileTree } from "@/components/file-tree";
@@ -52,23 +43,25 @@ import { TextViewer } from "@/components/viewers/text-viewer";
 import { XlsxViewer } from "@/components/viewers/xlsx-viewer";
 import { useChangeTracker } from "@/hooks/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
-import { clearOptimistic, emitHiddenChanged, pruneOptimistic, setHidingState, useOptimisticHidden } from "@/lib/hiding-api";
-import { setGitIgnored } from "@/lib/git-ignored";
+import { emitHiddenChanged } from "@/lib/hiding/events";
+import { clearOptimistic, pruneOptimistic, useOptimisticHidden } from "@/lib/hiding/optimistic";
+import { setHidingState } from "@/lib/hiding/state-store";
+import { setGitIgnored } from "@/lib/hiding/git-ignored";
 import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/use-tree";
 import { api, ApiError, errorMessage, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
-import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, rememberFileInfo, startOpening } from "@/lib/file-cache";
-import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/change-rules";
-import { configureEditClient, editMaxBytes } from "@/lib/edit-api";
-import { isEditable } from "@/lib/editor-lang";
-import { isTypingTarget } from "@/lib/keys";
-import { APP_COMMAND_EVENT, appKeyAction, isAppCommand, type AppCommand } from "@/lib/app-keys";
-import { isMacPlatform, menuEchoFilter } from "@/lib/find/keys";
-import { createPref, usePref } from "@/lib/prefs";
+import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, rememberFileInfo, startOpening } from "@/lib/files/file-cache";
+import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/changes/change-rules";
+import { configureEditClient, editMaxBytes } from "@/lib/edit/edit-api";
+import { isEditable } from "@/lib/edit/editor-lang";
+import { isMacPlatform, isTypingTarget } from "@/lib/keys/keys";
+import { APP_COMMAND_EVENT, appKeyAction, isAppCommand, type AppCommand } from "@/lib/keys/app-keys";
+import { menuEchoFilter } from "@/lib/find/keys";
+import { createPref, usePref } from "@/lib/prefs/prefs";
 import { FindController } from "@/components/find/find-controller";
-import { configureRootsClient } from "@/lib/roots-api";
-import { ancestors, basename, dirname } from "@/lib/paths";
-import { buildTree, findDir, withoutHidden, type SortMode } from "@/lib/tree";
+import { configureRootsClient } from "@/lib/roots/roots-api";
+import { ancestors, basename, dirname } from "@/lib/files/paths";
+import { buildTree, findDir, withoutHidden, type SortMode } from "@/lib/files/tree";
 import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
 
 const EMPTY_SET: ReadonlySet<string> = new Set();

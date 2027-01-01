@@ -5,7 +5,7 @@
 
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { parser } from "@lezer/java";
-import { Budget, cleanName, LineIndex, NO_BUDGET, parseWithBudget, type OutlineSymbol, type SymbolKind } from "./common.ts";
+import { Budget, NO_BUDGET, nodeHelpers, parseWithBudget, type OutlineSymbol, type SymbolKind } from "./common.ts";
 
 export function parserFor(): typeof parser {
   return parser;
@@ -22,15 +22,7 @@ const TYPE_KINDS: Record<string, SymbolKind> = {
 const BODIES = new Set(["ClassBody", "InterfaceBody", "EnumBody", "EnumBodyDeclarations", "RecordBody", "AnnotationTypeBody"]);
 
 export function extract(tree: Tree, text: string, budget: Budget = NO_BUDGET): OutlineSymbol[] {
-  const lines = new LineIndex(text);
-  const slice = (n: SyntaxNode) => text.slice(n.from, n.to);
-  const make = (name: string, kind: SymbolKind, at: SyntaxNode, whole: SyntaxNode): OutlineSymbol => ({
-    name: cleanName(name),
-    kind,
-    line: lines.line(at.from),
-    endLine: lines.line(Math.max(whole.from, whole.to - 1)),
-    children: [],
-  });
+  const { slice, make } = nodeHelpers(text);
 
   const members = (body: SyntaxNode, into: OutlineSymbol[]) => {
     for (let m = body.firstChild; m; m = m.nextSibling) {

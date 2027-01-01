@@ -8,7 +8,7 @@
 export const PICK_EVENT = "deltadeck:pick-folder";
 /** Edit > Find / Find Next / Find Previous, detail: a FindAction (web/src/lib/find/registry.ts). */
 export const FIND_EVENT = "deltadeck:find";
-/** Edit > Edit File / Done Editing, Go > Back / Forward, detail: a Command (web/src/lib/app-keys.ts). */
+/** Edit > Edit File / Done Editing, Go > Back / Forward, detail: a Command (web/src/lib/keys/app-keys.ts). */
 export const COMMAND_EVENT = "deltadeck:command";
 
 export const FIND_ACTIONS = ["open", "next", "prev"] as const;

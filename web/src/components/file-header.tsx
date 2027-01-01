@@ -55,22 +55,22 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipButton } from "@/components/tooltip-button";
 import { rawUrl, type FileInfo, type GitStatusCode } from "@/lib/api";
 import type { GitViewMode } from "@/components/git/git-context";
-import { formatBytes, formatRelative, formatTime } from "@/lib/format";
-import { GIT_STATUS_WORDS } from "@/lib/git";
-import { dirname, viewerHref } from "@/lib/paths";
+import { formatBytes, formatRelative, formatTime } from "@/lib/files/format";
+import { GIT_STATUS_WORDS } from "@/lib/git/git";
+import { dirname, viewerHref } from "@/lib/files/paths";
 import { useEditOps } from "@/components/edit/edit-context";
 import { goBack, goForward, useHistoryNav } from "@/hooks/use-route";
-import { shortcutLabel } from "@/lib/app-keys";
-import { isMacPlatform } from "@/lib/find/keys";
+import { shortcutLabel } from "@/lib/keys/app-keys";
+import { isMacPlatform } from "@/lib/keys/keys";
 import { PdfMenu } from "@/components/pdf-menu";
 import type { EventsStatus } from "@/hooks/use-events";
 import { BasketMenu } from "@/components/review/basket-menu";
-import { copyText } from "@/lib/clipboard";
-import { setReadingWidth, useReadingWidth } from "@/lib/layout-prefs";
-import { READING_LABELS, READING_WIDTHS, parseReadingWidth } from "@/lib/panel-size";
+import { copyText } from "@/lib/util/clipboard";
+import { setReadingWidth, useReadingWidth } from "@/lib/prefs/layout-prefs";
+import { READING_LABELS, READING_WIDTHS, parseReadingWidth } from "@/lib/layout/panel-size";
 import { cn } from "@/lib/utils";
-import { CODE_THEMES, CODE_THEME_LABELS, parseCodeTheme } from "@/lib/code-theme";
-import { codeThemePref, useCodeTheme } from "@/lib/code-theme-pref";
+import { CODE_THEMES, CODE_THEME_LABELS, parseCodeTheme } from "@/lib/highlight/code-theme";
+import { codeThemePref, useCodeTheme } from "@/lib/highlight/code-theme-pref";
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();

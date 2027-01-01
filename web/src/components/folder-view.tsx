@@ -5,9 +5,9 @@ import { FileKindIcon } from "@/components/file-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type FileEntry, type TreeResponse } from "@/lib/api";
-import { formatBytes, formatRelative, formatTime } from "@/lib/format";
-import { viewerHref } from "@/lib/paths";
-import { IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/tree";
+import { formatBytes, formatRelative, formatTime } from "@/lib/files/format";
+import { viewerHref } from "@/lib/files/paths";
+import { IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
 
 /** A git-ignored row: dimmed, and its title says so. */

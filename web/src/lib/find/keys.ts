@@ -1,23 +1,8 @@
-// Find in the open file: the keyboard side, pure (tested in test/find.test.ts).
+// Find in the open file: the keyboard side, pure (tested in test/find/keys.test.ts).
 
+import type { KeyLike } from "../keys/keys.ts";
+import { MENU_ECHO_MS, SEED_MAX } from "./constants.ts";
 import type { FindAction } from "./registry.ts";
-
-export interface KeyLike {
-  key: string;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-  /** the physical key ("KeyF"), for layouts whose F key types another letter */
-  code?: string;
-}
-
-/** macOS (and iPadOS): Cmd is the shortcut modifier; elsewhere Ctrl. */
-export function isMacPlatform(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const p = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? "";
-  return /mac|iphone|ipad|ipod/i.test(p);
-}
 
 /**
  * The find action of a key press: Cmd/Ctrl+F opens, Cmd/Ctrl+G and F3 go to the next match,
@@ -34,9 +19,6 @@ export function findKeyAction(e: KeyLike, mac: boolean): FindAction | null {
   if (key === "g") return e.shiftKey ? "prev" : "next";
   return null;
 }
-
-/** Longest query taken from the selection. */
-export const SEED_MAX = 200;
 
 /**
  * The query to start from, from the selected text: its first non-blank line, trimmed (matches
@@ -62,9 +44,6 @@ export function seedFromSearch(q: string | null | undefined): string | null {
     .filter(Boolean);
   return seedFromSelection(words.join(" "));
 }
-
-/** How long after a find shortcut the same desktop menu command is taken as its echo. */
-export const MENU_ECHO_MS = 400;
 
 /**
  * The desktop menu has the same shortcuts as the page: where both see one key press, the menu's

@@ -48,7 +48,7 @@ import {
   pageItems,
   patternRows,
   type HeaderState,
-} from "@/lib/hidden-items";
+} from "@/lib/hiding/hidden-items";
 import {
   addRule,
   appliedSummary,
@@ -58,16 +58,15 @@ import {
   hidePaths,
   hidingClientId,
   mergeApplied,
-  onHiddenChanged,
   ownUpdateRecent,
   setHideDot,
   setHideGit,
-  setHidingState,
   showPaths,
   updateHiding,
-  useHiding,
-} from "@/lib/hiding-api";
-import { dirname } from "@/lib/paths";
+} from "@/lib/hiding/api";
+import { onHiddenChanged } from "@/lib/hiding/events";
+import { setHidingState, useHiding } from "@/lib/hiding/state-store";
+import { dirname } from "@/lib/files/paths";
 import { cn } from "@/lib/utils";
 import { DOCS_URLS } from "@/lib/constants/links";
 

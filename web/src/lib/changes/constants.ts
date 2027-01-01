@@ -1,0 +1,22 @@
+// "Changed since you last looked" limits and timings. Relative imports only: reached from tested modules.
+
+import { KIB } from "../constants/units.ts";
+
+/** Browsers cap keepalive request bodies at 64 KiB (all in-flight ones together). */
+export const KEEPALIVE_MAX = 60 * KIB;
+/** JSON escaping takes at most this many bytes per UTF-16 unit ("\u001f") */
+export const JSON_ESCAPE_WORST_FACTOR = 6;
+/** UTF-8 takes at most this many bytes per UTF-16 unit */
+export const UTF8_MAX_BYTES_PER_UNIT = 3;
+/** room for the rest of a commit body (keys, numbers, punctuation) */
+export const KEEPALIVE_ENVELOPE_BYTES = KIB;
+
+/** mtimes (seconds) closer than this are the same */
+export const MTIME_EPSILON_S = 0.001;
+/** a file modified within this many ms of the history's start is not new */
+export const MTIME_EPSILON_MS = 1;
+
+/** What's new summary loader defaults: jobs at once, cached summaries, retry delay of a failed job */
+export const FEED_CONCURRENCY = 3;
+export const FEED_CACHE_MAX = 500;
+export const FEED_RETRY_MS = 3000;

@@ -1,6 +1,6 @@
 // Find in the open file: the pure part (compiling the query, finding the matches in a text or
-// in table cells, mapping offsets to lines). No DOM here; the bar (components/find/) and the
-// viewers' find targets use it, and so does the find worker (find/worker.ts).
+// in a text, mapping offsets to lines; table cells are in cells.ts). No DOM here; the bar
+// (components/find/) and the viewers' find targets use it, and so does the find worker (find/worker.ts).
 //
 // Semantics: case-insensitive by default (Unicode case folding, accents are NOT folded:
 // "e" does not find "é"); whole word means no letter, digit or "_" on either side; matches
@@ -9,6 +9,7 @@
 // "5,000+"), and the search stops after `budgetMs` (checked between matches and lines).
 
 import { lowerBound } from "../util/binary-search.ts";
+import { DEADLINE_CHECK_EVERY, ERROR_MESSAGE_MAX, FIND_BUDGET_MS, FIND_MAX_MATCHES, LINE_DEADLINE_CHECK_EVERY } from "./constants.ts";
 
 export interface FindOptions {
   caseSensitive: boolean;
@@ -17,11 +18,6 @@ export interface FindOptions {
 }
 
 export const DEFAULT_FIND_OPTIONS: FindOptions = { caseSensitive: false, wholeWord: false, regex: false };
-
-/** Most matches kept (and highlighted); the counter says "5,000+" past it. */
-export const FIND_MAX_MATCHES = 5000;
-/** Time budget of one search (checked between matches; the worker also has a hard timeout). */
-export const FIND_BUDGET_MS = 400;
 
 export type CompiledFind = { ok: true; re: RegExp } | { ok: false; error: string };
 
@@ -36,7 +32,7 @@ function shortError(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
   // "Invalid regular expression: /(/giu: Unterminated group" -> "Unterminated group"
   const m = /^Invalid regular expression: \/[\s\S]*\/[a-z]*: ([\s\S]*)$/.exec(msg);
-  return (m ? m[1] : msg).slice(0, 120);
+  return (m ? m[1] : msg).slice(0, ERROR_MESSAGE_MAX);
 }
 
 /** The query as a global RegExp, or an error for an invalid pattern; null for an empty query. */
@@ -104,7 +100,7 @@ function scan(
       out.starts.push(base + m.index);
       out.ends.push(base + m.index + len);
     }
-    if (++n % 256 === 0 && now() > deadline) {
+    if (++n % DEADLINE_CHECK_EVERY === 0 && now() > deadline) {
       out.timedOut = true;
       return false;
     }
@@ -131,79 +127,12 @@ export function findInText(text: string, re: RegExp, opts: FindRunOptions = {}):
     const end = nl > pos && text.charCodeAt(nl - 1) === 13 ? nl - 1 : nl;
     if (end > pos && !scan(text.slice(pos, end), pos, re, out, max, deadline, now)) break;
     pos = nl + 1;
-    if (++lines % 64 === 0 && now() > deadline) {
+    if (++lines % LINE_DEADLINE_CHECK_EVERY === 0 && now() > deadline) {
       out.timedOut = pos <= text.length;
       break;
     }
   }
   return out;
-}
-
-export interface CellMatch {
-  row: number;
-  col: number;
-  start: number;
-  end: number;
-}
-
-/** Table cells as one text, one cell per line (line breaks and CRs in a cell become spaces). */
-export interface CellsText {
-  text: string;
-  /** offset of each non-empty cell's text, ascending */
-  starts: number[];
-  rows: number[];
-  cols: number[];
-}
-
-export function cellsText(rows: readonly (readonly string[])[], cols?: number): CellsText {
-  const parts: string[] = [];
-  const out: CellsText = { text: "", starts: [], rows: [], cols: [] };
-  let pos = 0;
-  for (let r = 0; r < rows.length; r++) {
-    const row = rows[r];
-    const width = cols ?? row.length;
-    for (let c = 0; c < width; c++) {
-      const cell = row[c];
-      if (!cell) continue;
-      out.starts.push(pos);
-      out.rows.push(r);
-      out.cols.push(c);
-      parts.push(/[\r\n]/.test(cell) ? cell.replace(/[\r\n]/g, " ") : cell);
-      pos += cell.length + 1;
-    }
-  }
-  out.text = parts.join("\n");
-  return out;
-}
-
-/** Text matches (from findInText on `ct.text`) as cell matches. */
-export function cellMatches(ct: CellsText, r: Pick<FindResult, "starts" | "ends">): CellMatch[] {
-  const out: CellMatch[] = new Array(r.starts.length);
-  let k = 0;
-  for (let i = 0; i < r.starts.length; i++) {
-    const s = r.starts[i];
-    while (k + 1 < ct.starts.length && ct.starts[k + 1] <= s) k++;
-    const base = ct.starts[k];
-    out[i] = { row: ct.rows[k], col: ct.cols[k], start: s - base, end: r.ends[i] - base };
-  }
-  return out;
-}
-
-export interface CellFindResult {
-  matches: CellMatch[];
-  capped: boolean;
-  timedOut: boolean;
-}
-
-/** Matches in table cells (row-major, in the given row order); a match never spans cells. */
-export function findInCells(
-  rows: readonly (readonly string[])[],
-  re: RegExp,
-  opts: FindRunOptions & { cols?: number } = {},
-): CellFindResult {
-  const ct = cellsText(rows, opts.cols);
-  const r = findInText(ct.text, re, opts);
-  return { matches: cellMatches(ct, r), capped: r.capped, timedOut: r.timedOut };
 }
 
 /** Offsets where each line starts (line n starts at result[n - 1]). */
@@ -212,8 +141,6 @@ export function lineStarts(text: string): number[] {
   for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) out.push(i + 1);
   return out;
 }
-
-export { lowerBound };
 
 /** The 1-based line holding `offset`. */
 export function lineAt(starts: ArrayLike<number>, offset: number): number {

@@ -81,15 +81,15 @@ import { useChanges } from "@/components/changes/changes-context";
 import { useChangesSource, WhatsNewPanel } from "@/components/changes/whats-new";
 import { useGit } from "@/components/git/git-context";
 import { useUncommittedSource } from "@/components/git/uncommitted-source";
-import { formatRelative } from "@/lib/format";
-import { isTypingTarget } from "@/lib/keys";
+import { formatRelative } from "@/lib/files/format";
+import { isTypingTarget } from "@/lib/keys/keys";
 import { type FileEntry, type FileKind, type TreeResponse } from "@/lib/api";
-import { cancelPrefetch, prefetchFile } from "@/lib/file-cache";
-import { changedDirsOf } from "@/lib/change-rules";
-import { dirname, viewerHref } from "@/lib/paths";
-import { filterFiles, IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/tree";
+import { cancelPrefetch, prefetchFile } from "@/lib/files/file-cache";
+import { changedDirsOf } from "@/lib/changes/change-rules";
+import { dirname, viewerHref } from "@/lib/files/paths";
+import { filterFiles, IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
-import { copyText } from "@/lib/clipboard";
+import { copyText } from "@/lib/util/clipboard";
 import { HideItem, useHidingCtx, type HidingCtx } from "@/components/hide-menu";
 
 interface TreeCtx {

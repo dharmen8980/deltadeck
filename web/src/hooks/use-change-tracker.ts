@@ -2,18 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TreeResponse } from "@/lib/api";
-import { isChangedSince, isNewSince, remapPath } from "@/lib/change-rules";
-import { sha256HexOrNull } from "@/lib/digest";
-import { refreshRootToken, rootToken } from "@/lib/roots-api";
-import {
-  needsDigest,
-  openChangeStore,
-  type ChangeStore,
-  type SeenEvent,
-  type SeenRecord,
-  type Snapshot,
-  type ViewedVersion,
-} from "@/lib/seen-store";
+import { isChangedSince, isNewSince, remapPath } from "@/lib/changes/change-rules";
+import { sha256HexOrNull } from "@/lib/util/digest";
+import { refreshRootToken, rootToken } from "@/lib/roots/roots-api";
+import { openChangeStore } from "@/lib/changes/seen-store";
+import { needsDigest } from "@/lib/changes/seen-transport";
+import type { ChangeStore, SeenEvent, SeenRecord, Snapshot, ViewedVersion } from "@/lib/changes/seen-types";
 
 export interface ChangeTracker {
   /** the store opened (the server keeps the history for this folder) */
@@ -80,7 +74,7 @@ const IN_FLIGHT_MS = 10_000;
 
 /**
  * Root-level state of "Changed since you last looked". The history is kept by the
- * server in its data dir (lib/seen-store.ts, /api/seen*), namespaced by the root's
+ * server in its data dir (lib/changes/seen-store.ts, /api/seen*), namespaced by the root's
  * full path, and shared by every tab and browser on that server (SSE `seen` events).
  * `rootPath` is null when the feature is off (no folder, or the server does not keep it).
  */

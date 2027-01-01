@@ -21,7 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipButton } from "@/components/tooltip-button";
 import { usePanZoom, type PanZoom, type View } from "@/hooks/use-pan-zoom";
 import { useRoute } from "@/hooks/use-route";
-import { basename } from "@/lib/paths";
+import { basename } from "@/lib/files/paths";
 import { createEmitter } from "@/lib/store/create-store";
 
 /** Natural size of an SVG from its markup (viewBox, else width/height), or null. */

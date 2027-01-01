@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { toast } from "sonner";
 import type { FileChangeState } from "@/components/changes/changes-context";
 import type { LineDiff, MarkdownBlockDiff } from "@/lib/diff";
-import { plural } from "@/lib/format";
+import { plural } from "@/lib/files/format";
 import { cachedOutline, computeOutline, flattenOutline, outlineCacheKey, outlineTargetFor, type FlatSymbol } from "@/lib/outline";
 import {
   basketItem,
@@ -17,10 +17,10 @@ import {
   type BasketItem,
   type HunkTarget,
   type ReviewHunk,
-} from "@/lib/review-basket";
+} from "@/lib/review";
 
 /**
- * The review basket: changes picked while reviewing (lib/review-basket.ts), for one prompt to
+ * The review basket: changes picked while reviewing (lib/review), for one prompt to
  * an AI agent. Session-only on purpose: kept in memory for the tab, never saved anywhere.
  */
 export interface Basket {
@@ -149,7 +149,7 @@ export interface FileReview {
   hunks: ReviewHunk[];
   /** the basket item of hunk i (location from the outline when the panel computed it) */
   item(i: number): BasketItem;
-  /** the index of the hunk of a marked element, or -1 (lib/review-basket.ts findHunk) */
+  /** the index of the hunk of a marked element, or -1 (lib/review/hunks.ts findHunk) */
   find(t: HunkTarget): number;
 }
 

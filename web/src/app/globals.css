@@ -144,7 +144,7 @@
 /* ---------- viewer specific ---------- */
 
 /* shiki: code is highlighted for the scheme shown, its colours in --shiki-light or --shiki-dark
-   (lib/shiki.ts); code highlighted for the other scheme shows in the plain text colour until it
+   (lib/highlight/render.ts); code highlighted for the other scheme shows in the plain text colour until it
    is highlighted again. The themes' own backgrounds are not used (code sits on --code-bg); a
    background on every span would also stop at the visible width of a horizontally scrolled block. */
 :root:not(.dark) .shiki,
@@ -242,7 +242,7 @@ mark.hl.hl-active {
   outline: 2px solid var(--color-orange-500);
 }
 
-/* "Changed since you last viewed it": top-level markdown blocks (see lib/rehype-change-marks.ts). */
+/* "Changed since you last viewed it": top-level markdown blocks (see lib/diff/rehype-change-marks.ts). */
 .markdown-body > [data-change] {
   position: relative;
   border-radius: 0.25rem;
@@ -300,7 +300,7 @@ mark.hl.hl-active {
   .markdown-body > .md-removed-end { display: none !important; }
 }
 
-/* The same for code and text, line by line (lib/line-marks.ts; applied by lib/code-marks-dom.ts on the
+/* The same for code and text, line by line (lib/diff/line-marks.ts; applied by lib/diff/code-marks-dom.ts on the
    highlighted view, rendered by the text viewer): a bar at the left edge and a tint per changed line,
    the changed words as a custom highlight, and a dashed line where lines were removed. Large files
    (.code-marks-bars) get the bars only. Nothing here changes the height of a line. */

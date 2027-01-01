@@ -20,9 +20,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError, errorMessage } from "@/lib/api";
-import { formatBytes, formatWhen, whenMs } from "@/lib/format";
-import { useReturnFocus } from "@/lib/return-focus";
-import { editApi, validatePath, type AuditEntry, type NameRules, type TrashItem } from "@/lib/edit-api";
+import { formatBytes, formatWhen, whenMs } from "@/lib/files/format";
+import { useReturnFocus } from "@/lib/layout/return-focus";
+import { editApi, type AuditEntry, type TrashItem } from "@/lib/edit/edit-api";
+import { validatePath, type NameRules } from "@/lib/edit/name-rules";
 
 type Confirm = { kind: "purge"; item: TrashItem } | { kind: "empty" };
 

@@ -2,9 +2,10 @@
 // Everything here is pure and DOM-free so the extractors run under
 // `node --test` (and could run in a worker or an agent tool later).
 
-import type { Parser, Tree } from "@lezer/common";
+import type { Parser, SyntaxNode, Tree } from "@lezer/common";
 import { throwIfAborted } from "../util/abort.ts";
 import { upperBound } from "../util/binary-search.ts";
+import { BUDGET_TICK_MASK, PARSE_SLICE_MS, SYMBOL_NAME_MAX } from "./constants.ts";
 
 export type SymbolKind =
   | "package"
@@ -67,7 +68,7 @@ export class Budget {
     this.deadline = deadline;
   }
   tick(): void {
-    if ((++this.n & 1023) === 0 && this.deadline !== Infinity && Date.now() > this.deadline) throw new OutlineTimeout();
+    if ((++this.n & BUDGET_TICK_MASK) === 0 && this.deadline !== Infinity && Date.now() > this.deadline) throw new OutlineTimeout();
   }
   check(): void {
     if (this.deadline !== Infinity && Date.now() > this.deadline) throw new OutlineTimeout();
@@ -89,9 +90,25 @@ export class LineIndex {
 }
 
 /** Collapse runs of whitespace and cut very long names. */
-export function cleanName(s: string, max = 120): string {
+export function cleanName(s: string, max = SYMBOL_NAME_MAX): string {
   const t = s.replace(/\s+/g, " ").trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+/** What the Lezer extractors need for `text`: lines, a node's text, and a symbol spanning a node. */
+export function nodeHelpers(text: string) {
+  const lines = new LineIndex(text);
+  const slice = (n: SyntaxNode) => text.slice(n.from, n.to);
+  const endOf = (n: SyntaxNode) => lines.line(Math.max(n.from, n.to - 1));
+  /** A symbol named `name` at the line of `at`, ending with `whole`. */
+  const make = (name: string, kind: SymbolKind, at: SyntaxNode, whole: SyntaxNode): OutlineSymbol => ({
+    name: cleanName(name),
+    kind,
+    line: lines.line(at.from),
+    endLine: endOf(whole),
+    children: [],
+  });
+  return { lines, slice, endOf, make };
 }
 
 /** Run a Lezer parser to completion, giving up past the budget's deadline. */
@@ -116,7 +133,7 @@ export async function parseCooperative(
   maxWorkMs: number,
   yieldFn: () => Promise<void>,
   signal?: AbortSignal,
-  sliceMs = 10,
+  sliceMs = PARSE_SLICE_MS,
 ): Promise<{ tree: Tree; workMs: number }> {
   const p = parser.startParse(text);
   let work = 0;

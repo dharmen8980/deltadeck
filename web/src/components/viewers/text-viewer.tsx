@@ -7,14 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useRoute } from "@/hooks/use-route";
 import { api, errorMessage, rawText, type TextResponse, type TextSegment } from "@/lib/api";
-import { formatBytes } from "@/lib/format";
+import { formatBytes } from "@/lib/files/format";
 import { cn } from "@/lib/utils";
 import { useLineMarks } from "@/components/changes/use-line-marks";
 import { useFindId, useFindSource } from "@/components/find/use-find-source";
 import { lineAtViewportTop } from "@/lib/find/skip";
-import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/code-lines";
-import { CHANGE_UI, clearWordHighlights, setWordHighlights, textRanges } from "@/lib/code-marks-dom";
-import { anchorsBetween, removedLabel, type LineMarks, type RemovedRun } from "@/lib/line-marks";
+import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
+import { CHANGE_UI, clearWordHighlights, setWordHighlights, textRanges } from "@/lib/diff/code-marks-dom";
+import { anchorsBetween, removedLabel, type LineMarks, type RemovedRun } from "@/lib/diff/line-marks";
 import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 
 const CHUNK = 256 * 1024;
@@ -85,7 +85,7 @@ const OpenRunsCtx = createContext<{ open: ReadonlySet<number>; onToggle: (run: n
   onToggle: () => {},
 });
 
-/** A removal between two lines: zero-height until opened, like the highlighted code view's (lib/code-marks-dom.ts). */
+/** A removal between two lines: zero-height until opened, like the highlighted code view's (lib/diff/code-marks-dom.ts). */
 function RemovedLines({ run, index, cm }: { run: RemovedRun; index: number; cm: SegMarks }) {
   const { open: opened, onToggle } = useContext(OpenRunsCtx);
   const label = removedLabel(run);

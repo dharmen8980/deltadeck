@@ -5,23 +5,17 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon, GitCommitHorizontalIcon, Git
 import { Button } from "@/components/ui/button";
 import { DiffView } from "@/components/diff/diff-view";
 import { type FileKind } from "@/lib/api";
-import { hasLineMarks, isMarkdownText, isTracked } from "@/lib/change-rules";
-import { sectionCount, summarizeChange } from "@/lib/diff";
-import { formatRelative } from "@/lib/format";
-import { isTypingTarget } from "@/lib/keys";
+import { hasLineMarks, isMarkdownText, isTracked } from "@/lib/changes/change-rules";
+import { DIFF_MAX_ROWS, sectionCount, summarizeChange } from "@/lib/diff";
+import { CHANGE_NAV_TARGETS as TARGETS } from "@/lib/diff/change-selectors";
+import { formatRelative } from "@/lib/files/format";
+import { isTypingTarget } from "@/lib/keys/keys";
 import type { GitCompareState } from "@/components/git/git-context";
 import { cn } from "@/lib/utils";
 import type { FileChangeState } from "./changes-context";
 import { SummaryText, summaryDetail, type SummaryDetail } from "./change-summary";
 // TOP matches the scroll-margin-top of the targets (globals.css, DiffView)
 import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
-
-/**
- * The marked changes on screen: highlighted blocks and removal markers, the first line of
- * each run of changed code lines (and a removal at its end), or diff hunks.
- */
-const TARGETS =
-  ".markdown-body > [data-change], .markdown-body > .md-removed, .markdown-body > .md-removed-end, [data-change-hunk], [data-diff-hunk]";
 
 /** Scrolls to the next (1) or previous (-1) change below/above the top of the view. */
 function jumpToChange(dir: 1 | -1, first = false): boolean {
@@ -275,7 +269,7 @@ export function ChangesDiff({ state, git }: { state: FileChangeState; git?: GitC
         oldLabel={oldLabel}
         newLabel={git?.isDeleted ? "deleted" : "now"}
         bodyClassName="max-h-none"
-        maxRows={4000}
+        maxRows={DIFF_MAX_ROWS}
       />
     </div>
   );

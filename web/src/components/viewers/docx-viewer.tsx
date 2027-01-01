@@ -13,19 +13,19 @@ import { Button } from "@/components/ui/button";
 import { useHighlight } from "@/hooks/use-highlight";
 import { useRoute } from "@/hooks/use-route";
 import { errorMessage, rawUrl, type DocxResponse } from "@/lib/api";
-import { loadDocx, peekDocx } from "@/lib/file-cache";
-import { parseLineHash } from "@/lib/code-lines";
+import { loadDocx, peekDocx } from "@/lib/files/file-cache";
+import { parseLineHash } from "@/lib/highlight/code-lines";
 import { blockMarks, normalizeText, type ChangeMarks } from "@/lib/diff";
 import { DOC_SKIP } from "@/lib/find/skip";
-import { docxTree } from "@/lib/docx-hast";
-import { rehypeChangeMarks } from "@/lib/rehype-change-marks";
-import { stickyScroll } from "@/lib/sticky-scroll";
+import { docxTree } from "@/lib/markdown/docx-hast";
+import { rehypeChangeMarks } from "@/lib/diff/rehype-change-marks";
+import { stickyScroll } from "@/lib/layout/sticky-scroll";
 import { useAsync, ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { ARTICLE_CLASS, markdownComponents, type MarkdownComponentOptions } from "./markdown-viewer";
 
 /**
  * The markdown viewer's components, with images of a converted .docx: embedded ones arrive as
- * data URLs (checked in lib/docx-hast.ts); any image without one was left out by the server.
+ * data URLs (checked in lib/markdown/docx-hast.ts); any image without one was left out by the server.
  */
 export function docxComponents(docPath: string, opts: MarkdownComponentOptions = {}): Components {
   return {

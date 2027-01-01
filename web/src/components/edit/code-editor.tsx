@@ -64,12 +64,12 @@ import {
 } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import type { TreeResponse } from "@/lib/api";
-import type { CodeTheme } from "@/lib/code-theme";
-import { codeThemePref, useCodeTheme } from "@/lib/code-theme-pref";
-import type { EditorLang } from "@/lib/editor-lang";
-import { findKeyAction, isMacPlatform, menuEchoFilter } from "@/lib/find/keys";
+import type { CodeTheme } from "@/lib/highlight/code-theme";
+import { codeThemePref, useCodeTheme } from "@/lib/highlight/code-theme-pref";
+import type { EditorLang } from "@/lib/edit/editor-lang";
+import { findKeyAction, menuEchoFilter } from "@/lib/find/keys";
 import { FIND_EVENT, type FindAction } from "@/lib/find/registry";
-import { isTypingTarget } from "@/lib/keys";
+import { isMacPlatform, isTypingTarget } from "@/lib/keys/keys";
 import { completionSources, type CompleteEnv } from "./completions";
 
 function langExtension(lang: EditorLang): Extension {

@@ -16,10 +16,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FileKindIcon } from "@/components/file-icon";
 import { api, errorMessage, type ContentHit, type ContentMatch, type FileKind, type SearchResponse } from "@/lib/api";
-import { useGitIgnored } from "@/lib/git-ignored";
-import { dirname } from "@/lib/paths";
-import { searchCoverageHint, searchCoverageNotice } from "@/lib/search-coverage";
-import { IGNORED_CLASS, IGNORED_NOTE } from "@/lib/tree";
+import { useGitIgnored } from "@/lib/hiding/git-ignored";
+import { dirname } from "@/lib/files/paths";
+import { searchCoverageHint, searchCoverageNotice } from "@/lib/find/search-coverage";
+import { IGNORED_CLASS, IGNORED_NOTE } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
 
 const TYPE_CHIPS = ["md", "mmd", "docx", "py", "sh", "json", "jsonl", "log", "out", "txt", "csv"];

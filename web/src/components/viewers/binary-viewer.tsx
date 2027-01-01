@@ -5,7 +5,7 @@ import { DownloadIcon, FileQuestionIcon } from "lucide-react";
 import { useFindSource } from "@/components/find/use-find-source";
 import { Button } from "@/components/ui/button";
 import { rawUrl } from "@/lib/api";
-import { formatBytes, formatTime } from "@/lib/format";
+import { formatBytes, formatTime } from "@/lib/files/format";
 import { NO_FIND_BINARY, type ViewerProps } from "./common";
 
 export function BinaryViewer({ file }: ViewerProps) {

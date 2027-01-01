@@ -7,8 +7,8 @@ import { syntaxTree } from "@codemirror/language";
 import type { SyntaxNode } from "@lezer/common";
 import { EditorState, type Extension } from "@codemirror/state";
 import { api, type TreeResponse } from "@/lib/api";
-import { linkPathOptions, linkTargetAt, markdownHeadings, NAME_LIMIT, NameCache, resolveLinkFile, type Heading } from "@/lib/complete";
-import type { EditorLang } from "@/lib/editor-lang";
+import { linkPathOptions, linkTargetAt, markdownHeadings, NAME_LIMIT, NameCache, resolveLinkFile, type Heading } from "@/lib/edit/complete";
+import type { EditorLang } from "@/lib/edit/editor-lang";
 
 /** What the sources need from the editor pane (read when a completion runs). */
 export interface CompleteEnv {

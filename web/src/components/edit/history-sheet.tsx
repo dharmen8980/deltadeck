@@ -17,9 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
-import { editApi, loadEditable, type HistoryVersion } from "@/lib/edit-api";
-import { formatBytes, formatWhen, whenMs } from "@/lib/format";
-import { useReturnFocus } from "@/lib/return-focus";
+import { editApi, type HistoryVersion } from "@/lib/edit/edit-api";
+import { loadEditable } from "@/lib/edit/load-for-edit";
+import { formatBytes, formatWhen, whenMs } from "@/lib/files/format";
+import { useReturnFocus } from "@/lib/layout/return-focus";
 import { cn } from "@/lib/utils";
 import { DiffView } from "@/components/diff/diff-view";
 

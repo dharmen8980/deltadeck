@@ -15,7 +15,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { errorMessage } from "@/lib/api";
 import { PICK_EVENT as PICK_FOLDER_EVENT } from "@/lib/desktop/contract";
-import { rootsApi, type RootsInfo } from "@/lib/roots-api";
+import { rootsApi, type RootsInfo } from "@/lib/roots/roots-api";
 import { cn } from "@/lib/utils";
 
 /** Full page load of "/": resets tree, SSE, edit token and route state for the new folder. */

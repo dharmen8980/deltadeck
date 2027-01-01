@@ -2,15 +2,8 @@
 // expressions and large texts, with a hard timeout that terminates the worker: the guard against
 // catastrophic patterns such as `(a+)+$`, which no budget checked between matches can stop.
 
-import {
-  compileFind,
-  FIND_BUDGET_MS,
-  FIND_MAX_MATCHES,
-  findInText,
-  type FindOptions,
-  type FindResult,
-} from "./core.ts";
-import { MIB } from "../constants/units.ts";
+import { compileFind, findInText, type FindOptions, type FindResult } from "./core.ts";
+import { FIND_BUDGET_MS, FIND_HARD_TIMEOUT_MS, FIND_MAX_MATCHES, MAIN_THREAD_MAX } from "./constants.ts";
 import { createLazyWorker } from "../workers/lazy-worker.ts";
 import type { FindWorkerRequest, FindWorkerResponse } from "./worker.ts";
 
@@ -18,11 +11,6 @@ export interface FindOutcome extends FindResult {
   /** invalid pattern, or a pattern that took too long */
   error?: string;
 }
-
-/** Plain queries on texts up to this size run on this thread (no copy to the worker). */
-const MAIN_THREAD_MAX = MIB;
-/** A search still running after this long stops the worker and is reported as too slow. */
-const FIND_HARD_TIMEOUT_MS = 2000;
 
 export const TOO_SLOW = "This pattern takes too long; try a simpler one";
 
