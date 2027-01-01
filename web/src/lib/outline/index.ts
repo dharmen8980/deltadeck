@@ -8,8 +8,14 @@
 // fails to start) it runs here, after an idle period, with the parse in short
 // slices.
 
-import { idle } from "../after-paint.ts";
+import { MIB } from "../constants/units.ts";
 import { languageFor } from "../languages.ts";
+import { LruCache } from "../render-cache.ts";
+import { abortError } from "../util/abort.ts";
+import { lowerBoundBy } from "../util/binary-search.ts";
+import { fnv1a36 } from "../util/hash.ts";
+import { idle } from "../util/scheduling.ts";
+import { createLazyWorker } from "../workers/lazy-worker.ts";
 import type { OutlineSymbol } from "./common.ts";
 import type { OutlineRequest, OutlineResponse, OutlineTarget } from "./run.ts";
 
@@ -17,7 +23,7 @@ export type { OutlineSymbol, SymbolKind } from "./common.ts";
 export type { OutlineLang, OutlineTarget } from "./run.ts";
 
 /** Files larger than this get no outline. */
-export const OUTLINE_MAX_BYTES = 2 * 1024 * 1024;
+export const OUTLINE_MAX_BYTES = 2 * MIB;
 /** CPU time budget of one outline (prepare + parse + extraction), in ms. */
 const OUTLINE_BUDGET_MS = 1500;
 
@@ -27,8 +33,6 @@ export function outlineTargetFor(ext: string): OutlineTarget | null {
 
 /** Resolve on the next idle period (or soon, where there is no requestIdleCallback). */
 const idleSlice = () => idle({ timeout: 500 });
-
-const abortError = () => new DOMException("Aborted", "AbortError");
 
 /** The main-thread fallback: its own chunk, only loaded when there is no worker. */
 async function computeHere(
@@ -48,63 +52,28 @@ interface Job {
   reject: (e: unknown) => void;
 }
 
-let worker: Worker | null = null;
-/** false once the worker failed to start: from then on, outlines are computed on the main thread */
-let workerUsable = typeof Worker !== "undefined";
 let nextId = 1;
 const jobs = new Map<number, Job>();
-/** An idle worker is stopped after this long, so it holds no memory while no code file is being opened. */
-const WORKER_IDLE_MS = 30_000;
-let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
-function scheduleIdleStop() {
-  if (idleTimer) clearTimeout(idleTimer);
-  idleTimer = null;
-  if (jobs.size || !worker) return;
-  idleTimer = setTimeout(() => {
-    idleTimer = null;
-    if (jobs.size) return;
-    worker?.terminate();
-    worker = null;
-  }, WORKER_IDLE_MS);
-}
-
-function startWorker(): Worker | null {
-  if (idleTimer) clearTimeout(idleTimer);
-  idleTimer = null;
-  if (worker) return worker;
-  if (!workerUsable) return null;
-  try {
-    const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "outline" });
-    w.onmessage = (e: MessageEvent<OutlineResponse>) => {
-      const job = jobs.get(e.data.id);
-      if (!job) return;
-      jobs.delete(e.data.id);
-      scheduleIdleStop();
-      if ("error" in e.data) job.reject(new Error(e.data.error));
-      else job.resolve(e.data.symbols);
-    };
-    w.onerror = (e) => {
-      // could not load (or crashed): finish the open jobs here instead
-      e.preventDefault();
-      workerUsable = false;
-      w.terminate();
-      if (worker === w) worker = null;
-      runOpenJobsHere();
-    };
-    worker = w;
-    return w;
-  } catch {
-    workerUsable = false;
-    return null;
-  }
-}
+/** Could not load (or crashed): `usable` turns false and the open jobs finish here instead. */
+const worker = createLazyWorker<OutlineResponse>({
+  make: () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "outline" }),
+  onMessage: (data) => {
+    const job = jobs.get(data.id);
+    if (!job) return;
+    jobs.delete(data.id);
+    worker.stopWhenIdle();
+    if ("error" in data) job.reject(new Error(data.error));
+    else job.resolve(data.symbols);
+  },
+  onError: () => runOpenJobsHere(),
+  busy: () => jobs.size > 0,
+});
 
 /** Stop the worker (an aborted job may still be running in it) and hand the other jobs to a new one. */
 function restartWorker() {
-  worker?.terminate();
-  worker = null;
-  const w = startWorker();
+  worker.stop();
+  const w = worker.get();
   if (w) for (const job of jobs.values()) w.postMessage(job.req);
   else runOpenJobsHere();
 }
@@ -133,8 +102,7 @@ function computeInWorker(
       if (jobs.size) restartWorker();
       else {
         // nothing else waiting: just stop it (the aborted job may still be running); the next job starts a new one
-        worker?.terminate();
-        worker = null;
+        worker.stop();
       }
     };
     jobs.set(req.id, {
@@ -166,7 +134,7 @@ export async function computeOutline(
 ): Promise<OutlineSymbol[] | null> {
   if (text.length > OUTLINE_MAX_BYTES) return null;
   if (opts.signal?.aborted) throw abortError();
-  const w = startWorker();
+  const w = worker.get();
   if (w) return computeInWorker(w, target, text, opts.budgetMs ?? OUTLINE_BUDGET_MS, opts.signal);
   return computeHere(target, text, opts);
 }
@@ -174,32 +142,19 @@ export async function computeOutline(
 // ---- cache: by path + mtime + size, a few recent files ----
 
 const CACHE_MAX = 24;
-const cache = new Map<string, OutlineSymbol[]>();
+const cache = new LruCache<string, OutlineSymbol[]>(CACHE_MAX);
 
-/** FNV-1a over the UTF-16 code units: catches a change that kept mtime and size. */
-function textHash(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(36);
-}
-
+/** The text's hash catches a change that kept mtime and size. */
 export function outlineCacheKey(path: string, mtime: number | null | undefined, size: number, text: string): string {
-  return `${path}\u0000${mtime ?? ""}\u0000${size}\u0000${text.length}:${textHash(text)}`;
+  return `${path}\u0000${mtime ?? ""}\u0000${size}\u0000${text.length}:${fnv1a36(text)}`;
 }
 
 export function cachedOutline(key: string): OutlineSymbol[] | undefined {
-  const v = cache.get(key);
-  if (v) {
-    cache.delete(key);
-    cache.set(key, v);
-  }
-  return v;
+  return cache.get(key);
 }
 
 export function cacheOutline(key: string, symbols: OutlineSymbol[]): void {
-  cache.delete(key);
   cache.set(key, symbols);
-  while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
 }
 
 // ---- flat view for the panel: preorder, with depth and parent ----
@@ -248,16 +203,7 @@ export function byLine(flat: FlatSymbol[]): number[] {
  * gap between top-level symbols, the one above.
  */
 export function activeSymbol(flat: FlatSymbol[], order: number[], line: number): number {
-  let lo = 0;
-  let hi = order.length - 1;
-  let found = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (flat[order[mid]].line <= line) {
-      found = mid;
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
+  const found = lowerBoundBy(order.length, (i) => flat[order[i]].line <= line) - 1;
   if (found === -1) return -1;
   // past the end of everything around it: the outermost of them (the nearest top-level symbol above)
   let idx = order[found];
