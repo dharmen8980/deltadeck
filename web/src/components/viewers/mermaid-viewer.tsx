@@ -14,7 +14,7 @@ import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { DOC_SKIP } from "@/lib/find/skip";
 import { LruCache } from "@/lib/files/cache/lru-cache";
 import { scrubSvg, stripExternalImages } from "@/lib/diagrams/mermaid-sanitize";
-import { CodeLines } from "./code-viewer";
+import { CodeLines } from "./code/code-lines";
 import { useAsync } from "@/hooks/use-async";
 import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
 import { pluralSuffix } from "@/lib/files/format";

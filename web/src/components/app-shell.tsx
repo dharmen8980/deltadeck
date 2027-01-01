@@ -36,7 +36,7 @@ import { FolderView, HomeView } from "@/components/folder-view";
 import { MenuFolderPick, NoRootView, reloadHome, RootSwitcher } from "@/components/root-switcher";
 import { SearchDialog, type SearchTarget } from "@/components/search-dialog";
 import { BinaryViewer } from "@/components/viewers/binary-viewer";
-import { CodeViewer } from "@/components/viewers/code-viewer";
+import { CodeViewer } from "@/components/viewers/code/code-viewer";
 import { ViewerError, ViewerLoading, type ViewerProps } from "@/components/viewers/common";
 import { useAsync, type AsyncState } from "@/hooks/use-async";
 import { CsvViewer } from "@/components/viewers/csv-viewer";
