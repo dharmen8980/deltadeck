@@ -7,7 +7,7 @@ import { toJsxRuntime, type Components as JsxComponents } from "hast-util-to-jsx
 import { DownloadIcon, ImageOffIcon } from "lucide-react";
 import { useFileChange } from "@/components/changes/changes-context";
 import { useFindSource } from "@/components/find/use-find-source";
-import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/toc";
+import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/outline/toc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useHighlight } from "@/hooks/use-highlight";

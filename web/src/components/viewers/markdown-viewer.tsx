@@ -5,7 +5,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import { CheckIcon, CopyIcon, ImageOffIcon, LinkIcon, ShieldOffIcon } from "lucide-react";
 import { useFileChange } from "@/components/changes/changes-context";
 import { useFindSource } from "@/components/find/use-find-source";
-import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/toc";
+import { TOC_DOCKED_CLASS, TocInline, TocPanel, type TocHeading } from "@/components/outline/toc";
 import { useHighlight } from "@/hooks/use-highlight";
 import { useRoute } from "@/hooks/use-route";
 import { errorMessage, rawUrl } from "@/lib/api";

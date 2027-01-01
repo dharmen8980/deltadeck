@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { api, errorMessage, type AppConfig, type DocxResponse, type FileInfo } from "@/lib/api";
 import { formatTime } from "@/lib/files/format";
 import { basename } from "@/lib/files/paths";
-import type { TocHeading } from "@/components/toc";
+import type { TocHeading } from "@/components/outline/toc";
 import { DocxMarkup, docxComponents } from "@/components/viewers/docx-viewer";
 import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown-viewer";
 import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
