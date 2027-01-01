@@ -1,4 +1,4 @@
-// Pure helpers for the editor's completions (components/edit/completions.ts): the client
+// Pure helpers for the editor's completions (components/editor/completions.ts): the client
 // cache of project names from /api/complete, and markdown link targets (relative paths
 // from the tree, heading slugs as rehype-slug makes them for the preview and its TOC).
 

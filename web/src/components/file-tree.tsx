@@ -48,7 +48,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DRAG_MIME, hasDrag, readDrag, useEditOps, type EditOps } from "@/components/edit/edit-context";
+import { DRAG_MIME, hasDrag, readDrag, useEditOps, type EditOps } from "@/components/editor/edit-context";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Sidebar,

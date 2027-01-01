@@ -57,7 +57,7 @@ import type { GitViewMode } from "@/components/git/git-context";
 import { formatBytes, formatRelative, formatTime } from "@/lib/files/format";
 import { GIT_STATUS_WORDS } from "@/lib/git/git";
 import { dirname, viewerHref } from "@/lib/files/paths";
-import { useEditOps } from "@/components/edit/edit-context";
+import { useEditOps } from "@/components/editor/edit-context";
 import { goBack, goForward, useHistoryNav } from "@/hooks/use-route";
 import { shortcutLabel } from "@/lib/keys/app-keys";
 import { isMacPlatform } from "@/lib/keys/keys";
