@@ -736,3 +736,83 @@ lazy imports (now of `fs.verdict`, `fs.relpath`, `fs.guard`, `fs.filetypes`): `f
   X Y): cold big config 402/406 vs 403/406 ms, cold big index 3699/3820 vs 3851/3862 ms, warm repo and
   big index within ±4%. Cold repo index 1.41 s after vs 2.08 s before follows the folder, not the code
   (X 2.09 s, Y 1.41 s): the old worktree has 1038 indexable files, this one 904. Verdict: no regression.
+
+## S5 (2/4): hiding/ package
+
+`hiding.py` (826 lines), `hidden.py` (367) and `hiding_routes.py` (113) are now the `hiding/` package:
+`rules` (150 lines), `prefs` (141), `tracked` (113), `service` (85), `update` (255), `settle` (93), `items`
+(125), `limits` (36), `gitignored` (227), `listing` (157) and `routes` (114). The package keeps the old
+name, so its `__init__.py` re-exports what importers use (`from deltadeck.hiding import Hiding, ...` in
+app and tests does not change). The three old files are deleted with no shim: their only importers
+(app, store, roots, fs/guard, fs/verdict and 7 test files) now import from the package.
+`Hiding` is composed from the mixins `HidingTracked`, `HidingUpdater`, `HidingSettler` and `HidingItems`,
+the same way `PathGuard` is composed in step 1. **The fs ↔ hiding cycle is gone.** No hiding module imports `fs.guard` at run time:
+`update()` calls `guard.make_rules` on the instance it already holds (a staticmethod), and
+`gitignored`/`listing` import `PathGuard` and `GitRepo` under TYPE_CHECKING only. `GitError` now comes from
+`git.process`, because `git.repo` imports `fs.guard`; it is the same class. So `fs.guard` and `deltadeck.hiding`
+import in either order, and the lazy imports of `fs.verdict`, `fs.relpath`, `fs.guard`, `fs.filetypes` and
+`git.constants` became top-level imports. `rules.py` imports only `fs.pathnames`, a leaf that imports nothing but
+`core`, for `fold`. This is how "UserRules with no fs import" is read here: nothing from the guard side
+of fs. Moving `fold` out of fs would undo S2's decision.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S5 | `hiding.py` (whole module) | split into `hiding/{rules,prefs,tracked,service,update,settle,items,limits}.py`; deleted, no shim | Plan §2.1. The package barrel keeps `deltadeck.hiding.*` imports working | app, fs/guard, fs/verdict; tests via the barrel | FR-HIDE-*, FR-SEC-08, NFR-REL-06 |
+| S5 | `hidden.py` (whole module) | `HiddenEntry`, `GitIgnored`, `_below_any` → `hiding/gitignored.py`; `list_hidden_dir`, `count_files` → `hiding/listing.py`; deleted, no shim | Plan §2.1 (`hidden→hiding`). Nothing is left to import it, so no shim | store, app, test_hidden_gitignored, test_hidden_listing, test_git_toggle, test_tree_listing | FR-API-03, FR-HIDE-02, -07, -12, -19, -21 |
+| S5 | `hiding_routes.py` | moved to `hiding/routes.py`; no shim. The barrel does not re-export it, because the domain must not pull in the HTTP layer | Plan §2.1. Its only importer was roots | roots | FR-API-04, FR-HIDE-10…15 |
+| S5 | `hiding.MAX_*`, `APPLIED_MAX`, `ITEMS_MAX`, `TRACKED_*`, `SETTLE_*`; `hidden.IGNORED_TIMEOUT`, `SCOPED_*`, `HIDDEN_LIST_MAX`, `LISTING_EVERY_S`, `COUNT_*`; `hiding_routes.COUNT_PATHS_MAX` | moved to `hiding/limits.py`, grouped by topic, values unchanged | §1.3: one feature, one limits file | every hiding module | NFR-LIMIT-HID-01…09, NFR-LIMIT-GIT-09…11, NFR-LIMIT-DUP-08, -09 |
+| S5 | `hiding._LOCK` | `hiding/prefs.py:PREFS_LOCK` (still one lock, R3) | update.py uses it, so §1.2 drops the underscore | update | FR-HIDE-14 |
+| S5 | `hiding._escape_path`, `hiding._literal` | `rules.escape_path`, `rules.literal_part` | Used across modules: escape_path by tests, literal_part by prefs (§1.2) | test_rules (no longer aliases `_escape_path`), prefs | FR-HIDE-08, -14 |
+| S5 | `Hiding.update` (127 lines) | `HidingUpdater.update` (validate → lock → `_merge` → `_save` → `_install_later`). `_merge` runs steps 1–6 through the module helpers `_merged_rules`, `_apply_hides`, `_apply_shows`, `_drop_needless_shows`, `_without`, and `_Choices`, which replaces the `drop` closure and keeps shows/hides/keep together. `Hiding._validate` → module `_validate` (its nested `paths()` → `_clean_paths`). The git and dot steps share `_bare_rules` (it was two copies of the same `make_rules` call) | Over 60 lines (§1.6). Steps, error order and messages are unchanged, and the rule set still holds the live dicts and Counter | — | FR-HIDE-09, -13 |
+| S5 | `Hiding.items` (90 lines) | `HidingItems.items` plus `_hidden_rows`, `_shown_rows`, `_dot_rows`, `_git_rows`, `_dot_tops`, `_row` | Over 60 lines. Append order, the point where git_fn is read and the sort are unchanged | — | FR-HIDE-11 |
+| S5 | `Hiding.items` local `row()`, `HiddenEntry.to_json` | merged into `gitignored.item_json(head, rule, extra, choice)` | Duplicate tails (rule, extra, choice, kind, ext). Keys and key order are unchanged | — | FR-HIDE-11, FR-API-02, -03 |
+| S5 | `Hiding._always()` | removed; `state()` reads `ALWAYS_HIDDEN` | Not needed: it existed only to lazy-import the tuple | — | FR-HIDE-10 |
+| S5 | ruff: `hiding.py` F821 (`Change` unimported), FURB188 ×2, RUF023, PLR2004 (`2`), BLE001 ×2; `hidden.py` UP035; `hiding_routes.py` B008 | F821: `from ..store import Change` under TYPE_CHECKING in settle.py (a runtime import would be a store→hiding→store cycle). FURB188: `removeprefix` (same result). RUF023: `__slots__` sorted. PLR2004: `PREFS_VERSION = 2`, also used for the `file_version` default and the saved `"version"`. UP035: `collections.abc.Callable`. B008: module-level `COUNT_PATHS = Query(default=[])` (FastAPI got one shared FieldInfo before too). BLE001: `# noqa: BLE001 - <the reason already in the comment>`, as in `pdf/renderer.py` | The moved lines would otherwise be new findings in new files; the fixes are behaviour-neutral | baselines: the 3 entries removed (`--update`) | — |
+| S5 | size baseline `hiding.py` 706, `hidden.py` 335 | removed (`--update`) | Files gone; every new module is under the 250-line warning | — | — |
+| S5 | barrel `deltadeck.hiding.SETTLE_WAIT_S` | not re-exported (R2 says it "stays reachable") | A re-export would make `monkeypatch.setattr("deltadeck.hiding.SETTLE_WAIT_S", …)` silently do nothing (R1). Without it the old patch string raises: tried in conftest, 25 errors | conftest | R1, R2 |
+| S5 | `test_items_settle_a_pending_update`: `setattr(hiding_mod, "SETTLE_WAIT_S", 0.0)` | removed | Dead before and after the split: its only reader, `settle_after_update`, is patched out in the same test. Patching it to `None` still passes | — | FR-HIDE-11 |
+| S5 | comments and docs naming `hiding.py`, `hidden.py`, `hiding_routes.py` | config.py, fs/guard.py, fs/verdict.py, api/paths.py, `web/src/lib/hiding/api.ts`; the Code columns of FR-API-03, -04, FR-HIDE-02, -05…15, -19, -21, FR-SEC-08, NFR-LIMIT-GIT-09…11, NFR-LIMIT-HID-01…09, NFR-LIMIT-DUP-08, -09, NFR-REL-06 | Symbol references follow the move | — | the rows named |
+| S5 | bench: `server/deltadeck/hiding.py` in run.sh (lat), bundle.mjs, driver.mjs, plan-repo.json | `server/deltadeck/hiding/update.py` (plan needle "validate a change of a folder"). Labels (`file-hiding.py`, `S2c-hiding.py-*`) are kept so the baseline keys still match; re-baseline at F. code.mjs keeps coderoot's frozen hiding.py | The file is gone. NFR-PERF-API-04, -OPEN-04 and NFR-MEM-TAB-03/04 name the new file | — | NFR-PERF-API-04, NFR-PERF-OPEN-04, NFR-MEM-TAB-03, -04 |
+
+- **Monkeypatches retargeted to the module that reads the value, each proven live.** Each was
+  broken on its own with bytecode caches cleared, the named test was run, and the patch was restored:
+  - conftest: `deltadeck.hiding.limits.SETTLE_WAIT_S`. settle.py reads `limits.SETTLE_WAIT_S` at call
+    time (R2). Setting it to 0.0 instead of 30 made 24 hiding tests fail.
+  - `items.ITEMS_MAX` (test_items_cap).
+  - `listing.COUNT_CAP` (test_count_cap), `listing.COUNT_BUDGET_ENTRIES` (test_count_budget_null) and
+    `listing.HIDDEN_LIST_MAX` (test_hidden_listing).
+  - `gitignored.GitIgnored._query` (test_items_queries_git_throttled).
+  - `limits.SETTLE_WAIT_S` (test_update_answers_before_a_big_scan: hung, then failed).
+  - `service.Hiding.settle_after_update` (test_items_settle_a_pending_update).
+  - `tracked.TRACKED_EVERY_S` (test_new_commit_shows_after_pass) and `tracked.tracked_keep`
+    (test_tracked_query_once_at_open).
+
+  Each of these failed once disabled. `gitignored.LISTING_EVERY_S`
+  (test_git_ignored_visible_by_default_listed) is read, since `None` makes the test fail, but the test
+  does not depend on the value 0.0. It was kept.
+- **Parity:** one scripted HTTP scenario ran on 0834109 and on this branch. It covered state, 14 items
+  listings, 7 trees, 23 updates (including the 400s for nothing, a bad rule, a bad path, show+hide, inside
+  a hidden folder, protected, never), hide_git and hide_dot flips, pattern removal, count (including the
+  400), /api/hidden and the saved hiding.json. The output was byte-identical apart from file mtimes.
+- **Import cycles:** `fs.guard`, `fs.verdict`, every `hiding.*` module, `store`, `app` and `roots`
+  each import alone in a fresh interpreter. `pkgutil.walk_packages` over `deltadeck` imports everything.
+- **Checks:**
+  - pytest: 462 passed.
+  - check-ruff: within baseline, 31 findings in 15 files. The `hiding.py`, `hidden.py` and
+    `hiding_routes.py` entries were removed.
+  - check-sizes: ok, with 18 baselined offenders and 5 warnings, none in `hiding/`.
+  - check-test-imports: ok.
+  - web: 357 tests pass; lint shows 177 warnings and 0 errors; typegen, tsc and build are ok.
+  - desktop: 27 tests pass; typecheck is ok.
+- **Perf (`start lat`, ports 9340+, `SKIP_BUILD=1`):** "before" is a worktree at 0834109 with its own venv
+  and its own harness, so its `file-hiding.py` opens `hiding.py`. The runs went in the order
+  B A A B, then the crossovers X Y Y X. X is the new code on the old folder and Y the old code on the new
+  folder, via `BENCH_PYTHON`. Load average was 9 to 27.
+  - Big-folder metrics match across all 8 runs: cold index 3.7 to 4.1 s, warm 485 to 530 ms, tree-big
+    139 to 148 ms, search-big 29.7 to 31.3 ms.
+  - Repo metrics differ between the folders, not the code. This worktree has 913 indexable files and the
+    old one has 680. Cold repo index is 1.40 to 1.59 s after (Y 1.40 to 1.43 s) against 0.66 to 0.77 s
+    before (X 0.65 to 0.67 s). tree-repo is 7.9 to 8.2 ms after (Y 7.9 to 8.0) against 6.0 to 6.4 before
+    (X 6.0 to 6.2). search-repo-render is 21.8 to 22.0 ms after (Y) against 16.1 to 17.5 before (X).
+  - Every other route is within ±0.4 ms.
+  - Verdict: no regression.
