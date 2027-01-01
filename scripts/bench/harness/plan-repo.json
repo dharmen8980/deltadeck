@@ -9,7 +9,7 @@
  {"path":"docs/changes.md","needle":"Changes"}
 ],
 "rapid":[
- {"path":"server/deltadeck/store.py"},{"path":"server/deltadeck/git.py"},{"path":"server/deltadeck/seen.py"},
+ {"path":"server/deltadeck/store.py"},{"path":"server/deltadeck/git/status.py"},{"path":"server/deltadeck/seen.py"},
  {"path":"docs/git.md"},{"path":"docs/find.md"},{"path":"server/deltadeck/readers.py"},{"path":"docs/review.md"},
  {"path":"server/deltadeck/paths.py"},{"path":"docs/layout.md"},{"path":"server/deltadeck/search.py","needle":"\"\"\""}
 ]}
