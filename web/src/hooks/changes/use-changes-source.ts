@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { addWithToast, basketKind, itemsFor, reviewHunksOf, symbolsOf, useBasket } from "@/components/review/basket-context";
+import { addWithToast, symbolsOf, useBasket } from "@/components/review/basket-context";
 import { api, ApiError, HTTP, type TreeResponse } from "@/lib/api";
 import { hasLineMarks, isMarkdownText, isTracked, trackedMax } from "@/lib/changes/change-rules";
 import { FEED_DIFF_TIMEOUT_MS } from "@/lib/changes/constants";
@@ -17,6 +17,7 @@ import {
 } from "@/lib/changes/whats-new";
 import { diffVersions, summarizeChange, type ChangeSummary } from "@/lib/diff";
 import { plural } from "@/lib/files/format";
+import { basketKind, itemsFor, reviewHunksOf } from "@/lib/review/file-items";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { useChanges } from "./use-change-tracker";
 

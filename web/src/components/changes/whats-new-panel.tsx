@@ -5,7 +5,7 @@ import { ArrowLeftIcon, CheckCheckIcon, SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarGroup, SidebarGroupContent, SidebarMenu } from "@/components/ui/sidebar";
 import { SkeletonStack } from "@/components/common/states";
-import { basketKind } from "@/components/review/basket-context";
+import { basketKind } from "@/lib/review/file-items";
 import type { FeedSource } from "@/hooks/changes/use-changes-source";
 import { useVisibleRows } from "@/hooks/use-visible-rows";
 import { summaryDetail, type SummaryDetail } from "@/lib/changes/summary-detail";

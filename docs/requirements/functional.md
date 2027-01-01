@@ -369,7 +369,7 @@ measurable side (speed, memory, limits, security rules) is in
 | FR-REVIEW-02 | Add all | Banner adds every change; What's new row adds a file's changes unopened. | components/review/basket-menu.tsx (BasketAddAll); hooks/changes/use-changes-source.ts (useChangesSource.addToBasket); components/changes/feed-row.tsx (FeedRow) | UNTESTED |
 | FR-REVIEW-03 | Basket panel | Items by file with location, note, remove, Clear (undo). | components/review/basket-menu.tsx (BasketMenu); components/review/basket-context.tsx (BasketProvider … addWithToast) | review/location.test.ts::headingPath…, ::enclosingSymbols…; review/basket-item.test.ts::basketItem ids… |
 | FR-REVIEW-04 | Copy for AI | One markdown prompt (numbered items, diff ≤60 lines, notes) and empties with Undo. | components/review/basket-menu.tsx (BasketMenu.copy, BasketMenu.clearAll); lib/review/{prompt,basket-item}.ts | review/prompt.test.ts::buildPrompt…, ::diffBody…; review/basket-item.test.ts::clipLines… |
-| FR-REVIEW-05 | Basket scope | md, docx, code, text (not JSON); follows git comparison; none in blame or diff; blue bar on in-basket changes; memory only. | components/review/basket-context.tsx (basketKind, reviewHunksOf, useFileReview) | review/hunks.test.ts::lineHunks agrees with lineMarks… |
+| FR-REVIEW-05 | Basket scope | md, docx, code, text (not JSON); follows git comparison; none in blame or diff; blue bar on in-basket changes; memory only. | lib/review/file-items.ts (basketKind, reviewHunksOf, itemsFor); components/review/basket-context.tsx (useFileReview) | review/hunks.test.ts::lineHunks agrees with lineMarks…; review/file-items.test.ts (all 3) |
 
 ## Web UI: hidden and protected files
 
