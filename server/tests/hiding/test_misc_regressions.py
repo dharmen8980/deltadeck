@@ -3,7 +3,8 @@
 import asyncio
 
 import pytest
-from deltadeck.reconcile import _apply_batch
+from deltadeck.watch import watcher as watcher_mod
+from deltadeck.watch.watcher import _apply_batch
 from helpers.fs import write
 from helpers.git import g, needs_git
 from helpers.hiding_api import files, rows, started, state, upd
@@ -106,9 +107,7 @@ def test_partial_builtin_not_a_git_row(tmp_path, nm_repo):
 
 @needs_git
 def test_index_change_refreshes_tracked(tmp_path, app_repo, monkeypatch):
-    import deltadeck.reconcile as reconcile_mod
-
-    monkeypatch.setattr(reconcile_mod, "INDEX_SETTLE_S", 0.0)
+    monkeypatch.setattr(watcher_mod, "INDEX_SETTLE_S", 0.0)
     r = app_repo
     with outer(r, tmp_path / "data") as c:
         store = started(c, r)

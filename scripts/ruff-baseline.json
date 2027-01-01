@@ -14,12 +14,6 @@
   "server/deltadeck/file_routes.py": {
     "BLE001": 1
   },
-  "server/deltadeck/reconcile.py": {
-    "BLE001": 1,
-    "PLR2004": 1,
-    "PLW1510": 1,
-    "SIM102": 1
-  },
   "server/tests/desktop/test_ready_and_shutdown.py": {
     "PLW1510": 3
   },

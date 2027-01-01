@@ -1,6 +1,6 @@
 """Store: the in-memory tree of one root, composed from its parts: verdicts.py (TreeVerdicts),
 scan.py (TreeScanner), apply.py (TreeApplier: rescans, rename inference, commits), backstop.py
-(TreeBackstop: the passes deltadeck.reconcile schedules), scopes.py (TreeScopes) and pubsub.py
+(TreeBackstop: the passes deltadeck.watch schedules), scopes.py (TreeScopes) and pubsub.py
 (Broadcaster, held as `bus`: the live-update streams)."""
 
 from __future__ import annotations

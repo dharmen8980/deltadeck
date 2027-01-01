@@ -11,8 +11,8 @@ from deltadeck.git.link import GitLink
 from deltadeck.git.process import GitError
 from deltadeck.git.repo import GitRepo
 from deltadeck.hiding import GitIgnored
-from deltadeck.reconcile import Reconciler
 from deltadeck.tree import Store
+from deltadeck.watch import Reconciler
 from helpers.fs import write
 from helpers.git import GIT
 from helpers.hiding import write_hiding

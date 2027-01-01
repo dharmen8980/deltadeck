@@ -36,9 +36,9 @@ from .git.link import GitLink
 from .git.routes import register_git_routes
 from .hiding import GitIgnored, Hiding, HidingPrefs, list_hidden_dir, load_prefs
 from .pdf.renderer import PdfRenderer
-from .reconcile import Reconciler, backstop_intervals, watch_loop
 from .search import MAX_COMPLETE, MAX_FILES, SearchIndex
 from .tree import Change, Store
+from .watch import Reconciler, backstop_intervals, watch_loop
 
 log = logging.getLogger("deltadeck")
 

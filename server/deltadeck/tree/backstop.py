@@ -1,4 +1,4 @@
-"""The backstop passes that deltadeck.reconcile schedules (TreeBackstop). A directory pass stats only
+"""The backstop passes that deltadeck.watch schedules (TreeBackstop). A directory pass stats only
 the known directories and re-lists those whose (mtime, ctime, inode) changed: that catches entries
 created, deleted or renamed anywhere, not a file edited in place (a write leaves its directory
 alone). A full pass stats every file, for edits the watcher missed (network volumes, a dead

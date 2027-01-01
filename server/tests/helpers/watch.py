@@ -2,7 +2,7 @@
 
 import asyncio
 
-from deltadeck.reconcile import Reconciler
+from deltadeck.watch import Reconciler
 
 
 def store_tree(s):

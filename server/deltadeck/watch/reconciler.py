@@ -1,10 +1,9 @@
-"""Change detection around the Store: the file watcher and the Reconciler that schedules backstop
-passes (deltadeck.tree runs them).
+"""The Reconciler: decides when a backstop pass runs and runs it on a low-priority thread
+(deltadeck.tree's TreeBackstop does the walking).
 
-The file watcher (watchfiles: FSEvents on macOS, inotify on Linux) reports changes as they happen.
-The tree is scanned in full on startup; after that a Reconciler runs backstop passes only when
-needed: after the watcher (re)starts or fails, after a large burst or an ambiguous event, after the
-machine wakes (or the clock jumps), and on slow timers.
+The tree is scanned in full on startup; after that backstop passes run only when needed: after the
+watcher (re)starts or fails, after a large burst or an ambiguous event, after the machine wakes (or
+the clock jumps), and on slow timers.
 """
 
 from __future__ import annotations
@@ -12,85 +11,28 @@ from __future__ import annotations
 import asyncio
 import collections
 import concurrent.futures
-import functools
 import logging
 import os
-import subprocess
 import sys
 import threading
 import time
 
-from .tree import Change, Store, pacer
+from ..tree import Change, Store, pacer
 
-log = logging.getLogger("deltadeck.store")
+LOG_NAME = "deltadeck.store"  # the watcher (watcher.py) logs under the same name
+log = logging.getLogger(LOG_NAME)
 
-# Backstop timers (seconds; Settings.reconcile_interval / full_reconcile_interval override them).
-DEFAULT_RESCAN_S = 300.0  # directory pass: entries created, deleted or renamed behind the watcher's back
-DEFAULT_FULL_RESCAN_S = 1800.0  # full pass: also files edited in place
-REMOTE_RESCAN_S = 60.0  # the same on a network volume, where the watcher sees only this machine's changes
-REMOTE_FULL_RESCAN_S = 600.0
 DEGRADED_RESCAN_S = 30.0  # directory pass while the watcher is down (it restarts with a backoff)
 DEGRADED_FULL_RESCAN_S = 300.0  # full pass while the watcher is down: in-place edits too
 WAKE_CHECK_S = 60.0  # how often the reconciler compares the wall clock with the monotonic clock
 WAKE_JUMP_S = 30.0  # they drifted apart by more than this: the machine slept or the clock was set
 ACTIVE_WINDOW_S = 600.0  # an HTTP request this recent counts as someone using the viewer
-WATCH_SETTLE_S = 3.0  # after the watcher (re)starts: one full pass for what changed before it listened
-WATCH_RETRY_MAX_S = 600.0  # the watcher's restart backoff (1, 2, 4 ... s) stops growing here
-WATCH_STEP_MS = 100  # how often watchfiles' Rust side wakes to check for events and the stop flag
-BIG_BATCH = 2000  # a watcher batch this large (checkout, unpacking): a directory pass shortly after
-BIG_BATCH_DELAY_S = 2.0
-# ... and a full pass a little later: the watcher may have dropped events (watchfiles does not pass on
-# the backend's overflow / rescan signal), and only a full pass sees in-place edits. At most one per
-# BIG_BATCH_FULL_GAP_S, so a long build does not cause back-to-back full passes.
+# After a large watcher batch (watcher.py BIG_BATCH), a full pass a little later too: the watcher may
+# have dropped events (watchfiles does not pass on the backend's overflow / rescan signal), and only a
+# full pass sees in-place edits. At most one per BIG_BATCH_FULL_GAP_S, so a long build does not cause
+# back-to-back full passes.
 BIG_BATCH_FULL_DELAY_S = 10.0
 BIG_BATCH_FULL_GAP_S = 60.0
-REMOTE_FS = frozenset({"smbfs", "nfs", "nfs4", "afpfs", "webdav", "cifs", "smb3", "smb2", "ftp", "9p", "sshfs",
-                       "fuse.sshfs", "fuse.rclone", "davfs", "fuse.davfs2", "osxfuse", "macfuse", "fuse.s3fs"})
-
-
-def is_remote_fs(fstype: str | None) -> bool:
-    """A network volume, or a FUSE mount ('fuse.*' on Linux), where the watcher may miss changes."""
-    t = (fstype or "").lower()
-    return t in REMOTE_FS or t.startswith("fuse.")
-
-
-def mount_type(path: str) -> str | None:
-    """Filesystem type of the mount holding path (`mount` on macOS, /proc/self/mounts on Linux), or
-    None if unknown. Best effort: used only to pick the backstop timers."""
-    mounts: list[tuple[str, str]] = []
-    try:
-        if sys.platform == "darwin":
-            out = subprocess.run(["/sbin/mount"], capture_output=True, text=True, timeout=5).stdout
-            for line in out.splitlines():
-                head, sep, opts = line.rpartition(" (")
-                if sep and " on " in head:
-                    mounts.append((head.split(" on ", 1)[1], opts.split(",", 1)[0].strip(" )")))
-        elif sys.platform.startswith("linux"):
-            with open("/proc/self/mounts", encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    parts = line.split()
-                    if len(parts) >= 3:
-                        mounts.append((parts[1].encode().decode("unicode_escape"), parts[2]))
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return None
-    best, kind = "", None
-    for mnt, fstype in mounts:
-        m = mnt.rstrip("/") or "/"
-        if (path == m or path.startswith(m.rstrip("/") + "/")) and len(m) >= len(best):
-            best, kind = m, fstype
-    return kind
-
-
-def backstop_intervals(settings) -> tuple[float, float, bool]:
-    """(directory pass, full pass, remote volume) in seconds; 0 turns a timer off. Unset settings get
-    the defaults, shorter on a network volume."""
-    quick, full = settings.reconcile_interval, settings.full_reconcile_interval
-    remote = is_remote_fs(mount_type(settings.root))
-    if quick is None:
-        quick = REMOTE_RESCAN_S if remote else DEFAULT_RESCAN_S
-    if full is None:
-        full = REMOTE_FULL_RESCAN_S if remote else DEFAULT_FULL_RESCAN_S
-    return max(0.0, float(quick)), max(0.0, float(full)), remote
 
 
 def _lower_priority() -> None:
@@ -208,9 +150,8 @@ class Reconciler:
         if rid != self._root_id:
             kind, reason = ("quick" if rid is None else "full"), "root volume changed"
             self._root_id = rid
-        if abs((w - w0) - (m - m0)) > WAKE_JUMP_S:
-            if kind != "full":
-                kind, reason = ("full" if self.remote else "quick"), "wake or clock change"
+        if abs((w - w0) - (m - m0)) > WAKE_JUMP_S and kind != "full":
+            kind, reason = ("full" if self.remote else "quick"), "wake or clock change"
         if kind is None:
             return False
         if self.active(m):
@@ -327,118 +268,3 @@ class Reconciler:
             self._cancel.set()  # a pass still walking in the worker thread stops at its next tick
             self._executor.shutdown(wait=False, cancel_futures=True)
             self._executor = None
-
-
-INDEX_SETTLE_S = 1.0  # after a .git/index write, before asking git which files it tracks
-
-
-def _index_changed(store: Store, on_change, reconciler: Reconciler | None) -> None:
-    """git's index changed (a commit, git add -f, git rm --cached, a checkout): ask git again what
-    it ignores (a newly tracked file is no longer ignored, an untracked one may be) and which files
-    it tracks in ignore-list folders (forced past its throttle), once, shortly after (a burst of
-    writes is one query). git runs before the scan lock is taken."""
-    if getattr(store, "_index_task", None) is not None:
-        return
-
-    async def run() -> None:
-        try:
-            await asyncio.sleep(INDEX_SETTLE_S)
-            fn = functools.partial(store.refresh_ignored, force_tracked=True, git=True)
-            ch = await (reconciler._in_worker(fn) if reconciler is not None else asyncio.to_thread(fn))
-            if ch is not None:
-                await on_change(ch)
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:  # never break the watcher
-            log.warning("could not refresh git's ignored and tracked files after an index change: %s", e)
-        finally:
-            store._index_task = None
-
-    store._index_task = asyncio.get_running_loop().create_task(run())
-
-
-async def _apply_batch(store: Store, on_change, batch, reconciler: Reconciler | None) -> None:
-    paths = [os.path.normpath(p) for _, p in batch]
-    ignored = getattr(store, "ignored", None)
-    if hasattr(store, "scope_of"):
-        # events inside hidden folders (node_modules, a build's output, .git): not processed, and
-        # a big build there does not count as a large batch; a .gitignore change asks git again
-        rels = [store.scope_of(p) for p in paths]
-        # (git never reads a .gitignore inside an ignored folder, so those are skipped)
-        if ignored is not None and any(r and ignored.is_rule_path(r)
-                                       and (r == ".git/info/exclude" or not store.in_hidden_dir(r)) for r in rels):
-            ch0 = await (reconciler._in_worker(store.refresh_ignored) if reconciler is not None
-                         else asyncio.to_thread(store.refresh_ignored))
-            if ch0 is not None:
-                await on_change(ch0)
-        if getattr(store, "hiding", None) is not None and ".git/index" in rels:
-            _index_changed(store, on_change, reconciler)  # a commit or git add: tracked keep
-        paths = [p for p, r in zip(paths, rels) if not (r and store.in_hidden_dir(r))]
-    if reconciler is not None:
-        if len(paths) >= BIG_BATCH:  # where a busy watcher drops or coalesces events
-            reconciler.request("quick", "large batch", delay=BIG_BATCH_DELAY_S)
-            reconciler.request_full_after_burst()
-        base = os.path.basename(store.root)
-        root_hit = [p for p in paths if p == store.root
-                    or (os.path.basename(p) == base and os.path.realpath(p) == store.root)]
-        if root_hit:  # the root's own metadata: re-list what changed, not a full rescan
-            reconciler.request("quick", "root changed")
-            paths = [p for p in paths if p not in root_hit]
-    scopes = store.scopes_for_paths(paths)
-    if reconciler is not None and "" in scopes:
-        reconciler.request("full", "path outside the root")  # differently spelled, unknown: check all
-        scopes = [s for s in scopes if s]
-    if not scopes:
-        return
-    ch = await asyncio.to_thread(store.apply_scopes, scopes)
-    if ch is not None:
-        await on_change(ch)
-
-
-async def watch_loop(store: Store, on_change, stop: asyncio.Event, reconciler: Reconciler | None = None, *,
-                     awatch=None, retry_max: float = WATCH_RETRY_MAX_S) -> None:
-    """watchfiles-based watcher; on_change(Change) is awaited for each non-empty diff.
-
-    If the watcher fails or ends it is restarted (backoff 1, 2, 4 ... s up to retry_max); each start
-    asks the reconciler for a full pass WATCH_SETTLE_S later, for what changed while nothing was
-    listening (also the gap between the startup scan and the first start). A start that fails
-    before then withdraws its request: while the watcher is down the degraded timers cover it,
-    and a watcher failing on every start does not cause a full pass per attempt."""
-    if awatch is None:
-        from watchfiles import awatch
-    failures = 0
-    started = False
-    while not stop.is_set():
-        reason = "watcher restarted" if started else "watcher started"
-        if reconciler is not None:
-            reconciler.request("full", reason, delay=WATCH_SETTLE_S)
-            reconciler.watcher_up = True
-        started = True
-        t_start = time.monotonic()
-        try:
-            async for batch in awatch(store.root, recursive=True, watch_filter=None,
-                                      stop_event=stop, debounce=400, step=WATCH_STEP_MS):
-                failures = 0
-                await _apply_batch(store, on_change, batch, reconciler)
-            if stop.is_set():
-                return
-            failures += 1
-            log.warning("file watcher ended; restarting it")
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:
-            failures += 1
-            if failures == 1:
-                log.warning("file watcher failed (%s); restarting it, backstop passes meanwhile", e, exc_info=True)
-            else:
-                log.warning("file watcher failed again (%s)", e)
-        finally:
-            if reconciler is not None:
-                reconciler.watcher_up = False
-                if time.monotonic() - t_start < WATCH_SETTLE_S:
-                    reconciler.cancel("full", reason)
-        try:
-            await asyncio.wait_for(stop.wait(), timeout=min(retry_max, 2.0 ** (failures - 1)))
-            return
-        except TimeoutError:
-            pass

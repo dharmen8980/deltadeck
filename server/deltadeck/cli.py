@@ -24,7 +24,7 @@ def self_check() -> None:
     from .docx.convert import convert_docx
     from .search import CONTENTLESS_DELETE, TOKENIZE
 
-    # reconcile.py imports watchfiles lazily: check its native (FSEvents/inotify) extension made it into the bundle
+    # watch/watcher.py imports watchfiles lazily: check its native (FSEvents/inotify) extension made it into the bundle
     from watchfiles import _rust_notify  # noqa: F401
 
     # the search index's table: contentless FTS5, its tokenizer, and contentless_delete when SQLite has it
