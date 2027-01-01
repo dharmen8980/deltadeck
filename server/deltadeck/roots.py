@@ -20,6 +20,8 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
+from .api.app import create_app
+from .api.config_payload import config_payload
 from .api.constants import ALLOWED_HOSTS, ROOT_GATE_METHODS
 from .api.gates import RootGate
 from .api.messages import NO_FOLDER_SELECTED, NOT_FOUND
@@ -28,7 +30,7 @@ from .api.paths import API_CONFIG, API_REST, REST, ROOTS_PREFIX, is_gated_path
 from .api.responses import no_store_json
 from .api.routing import read_route
 from .api.security import SecurityMiddleware, loopback_origins, same_site_request
-from .app import config_payload, create_app, mount_ui
+from .api.ui import mount_ui
 from .config.defaults import RECENT_MAX
 from .config.settings import ConfigError, Settings
 from .config.state import load_state, save_state

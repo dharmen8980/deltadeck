@@ -21,12 +21,13 @@ def self_check() -> None:
     import sqlite3
     import zipfile
 
-    from . import app, desktop  # noqa: F401 - import errors are the check
-    from .docx.convert import convert_docx
-    from .search import CONTENTLESS_DELETE, TOKENIZE
-
     # watch/watcher.py imports watchfiles lazily: check its native (FSEvents/inotify) extension made it into the bundle
     from watchfiles import _rust_notify  # noqa: F401
+
+    from . import desktop  # noqa: F401 - import errors are the check
+    from .api import app  # noqa: F401
+    from .docx.convert import convert_docx
+    from .search import CONTENTLESS_DELETE, TOKENIZE
 
     # the search index's table: contentless FTS5, its tokenizer, and contentless_delete when SQLite has it
     db = sqlite3.connect(":memory:")
@@ -95,7 +96,13 @@ def main(argv: list[str] | None = None) -> None:
 
 def _run_desktop(settings) -> None:
     """Child of the Electron shell: bridge picker + renderer, ready line on stdout, exit on stdin EOF."""
-    from .desktop import GRACEFUL_S, BridgeClient, bridge_picker, make_server, start_stdin_watchdog
+    from .desktop import (
+        GRACEFUL_S,
+        BridgeClient,
+        bridge_picker,
+        make_server,
+        start_stdin_watchdog,
+    )
 
     print(f"[deltadeck] desktop mode; bridge {settings.bridge_url}", file=sys.stderr)
     app = RootSwitcher(settings, picker=bridge_picker(BridgeClient(settings.bridge_url, settings.bridge_token)))

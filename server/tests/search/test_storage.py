@@ -126,7 +126,7 @@ def test_corruption_while_running_resets(root, idir):
 
 
 def test_data_dir_inside_root_uses_temp_file(root):
-    from deltadeck.app import search_index_dir
+    from deltadeck.api.services import search_index_dir
 
     write(root / "a.md", "zqtemp\n")
     before = sorted(os.listdir(root))

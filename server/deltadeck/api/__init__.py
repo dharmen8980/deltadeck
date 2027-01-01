@@ -1,3 +1,5 @@
-"""The HTTP layer shared by a root's app (app.py), the outer RootSwitcher (roots.py) and the route
+"""The HTTP layer: a root's app (app: create_app over services, lifespan, core_routes, file_routes,
+events and ui), the pieces shared with the outer RootSwitcher (deltadeck.roots) and the feature route
 modules: route paths, header names, messages, limits, JSON replies, the auth gates, the multipart
-parser and the security middleware. Imports nothing from the viewer's features (no import cycle)."""
+parser, the security middleware and the /api/config body. Only app, services, lifespan and the
+route modules import the viewer's features."""

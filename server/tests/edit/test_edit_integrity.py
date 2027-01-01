@@ -7,7 +7,7 @@ import os
 import unicodedata
 
 import pytest
-from deltadeck.app import create_app
+from deltadeck.api.app import create_app
 from deltadeck.config import ConfigError, Settings
 from helpers.fs import case_insensitive, snapshot_fs, write
 from helpers.server import running

@@ -11,6 +11,9 @@ EDIT_METHODS = ("GET", "HEAD", "POST", "PUT", "DELETE")  # below /api/edit (Edit
 MUTATING_METHODS = ("POST", "PUT", "DELETE")  # edit requests that must send a body of the right type
 ROOT_GATE_METHODS = ("GET", "HEAD", "POST")  # below /api/roots, /api/seen, /api/hiding (RootGate)
 
+# FastAPI's telemetry hooks, all off (new_app)
+NO_TELEMETRY = {"tracing": False, "metrics": False, "logs": False, "operation_spans": False, "auto_configure": False}
+
 MAX_UPLOAD_FILES = 20  # files per /api/edit/upload request (also in /api/config)
 MAX_UPLOAD_FIELDS = 20  # non-file form fields per upload request
 
