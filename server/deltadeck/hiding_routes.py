@@ -9,21 +9,24 @@ from collections.abc import Callable
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import ConfigDict, Field, StrictBool
 
-from .errors import no_store_json
+from .api.constants import ROOT_GATE_METHODS
+from .api.messages import CROSS_SITE_REFUSED, NO_FOLDER_SELECTED, NOT_FOUND
+from .api.models import ClientBody
+from .api.paths import HIDING_PREFIX, REST
+from .api.responses import no_store_json
+from .api.routing import read_route
+from .api.security import same_site_request
 from .hidden import count_files
 from .hiding import MAX_ADD, MAX_RULES, HidingError
-from .http_common import HIDING_PREFIX, same_site_request
 
-CLIENT_ID_MAX = 64
 COUNT_PATHS_MAX = 50  # paths per /api/hiding/count request
 
 
-class HidingUpdate(BaseModel):
+class HidingUpdate(ClientBody):
+    """`client` is echoed in the "hiding" SSE event."""
     model_config = ConfigDict(extra="forbid")  # an old client's hide_paths or builtin: 422
-    root: str
-    client: str | None = Field(None, max_length=CLIENT_ID_MAX)  # echoed in the "hiding" SSE event
     hide_git: StrictBool | None = None
     hide_dot: StrictBool | None = None
     add_rules: list[str] | None = Field(None, max_length=MAX_ADD)
@@ -42,26 +45,28 @@ def register_hiding_routes(app: FastAPI, current: Callable[[], object | None]) -
     def ctx(root: str | None):
         inner = current()
         if inner is None:
-            return j({"detail": "no folder selected"}, 409)
+            return j({"detail": NO_FOLDER_SELECTED}, 409)
         if root != inner.settings.root:
             return j({"detail": "folder changed"}, 409)
         return inner.app.state.hiding
 
-    @app.api_route(HIDING_PREFIX, methods=["GET", "HEAD"])
-    async def hiding_get(request: Request, root: str | None = None):
+    def read_ctx(request: Request, root: str | None):
+        """ctx() of a GET, which RootGate lets through: refuse cross-site reads first."""
         if not same_site_request(request):
-            return j({"detail": "cross-site requests are refused"}, 403)
-        hiding = ctx(root)
+            return j({"detail": CROSS_SITE_REFUSED}, 403)
+        return ctx(root)
+
+    @read_route(app, HIDING_PREFIX)
+    async def hiding_get(request: Request, root: str | None = None):
+        hiding = read_ctx(request, root)
         if isinstance(hiding, JSONResponse):
             return hiding
         return j(await asyncio.to_thread(hiding.state))  # state() may detect git (a subprocess)
 
-    @app.api_route(HIDING_PREFIX + "/items", methods=["GET", "HEAD"])
+    @read_route(app, HIDING_PREFIX + "/items")
     async def hiding_items(request: Request, root: str | None = None):
         """What is hidden in the folder (the Hidden files dialog); asks git first (throttled)."""
-        if not same_site_request(request):
-            return j({"detail": "cross-site requests are refused"}, 403)
-        hiding = ctx(root)
+        hiding = read_ctx(request, root)
         if isinstance(hiding, JSONResponse):
             return hiding
         reveal = current().settings.allow_reveal
@@ -73,12 +78,10 @@ def register_hiding_routes(app: FastAPI, current: Callable[[], object | None]) -
             await hiding.publish(changes, state=False)
         return j(body)
 
-    @app.api_route(HIDING_PREFIX + "/count", methods=["GET", "HEAD"])
+    @read_route(app, HIDING_PREFIX + "/count")
     async def hiding_count(request: Request, root: str | None = None, path: list[str] = Query(default=[])):
         """Bounded file counts below hidden items (hidden.count_files)."""
-        if not same_site_request(request):
-            return j({"detail": "cross-site requests are refused"}, 403)
-        hiding = ctx(root)
+        hiding = read_ctx(request, root)
         if isinstance(hiding, JSONResponse):
             return hiding
         if not 1 <= len(path) <= COUNT_PATHS_MAX:
@@ -105,6 +108,6 @@ def register_hiding_routes(app: FastAPI, current: Callable[[], object | None]) -
         await hiding.publish((), b.client, state=hiding.version != before)
         return j({**state, "applied": applied})
 
-    @app.api_route(HIDING_PREFIX + "/{rest:path}", methods=["GET", "HEAD", "POST"])
+    @app.api_route(HIDING_PREFIX + REST, methods=list(ROOT_GATE_METHODS))
     async def hiding_not_found(rest: str):
-        return j({"detail": "Not Found"}, 404)
+        return j({"detail": NOT_FOUND}, 404)

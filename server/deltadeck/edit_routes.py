@@ -1,144 +1,27 @@
-"""HTTP layer for editing: the /api/edit/* auth gate (pure ASGI) and the routes."""
+"""HTTP routes for editing (/api/edit/*). The auth gate in front of them is api.gates.EditGate;
+uploads go through api.multipart."""
 
 from __future__ import annotations
 
 import asyncio
-import hmac
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, ConfigDict, Field
-from starlette.formparsers import MultiPartException, MultiPartParser
+from pydantic import ConfigDict, Field
+from starlette.formparsers import MultiPartException
 
+from .api.constants import MAX_UPLOAD_FIELDS, MAX_UPLOAD_FILES
+from .api.headers import HISTORY_SHA256, HISTORY_SIZE, HISTORY_TRUNCATED, NO_STORE
+from .api.models import LenientBody
+from .api.multipart import LimitedMultiPart, UploadTooLarge
+from .api.paths import EDIT_PREFIX, EDIT_UPLOAD
+from .api.routing import read_route
 from .config import truthy
 from .edit import EditError, Editor
-from .http_common import send_json
-
-EDIT_PREFIX = "/api/edit"
-DEV_UI_PORT = 3000  # `next dev` (its /api proxy forwards the browser's Origin)
-MAX_UPLOAD_FILES = 20
-EDIT_METHODS = {"GET", "HEAD", "POST", "PUT", "DELETE"}
-MUTATING = {"POST", "PUT", "DELETE"}
 
 
-def is_edit_path(path: str) -> bool:
-    return path == EDIT_PREFIX or path.startswith(EDIT_PREFIX + "/")
-
-
-class _BodyTooLarge(Exception):
-    pass
-
-
-class EditGate:
-    """Guards every /api/edit/* request (all methods). Sits inside TrustedHostMiddleware, so a
-    foreign Host is still a 400. Disabled -> 403 for everything below /api/edit."""
-
-    def __init__(self, app, *, token: str | None, origins: set[str], json_max: int, upload_max: int):
-        self.app = app
-        self.token = token.encode() if token else None
-        self.origins = origins
-        self.json_max = json_max
-        self.upload_max = upload_max
-
-    def _refusal(self, scope) -> tuple[int, str] | None:
-        if self.token is None:
-            return 403, "editing disabled"
-        method = scope["method"]
-        if method not in EDIT_METHODS:
-            return 405, "Method Not Allowed"
-        headers: dict[bytes, list[bytes]] = {}
-        for k, v in scope.get("headers", []):
-            headers.setdefault(k.lower(), []).append(v)
-        tok = headers.get(b"x-edit-token", [])
-        if len(tok) != 1 or not hmac.compare_digest(tok[0], self.token):
-            return 403, "missing or invalid edit token"
-        sfs = headers.get(b"sec-fetch-site", [])
-        if any(v.strip().lower() != b"same-origin" for v in sfs):
-            return 403, "cross-site edit requests are refused"
-        for o in headers.get(b"origin", []):
-            if o.decode("latin-1").strip().lower() not in self.origins:
-                return 403, "edit requests from this origin are refused"
-        if method in MUTATING:
-            ct = b";".join(headers.get(b"content-type", [])).split(b";", 1)[0].strip().lower()
-            want = b"multipart/form-data" if scope["path"] == EDIT_PREFIX + "/upload" else b"application/json"
-            if ct != want:
-                return 403, f"content-type must be {want.decode()}"
-        return None
-
-    async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or not is_edit_path(scope["path"]):
-            return await self.app(scope, receive, send)
-        refusal = self._refusal(scope)
-        if refusal is not None:
-            extra = [(b"allow", b"GET, HEAD, POST, PUT, DELETE")] if refusal[0] == 405 else []
-            return await send_json(send, refusal[0], {"detail": refusal[1]}, extra)
-
-        limit = self.upload_max if scope["path"] == EDIT_PREFIX + "/upload" else self.json_max
-        for k, v in scope.get("headers", []):
-            if k.lower() == b"content-length":
-                try:
-                    if int(v) > limit:
-                        return await send_json(send, 413, {"detail": "request body too large"})
-                except ValueError:
-                    return await send_json(send, 400, {"detail": "invalid content-length"})
-        seen = 0
-        started = exceeded = False
-
-        async def limited_receive():
-            nonlocal seen, exceeded
-            msg = await receive()
-            if msg["type"] == "http.request":
-                seen += len(msg.get("body", b""))
-                if seen > limit:
-                    exceeded = True
-                    raise _BodyTooLarge()
-            return msg
-
-        async def tracking_send(msg):
-            nonlocal started
-            if exceeded:  # the framework turned our exception into its own error: report a 413
-                if msg["type"] == "http.response.start" and not started:
-                    started = True
-                    await send_json(send, 413, {"detail": "request body too large"})
-                return
-            if msg["type"] == "http.response.start":
-                started = True
-            await send(msg)
-
-        try:
-            await self.app(scope, limited_receive, tracking_send)
-        except _BodyTooLarge:
-            if not started:
-                await send_json(send, 413, {"detail": "request body too large"})
-
-
-class _UploadTooLarge(Exception):
-    pass
-
-
-class _LimitedMultiPart(MultiPartParser):
-    """Starlette's streaming parser with a per-file byte limit enforced while the data arrives
-    (parts are spooled in memory / the system temp dir, never inside the root)."""
-
-    def __init__(self, *a, file_limit: int, **kw):
-        super().__init__(*a, **kw)
-        self.file_limit = file_limit
-        self._file_bytes = 0
-
-    def on_part_begin(self) -> None:
-        super().on_part_begin()
-        self._file_bytes = 0
-
-    def on_part_data(self, data: bytes, start: int, end: int) -> None:
-        if self._current_part.file is not None:
-            self._file_bytes += end - start
-            if self._file_bytes > self.file_limit:
-                raise _UploadTooLarge()
-        super().on_part_data(data, start, end)
-
-
-class _Body(BaseModel):
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+class _Body(LenientBody):
+    model_config = ConfigDict(populate_by_name=True)  # MoveBody/CopyBody also accept "src"
 
 
 class SaveBody(_Body):
@@ -181,7 +64,7 @@ class HistoryRestoreBody(_Body):
 
 def register_edit_routes(app: FastAPI, editor: Editor, on_change) -> None:
     def err(e: EditError) -> JSONResponse:
-        return JSONResponse(e.body(), status_code=e.status, headers={"Cache-Control": "no-store"})
+        return JSONResponse(e.body(), status_code=e.status, headers=NO_STORE)
 
     async def run(fn, *args):
         try:
@@ -199,7 +82,7 @@ def register_edit_routes(app: FastAPI, editor: Editor, on_change) -> None:
             return err(e)
 
     def get(path: str):
-        return app.api_route(EDIT_PREFIX + path, methods=["GET", "HEAD"])
+        return read_route(app, EDIT_PREFIX + path)
 
     @app.put(EDIT_PREFIX + "/file")
     async def edit_save(b: SaveBody):
@@ -244,8 +127,8 @@ def register_edit_routes(app: FastAPI, editor: Editor, on_change) -> None:
             return res
         man, data, truncated = res
         return Response(data, media_type="text/plain; charset=utf-8", headers={
-            "Cache-Control": "no-store", "X-History-Truncated": "1" if truncated else "0",
-            "X-History-Sha256": man["sha256"], "X-History-Size": str(man["size"])})
+            **NO_STORE, HISTORY_TRUNCATED: "1" if truncated else "0",
+            HISTORY_SHA256: man["sha256"], HISTORY_SIZE: str(man["size"])})
 
     @app.post(EDIT_PREFIX + "/history/restore")
     async def edit_history_restore(b: HistoryRestoreBody):
@@ -255,13 +138,13 @@ def register_edit_routes(app: FastAPI, editor: Editor, on_change) -> None:
     async def edit_audit(limit: int = 100):
         return await read(editor.audit_recent, limit)
 
-    @app.post(EDIT_PREFIX + "/upload")
+    @app.post(EDIT_UPLOAD)
     async def edit_upload(request: Request):
-        parser = _LimitedMultiPart(request.headers, request.stream(), max_files=MAX_UPLOAD_FILES,
-                                   max_fields=20, file_limit=editor.s.upload_max_bytes)
+        parser = LimitedMultiPart(request.headers, request.stream(), max_files=MAX_UPLOAD_FILES,
+                                  max_fields=MAX_UPLOAD_FIELDS, file_limit=editor.s.upload_max_bytes)
         try:
             form = await parser.parse()
-        except _UploadTooLarge:
+        except UploadTooLarge:
             return err(EditError(413, f"file larger than {editor.s.upload_max_bytes} bytes"))
         except MultiPartException as e:
             return err(EditError(400, e.message))
