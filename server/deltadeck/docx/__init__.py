@@ -20,5 +20,5 @@ tree), markdown, convert (one uncached conversion) and cache (the cached entry p
 from .cache import cache_clear, convert_blob_cached, convert_cached  # noqa: F401
 from .convert import convert_docx  # noqa: F401
 from .limits import DOCX_MAX  # noqa: F401
-from .result import DocxError, DocxResult  # noqa: F401
+from .result import DocxError  # noqa: F401
 from .sanitize import safe_href, sanitize, to_html  # noqa: F401
