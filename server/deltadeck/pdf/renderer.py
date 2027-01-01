@@ -36,14 +36,14 @@ READY_TIMEOUT_MS = 45_000
 NAV_TIMEOUT_MS = 20_000
 IDLE_CLOSE_S = 60.0
 IDLE_CHECK_MIN_S = 0.5  # shortest sleep of the idle closer
-READY_POLL_MS = 100  # how often the page's __PDF_READY__ is checked
+READY_POLL_MS = 100  # how often the page's __PDF_READY__ is checked (desktop: READY_POLL_MS)
 BLOCKED_KEEP = 200  # recent blocked URLs kept on the renderer
-VIEWPORT = {"width": 900, "height": 1200}
-ERROR_LINE_MAX = 300  # chars of an exception's first line in an error answer
+VIEWPORT = {"width": 900, "height": 1200}  # desktop: PDF_RENDER_WINDOW_SIZE
+ERROR_DETAIL_MAX = 300  # chars of an exception's first line in an error answer (desktop: ERROR_DETAIL_MAX)
 
 
 def _first_line(e: Exception) -> str:
-    return str(e).splitlines()[0][:ERROR_LINE_MAX] if str(e) else ""
+    return str(e).splitlines()[0][:ERROR_DETAIL_MAX] if str(e) else ""
 
 
 class PdfRenderer:
