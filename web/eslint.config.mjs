@@ -1,18 +1,12 @@
-import { defineConfig, globalIgnores } from "eslint/config";
+import { defineConfig } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import eslintBase from "../eslint.base.mjs";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  {
-    rules: {
-      "@typescript-eslint/no-unused-vars": [
-        "warn",
-        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_", ignoreRestSiblings: true },
-      ],
-    },
-  },
+  ...eslintBase,
   // Size and magic-value nudges (warnings; scripts/check-sizes.mjs is the enforced limit).
   {
     files: ["src/**/*.{ts,tsx}"],
@@ -43,14 +37,6 @@ const eslintConfig = defineConfig([
     files: ["test/**/*.ts"],
     rules: { "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }] },
   },
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
 ]);
 
 export default eslintConfig;
