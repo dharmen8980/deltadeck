@@ -164,9 +164,7 @@ export function DataTable({
     if (el) setWidths(columnWidths(el, header, rows, width, lastRow));
   }, [header, rows, width, lastRow]);
 
-  // Find in the file (components/find/): every cell in display order, from the data (only the
-  // rows in view are rendered; `reveal` renders a match's), header first; a new order (sorting)
-  // or data is a new text.
+  // Find in the file (hooks/viewers/use-table-find.ts); the header labels also head a copied page.
   const labels = useTableFind(ref, header, width, display, sync, setIfNew);
 
   // a new page: its target row in view (rendered or not), else the table's top (when scrolled past it)
@@ -188,7 +186,7 @@ export function DataTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowOffset, highlightRow, scrollKey]);
 
-
+  // Copying (hooks/viewers/use-table-copy.ts): Cmd/Ctrl+A and selections past the rendered rows.
   const { onCopy, topSpacer, bottomSpacer } = useTableCopy(ref, bodyRef, labels, display, width);
 
   return (

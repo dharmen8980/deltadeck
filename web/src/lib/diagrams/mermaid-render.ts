@@ -80,7 +80,6 @@ export function renderMermaid(raw: string, dark: boolean): Promise<Rendered> {
   return job;
 }
 
-
 const unquote = (t: string) => t.trim().replace(/^(["'])(.*)\1$/, "$2").trim();
 
 /** Title of a diagram: front-matter `title:`, `accTitle:`, or a `title ...` line (gantt, pie, ...). */
