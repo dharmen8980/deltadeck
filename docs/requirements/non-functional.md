@@ -145,14 +145,14 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-MEM-CAP-01 | Open-file cache | 40 files / 30 MB / 4 MB per item | web/src/lib/file-cache.ts:27 | file-cache-core.test.ts::FileStore drops the least recently used paths beyond its limits |
 | NFR-MEM-CAP-02 | File info entries cached | 200 | web/src/lib/file-cache.ts:30 | UNTESTED |
-| NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/shiki.ts:184, 213-215; components/viewers/mermaid-viewer.tsx:47 | render-cache.test.ts (LruCache) |
+| NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts:5-9; web/src/lib/highlight/render.ts:45, 74-78; components/viewers/mermaid-viewer.tsx:47 | render-cache.test.ts (LruCache) |
 | NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/index.ts:144 (LruCache) | outline-index.test.ts::cache… |
 | NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx.py:50-51 | documents/test_docx_cache.py::test_cache_is_bounded |
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers.py:31-32 | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search.py:53 | UNTESTED |
 | NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | store.py:909 | UNTESTED |
 | NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen.py:38-41 | seen/test_db.py::test_limits_and_pruning |
-| NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx:31-36 | code-window.test.ts; virtual-rows.test.ts |
+| NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx:31-36 | highlight/code-window.test.ts; virtual-rows.test.ts |
 | NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots.py:315-354 | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
 
 ## Limits and thresholds
@@ -309,11 +309,11 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-WEB-01 | Highlighting cut-off (code → text viewer; JSON/markdown lose colour) | 300 KB | web/src/lib/code-lines.ts:7 | UNTESTED |
+| NFR-LIMIT-WEB-01 | Highlighting cut-off (code → text viewer; JSON/markdown lose colour) | 300 KB | web/src/lib/highlight/code-lines.ts:7 | UNTESTED |
 | NFR-LIMIT-WEB-04 | Prefetch: max size / kinds / concurrency | 300 KB; markdown, mermaid, code, json; 2 | web/src/lib/file-cache.ts:155-158 | file-cache-core.test.ts::PrefetchQueue runs at most… |
 | NFR-LIMIT-WEB-05 | Hover before prefetch | 80 ms (mousedown at once) | web/src/components/file-tree.tsx:256, 269 | UNTESTED |
-| NFR-LIMIT-WEB-07 | Highlight plan: first lines / context / slice / chunk | 100 / 50 / 8 ms / 10-2000 lines | web/src/lib/highlight-plan.ts:8-12, 45 | highlight-plan.test.ts (3) |
-| NFR-LIMIT-WEB-08 | Grammars warmed at idle | python, typescript, tsx, markdown, json …; 3 s idle timeout | web/src/lib/shiki.ts:294-307, 327 | UNTESTED |
+| NFR-LIMIT-WEB-07 | Highlight plan: first lines / context / slice / chunk | 100 / 50 / 8 ms / 10-2000 lines | web/src/lib/highlight/constants.ts:12-19; web/src/lib/highlight/highlight-plan.ts:39 | highlight/highlight-plan.test.ts (3) |
+| NFR-LIMIT-WEB-08 | Grammars warmed at idle | python, typescript, tsx, markdown, json …; 3 s idle timeout | web/src/lib/highlight/warm-samples.ts:5-20; web/src/lib/highlight/constants.ts:22-24; web/src/lib/highlight/warm.ts:27 | UNTESTED |
 | NFR-LIMIT-WEB-09 | afterPaint idle timeout / fallback | 300 / 16 ms | web/src/lib/util/scheduling.ts:7 (FRAME_MS in lib/constants/layout.ts) | UNTESTED |
 | NFR-LIMIT-WEB-10 | Text viewer chunk / max / auto-loads on change / find reads | 256 KB / 1 MB / 4 / 32 MB | web/src/components/viewers/text-viewer.tsx:20-25 | UNTESTED |
 | NFR-LIMIT-WEB-11 | Find: max matches / budget / worker timeout / main-thread max / worker idle | 5000 / 400 ms / 2000 ms / 1 MB / 30 s | web/src/lib/find/core.ts:20-22; web/src/lib/find/run.ts:23-25; web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | find.test.ts::cap…, ::budget…, ::runFind… |
