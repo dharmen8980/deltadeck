@@ -245,7 +245,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-LIMIT-PDF-01 | Page-ready / navigation timeouts | 45 s / 20 s | pdf/renderer.py (READY_TIMEOUT_MS, NAV_TIMEOUT_MS) | desktop/test_pdf_via_bridge.py::test_pdf_error_mapping (indirect) |
 | NFR-LIMIT-PDF-02 | Headless Chrome idle close | 60 s | pdf/renderer.py (IDLE_CLOSE_S) | documents/test_pdf.py::test_idle_closer_closes_at_the_idle_deadline |
-| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf/job.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/components/print-document.tsx (PAPER); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
+| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf/job.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/lib/print/layout.ts (PAPER, MARGIN); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
 | NFR-LIMIT-PDF-04 | Stale Chrome profile swept after | 600 s | pdf/chrome.py (STALE_PROFILE_S) | documents/test_pdf.py::test_sweep_stale_profiles |
 | NFR-LIMIT-PDF-05 | Bridge request / response | 1 MB / 512 MB | desktop/bridge.py (REQUEST_MAX, RESPONSE_MAX); desktop/src/constants/bridge.ts BODY_MAX | desktop/test_bridge_client.py::test_check_bridge; bridge/http.test.js::bridge refuses bad requests |
 | NFR-LIMIT-PDF-06 | Extra time for the bridge PDF round trip | 60 s Python; 30 s Electron (shorter on purpose) | desktop/pdf.py (PDF_SLACK_S); desktop/src/constants/pdf.ts PRINT_SLACK_MS | bridge/within.test.js::within: settles, times out, never leaks |
@@ -355,7 +355,7 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config.py (EDIT_MAX_BYTES); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | UNTESTED |
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
-| NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/components/print-document.tsx (PAPER) | UNTESTED |
+| NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/lib/print/layout.ts (PAPER, MARGIN) | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf/job.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding/limits.py (MAX_ADD); web/src/components/hidden-files-dialog.tsx (ADD_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding/limits.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |

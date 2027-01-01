@@ -11,6 +11,7 @@ import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/
 import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
 import { PDF_PARAM, ROUTE_PARAM } from "@/lib/constants/url-params";
 import { nextFrame, sleep } from "@/lib/util/scheduling";
+import { contentBox, firstHeading, fitFiguresAfterHeadings, pageCss, prefersLandscape, svgSize } from "@/lib/print/layout";
 
 declare global {
   interface Window {
@@ -21,88 +22,10 @@ declare global {
   }
 }
 
-// Page geometry in mm. The margins match MARGINS in server/deltadeck/pdf/job.py.
-const PAPER: Record<string, [number, number]> = { a4: [210, 297], letter: [215.9, 279.4] };
-const MARGIN = { top: 18, bottom: 16, left: 16, right: 16 };
-
-const MM = 96 / 25.4; // CSS px per mm
-// Space taken by a figure's own padding, border and margins (see --pdf-figure-max-h).
-const FIGURE_CHROME_MM = 24;
-
-const isHeading = (el: Element | null): boolean => !!el && /^H[1-6]$/.test(el.tagName);
-
-/** Block-level figures of the article: a paragraph holding only images, or a diagram. */
-function isFigureBlock(el: Element): boolean {
-  if (el.matches(".mermaid-figure")) return true;
-  if (el.tagName === "IMG") return true;
-  return el.tagName === "P" && !!el.querySelector("img") && !(el.textContent ?? "").trim();
-}
-
-/**
- * Figures are capped at about the printable height, so a heading (or a heading and a short
- * lead-in line) right before a tall figure cannot share its page; Chrome then keeps the
- * figure whole and leaves the heading alone on a page. Shrink such figures by the height of
- * that lead so heading and figure fit on one page together.
- */
-function fitFiguresAfterHeadings(article: HTMLElement, contentHmm: number) {
-  for (const child of Array.from(article.children)) {
-    if (!(child instanceof HTMLElement) || !isFigureBlock(child)) continue;
-    child.style.removeProperty("--pdf-figure-max-h");
-    let lead: HTMLElement | null = null;
-    let prev = child.previousElementSibling;
-    if (prev instanceof HTMLElement && !isHeading(prev) && prev.tagName === "P" &&
-        prev.getBoundingClientRect().height < 20 * MM && isHeading(prev.previousElementSibling)) {
-      lead = prev;
-      prev = prev.previousElementSibling;
-      lead.style.breakAfter = "avoid"; // the lead-in line travels with its figure
-    }
-    while (isHeading(prev)) {
-      lead = prev as HTMLElement;
-      prev = lead.previousElementSibling;
-    }
-    if (!lead) continue;
-    const leadMm = (child.getBoundingClientRect().top - lead.getBoundingClientRect().top) / MM;
-    if (leadMm <= 0 || leadMm > contentHmm / 3) continue;
-    const maxMm = Math.floor(contentHmm - leadMm - FIGURE_CHROME_MM - 3);
-    child.style.setProperty("--pdf-figure-max-h", `${maxMm}mm`);
-  }
-}
-
-/** Natural size of a rendered mermaid SVG (viewBox), or null. */
-function svgSize(svg: SVGSVGElement | null): [number, number] | null {
-  if (!svg) return null;
-  const vb = svg.viewBox?.baseVal;
-  if (vb && vb.width > 0 && vb.height > 0) return [vb.width, vb.height];
-  const r = svg.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 ? [r.width, r.height] : null;
-}
-
-/** Plain text of the first ATX h1 outside code fences, and whether it is the first block. */
-function firstHeading(md: string): { text: string; first: boolean } | null {
-  let fence: string | null = null;
-  let seenBlock = false;
-  for (const line of md.split("\n")) {
-    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (f) {
-      if (!fence) fence = f[1][0];
-      else if (f[1][0] === fence) fence = null;
-      seenBlock = true;
-      continue;
-    }
-    if (fence) continue;
-    const m = /^\s{0,3}#\s+(.+?)\s*#*\s*$/.exec(line);
-    if (m) {
-      const text = m[1]
-        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-        .replace(/[`*_~]/g, "")
-        .replace(/<[^>]+>/g, "")
-        .trim();
-      return text ? { text, first: !seenBlock } : null;
-    }
-    if (line.trim()) seenBlock = true;
-  }
-  return null;
-}
+/** Poll interval while diagrams, highlighted code and images are still loading. */
+const PENDING_POLL_MS = 100;
+/** Extra wait after the last frames, for failed images to swap to their placeholders. */
+const SETTLE_MS = 50;
 
 interface Loaded {
   config: AppConfig;
@@ -164,16 +87,8 @@ export function PrintDocument() {
   );
 
   // Page box: @page size/margins and the printable height used to scale figures.
-  const [pw, ph] = PAPER[paperKey];
-  const [pageW, pageH] = landscape ? [ph, pw] : [pw, ph];
-  const contentW = pageW - MARGIN.left - MARGIN.right;
-  const contentH = pageH - MARGIN.top - MARGIN.bottom;
-  const pageCss =
-    `@page { size: ${paperKey === "a4" ? "A4" : "letter"} ${landscape ? "landscape" : "portrait"}; ` +
-    `margin: ${MARGIN.top}mm ${MARGIN.right}mm ${MARGIN.bottom}mm ${MARGIN.left}mm; }\n` +
-    `:root { --pdf-content-w: ${contentW}mm; --pdf-content-h: ${contentH}mm; }\n` +
-    // Only on this page (not `html:has(.pdf-doc)` in globals.css: see the note there).
-    `html, body { background: #fff !important; color: #111 !important; min-height: 0; height: auto; }`;
+  const { contentH } = contentBox(paperKey, landscape);
+  const css = pageCss(paperKey, landscape);
 
   useEffect(() => {
     document.title = title;
@@ -216,22 +131,16 @@ export function PrintDocument() {
         const pending = root.querySelectorAll("[data-pdf-pending]").length;
         const loadingImgs = Array.from(root.querySelectorAll("img")).filter((i) => !i.complete).length;
         if (!pending && !loadingImgs) break;
-        await sleep(100);
+        await sleep(PENDING_POLL_MS);
       }
       await document.fonts.ready;
       // orientation=auto for a standalone diagram: pick the orientation that prints it larger.
       if (autoOrientation && autoLandscape === null) {
-        let pick = false;
         const size = isMermaid ? svgSize(root.querySelector<SVGSVGElement>(".pdf-mermaid-file .mermaid-diagram svg")) : null;
+        let pick = false;
         if (size) {
           const cover = root.querySelector<HTMLElement>(".pdf-cover");
-          const coverMm = cover ? (cover.getBoundingClientRect().height + 16) / MM : 25;
-          const [w, h] = size;
-          const fit = (cw: number, ch: number) => Math.min(cw / w, Math.max(ch - coverMm, 10) / h);
-          const [aw, ah] = PAPER[paperKey];
-          const portrait = fit(aw - MARGIN.left - MARGIN.right, ah - MARGIN.top - MARGIN.bottom);
-          const land = fit(ah - MARGIN.left - MARGIN.right, aw - MARGIN.top - MARGIN.bottom);
-          pick = land > portrait * 1.15;
+          pick = prefersLandscape(size, cover ? cover.getBoundingClientRect().height : null, paperKey);
         }
         if (cancelled) return;
         setAutoLandscape(pick); // re-runs this effect with the final page size
@@ -241,7 +150,7 @@ export function PrintDocument() {
       // Let failed images swap to their placeholders and layout settle.
       await nextFrame();
       await nextFrame();
-      await sleep(50);
+      await sleep(SETTLE_MS);
       if (cancelled) return;
       const article = root.querySelector<HTMLElement>("article");
       if (article) {
@@ -269,7 +178,7 @@ export function PrintDocument() {
 
   return (
     <div ref={docRef} className="pdf-doc">
-      <style>{pageCss}</style>
+      <style>{css}</style>
       {fatal ? (
         <div className="pdf-fatal">
           <h1>Could not export {path || "document"}</h1>
