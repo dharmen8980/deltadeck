@@ -1,6 +1,7 @@
 """Finding git and the repository: not a repo, the off setting, the git setting, an unborn HEAD, and
 detection retries after timeouts."""
 
+import itertools
 import os
 import time
 
@@ -9,7 +10,7 @@ from deltadeck import git as gitmod
 from deltadeck.config import settings_from_args
 from helpers.fs import write
 from helpers.git import GIT, files_of, g
-from helpers.server import running
+from helpers.server import running, wait_until
 
 pytestmark = pytest.mark.skipif(GIT is None, reason="git (2.32+) not available")
 
@@ -92,11 +93,10 @@ def test_detection_keeps_retrying_while_git_times_out(repo, monkeypatch):
     monkeypatch.setattr(gitmod, "DETECT_RETRY_S", 0.2)
     with running(repo) as c:
         assert c.get("/api/config").json()["git_enabled"] is False
-        time.sleep(0.3)
-        assert c.get("/api/config").json()["git_enabled"] is False
-        time.sleep(0.3)
-        assert c.get("/api/config").json()["git_enabled"] is True
+        # poll instead of fixed sleeps: a slow runner stretched the 0.3 s steps past the backoff
+        wait_until(lambda: c.get("/api/config").json()["git_enabled"] is True, timeout=10)
         assert len(calls) == 3
+        assert all(b - a >= 0.2 * 0.9 for a, b in itertools.pairwise(calls))  # each retry waited the backoff
 
 
 def test_detection_other_failures_are_cached(tmp_path, monkeypatch):

@@ -185,6 +185,17 @@ def test_output_limit(repo):
 
 
 def test_status_timeout_is_an_error_not_a_crash(repo, monkeypatch):
-    monkeypatch.setattr(gitmod, "STATUS_TIMEOUT", 0.0001)
+    """A status query that hits its timeout answers 504. The timeout is simulated: a real git racing
+    a tiny STATUS_TIMEOUT sometimes finished first on fast machines (flaky in CI)."""
+    real, seen = gitmod.run_git, []
+
+    def fake(exe, args, **kw):
+        if "status" in args:
+            seen.append(kw.get("timeout"))
+            raise gitmod.GitError(504, "git took too long")
+        return real(exe, args, **kw)
+
+    monkeypatch.setattr(gitmod, "run_git", fake)
     with running(repo) as c:
         assert c.get("/api/git/status").status_code == 504
+    assert seen and all(t == gitmod.STATUS_TIMEOUT for t in seen)
