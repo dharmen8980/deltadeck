@@ -1,5 +1,5 @@
 import type { Element, Root, RootContent } from "hast";
-import type { ChangeMarks } from "@/lib/diff";
+import type { ChangeMarks } from "./diff.ts";
 
 const removedLabel = (count: number) => `${count} block${count === 1 ? "" : "s"} removed`;
 

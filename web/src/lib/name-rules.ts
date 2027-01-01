@@ -1,6 +1,6 @@
 // Client pre-check of new file names (mirrors the server's deny/ignore name rules; the server
 // stays authoritative). Kept free of runtime imports so node:test can load it.
-import type { AppConfig } from "@/lib/api";
+import type { AppConfig } from "./api.ts";
 
 export function utf8Length(s: string): number {
   return new TextEncoder().encode(s).byteLength;

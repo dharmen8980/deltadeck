@@ -1,0 +1,173 @@
+{
+  "server/deltadeck/__main__.py": {
+    "I001": 1
+  },
+  "server/deltadeck/app.py": {
+    "I001": 2
+  },
+  "server/deltadeck/cli.py": {
+    "I001": 2
+  },
+  "server/deltadeck/config.py": {
+    "UP037": 2
+  },
+  "server/deltadeck/desktop.py": {
+    "PLR2004": 9
+  },
+  "server/deltadeck/docx.py": {
+    "B023": 2,
+    "BLE001": 2,
+    "RUF023": 1
+  },
+  "server/deltadeck/edit.py": {
+    "I001": 1,
+    "PIE810": 1,
+    "PLR2004": 4,
+    "RUF059": 1
+  },
+  "server/deltadeck/edit_routes.py": {
+    "PLR2004": 1
+  },
+  "server/deltadeck/file_routes.py": {
+    "BLE001": 1
+  },
+  "server/deltadeck/git.py": {
+    "FURB167": 3,
+    "PLR2004": 13,
+    "PLW1510": 2,
+    "UP031": 1
+  },
+  "server/deltadeck/hidden.py": {
+    "UP035": 1
+  },
+  "server/deltadeck/hiding.py": {
+    "BLE001": 2,
+    "F821": 1,
+    "FURB188": 2,
+    "PLR2004": 1,
+    "RUF023": 1
+  },
+  "server/deltadeck/hiding_routes.py": {
+    "B008": 1
+  },
+  "server/deltadeck/names.py": {
+    "PLR2004": 2,
+    "SIM905": 1
+  },
+  "server/deltadeck/paths.py": {
+    "I001": 1,
+    "PIE810": 1
+  },
+  "server/deltadeck/pdf.py": {
+    "BLE001": 1,
+    "ISC004": 1,
+    "PLR2004": 1
+  },
+  "server/deltadeck/readers.py": {
+    "PLR1730": 1,
+    "PLR2004": 2
+  },
+  "server/deltadeck/reconcile.py": {
+    "BLE001": 1,
+    "PLR2004": 1,
+    "PLW1510": 1,
+    "SIM102": 1
+  },
+  "server/deltadeck/recovery.py": {
+    "SIM117": 1
+  },
+  "server/deltadeck/roots.py": {
+    "I001": 1,
+    "PLR2004": 1
+  },
+  "server/deltadeck/search.py": {
+    "I001": 1,
+    "PLR2004": 2
+  },
+  "server/deltadeck/seen.py": {
+    "I001": 1,
+    "PLR2004": 1,
+    "RUF100": 1
+  },
+  "server/deltadeck/store.py": {
+    "PLR2004": 2
+  },
+  "server/tests/conftest.py": {
+    "I001": 1
+  },
+  "server/tests/test_complete.py": {
+    "I001": 1
+  },
+  "server/tests/test_desktop.py": {
+    "F401": 1,
+    "I001": 1,
+    "PLW1510": 3
+  },
+  "server/tests/test_docx.py": {
+    "I001": 2,
+    "PLW1510": 1
+  },
+  "server/tests/test_edit_disabled_and_auth.py": {
+    "I001": 1
+  },
+  "server/tests/test_edit_integrity.py": {
+    "F401": 1,
+    "I001": 1,
+    "RUF015": 1
+  },
+  "server/tests/test_edit_live.py": {
+    "I001": 1
+  },
+  "server/tests/test_edit_ops.py": {
+    "I001": 1
+  },
+  "server/tests/test_edit_safety.py": {
+    "I001": 1
+  },
+  "server/tests/test_git.py": {
+    "I001": 1
+  },
+  "server/tests/test_hidden.py": {
+    "I001": 1,
+    "RUF059": 1
+  },
+  "server/tests/test_hiding.py": {
+    "I001": 1,
+    "SIM115": 5,
+    "SIM117": 1
+  },
+  "server/tests/test_large.py": {
+    "I001": 1
+  },
+  "server/tests/test_live.py": {
+    "I001": 1,
+    "PLC3002": 2,
+    "RUF059": 1,
+    "SIM117": 1
+  },
+  "server/tests/test_path_edge_cases.py": {
+    "I001": 1
+  },
+  "server/tests/test_paths.py": {
+    "I001": 1
+  },
+  "server/tests/test_pdf.py": {
+    "I001": 1
+  },
+  "server/tests/test_reconcile.py": {
+    "I001": 1
+  },
+  "server/tests/test_roots.py": {
+    "I001": 1
+  },
+  "server/tests/test_search_index.py": {
+    "I001": 2
+  },
+  "server/tests/test_security_and_api.py": {
+    "I001": 2
+  },
+  "server/tests/test_seen.py": {
+    "I001": 1,
+    "UP031": 1
+  }
+}

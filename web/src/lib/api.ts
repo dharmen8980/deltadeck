@@ -1,7 +1,7 @@
 // Typed client for the local FastAPI backend. Every request is a relative
 // same-origin `/api/...` URL; nothing in here ever talks to another host.
 
-import type { ProjectNames } from "@/lib/complete";
+import type { ProjectNames } from "./complete.ts";
 
 export type FileKind =
   | "markdown"

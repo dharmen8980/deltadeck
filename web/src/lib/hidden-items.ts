@@ -1,6 +1,6 @@
 // The Hidden files dialog's pure helpers (no DOM, no React, no "@/" value imports): unit tested
 // with node --test. Rows come from GET /api/hiding/items; a row's eye toggle is open when it is "visible".
-import type { HiddenCount, HiddenGroup, HiddenReason, HiddenRow } from "@/lib/api";
+import type { HiddenCount, HiddenGroup, HiddenReason, HiddenRow } from "./api.ts";
 
 export const GROUPS: { id: HiddenGroup; title: string }[] = [
   { id: "builtin", title: "Built-in" },
