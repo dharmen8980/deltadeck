@@ -92,82 +92,31 @@
   "server/deltadeck/store.py": {
     "PLR2004": 2
   },
-  "server/tests/conftest.py": {
-    "I001": 1
-  },
-  "server/tests/test_complete.py": {
-    "I001": 1
-  },
-  "server/tests/test_desktop.py": {
-    "F401": 1,
-    "I001": 1,
+  "server/tests/desktop/test_ready_and_shutdown.py": {
     "PLW1510": 3
   },
-  "server/tests/test_docx.py": {
-    "I001": 2,
+  "server/tests/documents/test_docx_cache.py": {
     "PLW1510": 1
   },
-  "server/tests/test_edit_disabled_and_auth.py": {
-    "I001": 1
-  },
-  "server/tests/test_edit_integrity.py": {
-    "F401": 1,
-    "I001": 1,
+  "server/tests/edit/test_edit_integrity.py": {
     "RUF015": 1
   },
-  "server/tests/test_edit_live.py": {
-    "I001": 1
+  "server/tests/hiding/test_dotfiles.py": {
+    "SIM115": 1
   },
-  "server/tests/test_edit_ops.py": {
-    "I001": 1
-  },
-  "server/tests/test_edit_safety.py": {
-    "I001": 1
-  },
-  "server/tests/test_git.py": {
-    "I001": 1
-  },
-  "server/tests/test_hidden.py": {
-    "I001": 1,
+  "server/tests/hiding/test_hidden_gitignored.py": {
     "RUF059": 1
   },
-  "server/tests/test_hiding.py": {
-    "I001": 1,
-    "SIM115": 5,
+  "server/tests/hiding/test_persistence.py": {
+    "SIM115": 4,
     "SIM117": 1
   },
-  "server/tests/test_large.py": {
-    "I001": 1
+  "server/tests/seen/test_routes.py": {
+    "UP031": 1
   },
-  "server/tests/test_live.py": {
-    "I001": 1,
+  "server/tests/tree/test_live.py": {
     "PLC3002": 2,
     "RUF059": 1,
     "SIM117": 1
-  },
-  "server/tests/test_path_edge_cases.py": {
-    "I001": 1
-  },
-  "server/tests/test_paths.py": {
-    "I001": 1
-  },
-  "server/tests/test_pdf.py": {
-    "I001": 1
-  },
-  "server/tests/test_reconcile.py": {
-    "I001": 1
-  },
-  "server/tests/test_roots.py": {
-    "I001": 1
-  },
-  "server/tests/test_search_index.py": {
-    "I001": 2
-  },
-  "server/tests/test_security_and_api.py": {
-    "I001": 2
-  },
-  "server/tests/test_seen.py": {
-    "I001": 1,
-    "UP031": 1
   }
 }

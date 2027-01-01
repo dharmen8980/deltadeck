@@ -77,5 +77,8 @@ include = ["/server/deltadeck", "/hatch_build.py", "/README.md", "/LICENSE", "/p
 
 [tool.pytest.ini_options]
 testpaths = ["server/tests"]
-addopts = "-p no:cacheprovider"
+# importlib mode: test files in different folders may share a basename. Shared helpers are
+# imported as `helpers.<module>` from server/tests (pythonpath), never from conftest.
+pythonpath = ["server/tests"]
+addopts = "-p no:cacheprovider --import-mode=importlib"
 filterwarnings = ["ignore::DeprecationWarning:fastapi.testclient", "ignore:Using `httpx`"]
