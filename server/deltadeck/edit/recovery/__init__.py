@@ -3,7 +3,7 @@ Each root has its own store dir (<data>/roots/<key>); the layout of each part is
 
 from .audit import Audit
 from .history import History
-from .ids import ID_RE, RecoveryError, check_id, new_id
+from .ids import RecoveryError
 from .trash import Trash
 
-__all__ = ["ID_RE", "Audit", "History", "RecoveryError", "Trash", "check_id", "new_id"]
+__all__ = ["Audit", "History", "RecoveryError", "Trash"]
