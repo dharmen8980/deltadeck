@@ -10,7 +10,6 @@
   "web/src/components/hidden-files-dialog.tsx": 1003,
   "web/src/components/toc.tsx": 354,
   "web/src/components/viewers/data-table.tsx": 347,
-  "web/src/components/viewers/markdown-viewer.tsx": 393,
   "web/src/components/zoomable-svg.tsx": 447,
   "web/src/hooks/use-change-tracker.ts": 342
 }

@@ -22,7 +22,7 @@ import { rehypeChangeMarks } from "@/lib/diff/rehype-change-marks";
 import { stickyScroll } from "@/lib/layout/sticky-scroll";
 import { useAsync } from "@/hooks/use-async";
 import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
-import { ARTICLE_CLASS, markdownComponents, type MarkdownComponentOptions } from "./markdown-viewer";
+import { ARTICLE_CLASS, markdownComponents, type MarkdownComponentOptions } from "./markdown/markdown-components";
 import { pluralSuffix } from "@/lib/files/format";
 
 /**

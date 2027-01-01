@@ -32,7 +32,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { WithTooltip } from "@/components/common/with-tooltip";
 import { TooltipButton } from "@/components/common/tooltip-button";
 import { ViewerError } from "@/components/viewers/common";
-import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown-viewer";
+import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown/markdown-components";
 import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { useRoute } from "@/hooks/use-route";
