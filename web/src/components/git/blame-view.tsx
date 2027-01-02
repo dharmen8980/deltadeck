@@ -10,9 +10,12 @@ import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { PageBody } from "@/components/common/page-body";
 import { ageOf, blameGroups, mergeBlame } from "@/lib/git/git";
 import { cn } from "@/lib/utils";
+import { MS_PER_SECOND } from "@/lib/constants/time";
 
 /** Lines asked for per request (the server allows up to 5000). */
 const CHUNK = 2000;
+/** Commit id characters shown in the gutter. */
+const SHORT_SHA_LENGTH = 7;
 
 interface Loaded {
   lines: GitBlameLine[];
@@ -120,7 +123,7 @@ export function BlameView({ path, version, onClose }: { path: string; version: s
               const tip = c
                 ? c.uncommitted
                   ? "Not committed yet"
-                  : `${c.short} · ${c.author} · ${new Date(c.authorTime * 1000).toLocaleString()}\n${c.summary}`
+                  : `${c.short} · ${c.author} · ${new Date(c.authorTime * MS_PER_SECOND).toLocaleString()}\n${c.summary}`
                 : g.commit;
               return g.lines.map((l, i) => (
                 <tr key={l.line} className={cn(i === 0 && "border-t first:border-t-0", c?.uncommitted && "bg-amber-500/5")}>
@@ -131,7 +134,7 @@ export function BlameView({ path, version, onClose }: { path: string; version: s
                     {i === 0 && c ? (
                       <span className="flex items-baseline gap-2">
                         <span className={cn(c.uncommitted ? "text-amber-700 dark:text-amber-400" : "text-sky-700 dark:text-sky-400")}>
-                          {c.uncommitted ? "uncommitted" : c.short.slice(0, 7)}
+                          {c.uncommitted ? "uncommitted" : c.short.slice(0, SHORT_SHA_LENGTH)}
                         </span>
                         {c.uncommitted ? null : (
                           <>

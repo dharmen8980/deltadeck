@@ -7,6 +7,7 @@
 
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { parser } from "@lezer/html";
+import { MAX_CODE_POINT } from "../constants/chars.ts";
 import { Budget, cleanName, NO_BUDGET, nodeHelpers, parseWithBudget, shiftLines, type OutlineSymbol } from "./common.ts";
 import { extract as extractCss, parserFor as cssParser } from "./css.ts";
 import { extract as extractJs, parserFor as jsParser, type JsVariant } from "./javascript/extract.ts";
@@ -25,7 +26,7 @@ function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
     if (e[0] === "#") {
       const cp = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+      return Number.isFinite(cp) && cp > 0 && cp <= MAX_CODE_POINT ? String.fromCodePoint(cp) : m;
     }
     return ENTITIES[e.toLowerCase()] ?? m;
   });

@@ -6,6 +6,10 @@ import { API_ROUTES } from "@/lib/api/routes";
 import { SSE_EVENTS } from "@/lib/constants/events";
 import type { SeenEvent } from "@/lib/changes/seen-types";
 
+/** Reconnect backoff after the browser gives up: base × 2^attempts, capped. */
+const SSE_RETRY_BASE_MS = 1000;
+const SSE_RETRY_MAX_MS = 30_000;
+
 export type EventsStatus = "connecting" | "open" | "reconnecting";
 
 /**
@@ -94,7 +98,7 @@ export function useEvents(
         if (es && es.readyState === EventSource.CLOSED) {
           es.close();
           es = null;
-          const delay = Math.min(30000, 1000 * 2 ** attempts);
+          const delay = Math.min(SSE_RETRY_MAX_MS, SSE_RETRY_BASE_MS * 2 ** attempts);
           attempts++;
           retryTimer = setTimeout(connect, delay);
           closedRef.current?.();

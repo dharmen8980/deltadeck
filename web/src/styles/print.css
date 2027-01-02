@@ -1,0 +1,33 @@
+@media print {
+  /* browser printing of a zoomable diagram: the plain, untransformed SVG */
+  .mermaid-zoom { overflow: visible !important; min-height: 0 !important; max-height: none !important; }
+  .mermaid-zoom-sizer { display: none !important; }
+  .mermaid-zoom-content { transform: none !important; visibility: visible !important; }
+  .mermaid-screen { display: none !important; }
+  .mermaid-print { display: block !important; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .no-print, [data-slot="sidebar"], [data-slot="sidebar-gap"], [data-slot="sidebar-container"] { display: none !important; }
+  [data-slot="sidebar-wrapper"] { display: block !important; }
+  [data-slot="sidebar-inset"] { margin: 0 !important; box-shadow: none !important; }
+  .print-area { overflow: visible !important; height: auto !important; max-width: none !important; }
+  .markdown-body { color: #000 !important; }
+  .markdown-body a { color: #000 !important; }
+  .markdown-body pre, .code-block { break-inside: avoid; }
+  .mermaid-diagram { break-inside: avoid; }
+  .shiki, .shiki span { color: var(--shiki-light, inherit) !important; background: transparent !important; }
+}
+
+@media print {
+  .dark {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.45 0 0);
+    --border: oklch(0.85 0 0);
+    --code-bg: oklch(0.975 0 0);
+  }
+  .dark .shiki, .dark .shiki span { color: var(--shiki-light, inherit) !important; background: transparent !important; }
+  .dark .prose { --tw-prose-body: #111; --tw-prose-headings: #000; --tw-prose-links: #000; --tw-prose-bold: #000; --tw-prose-code: #000; --tw-prose-th-borders: #999; --tw-prose-td-borders: #ccc; }
+}

@@ -1,0 +1,29 @@
+/* zoomable diagrams (components/viewers/diagrams/zoomable-svg.tsx): the sizer keeps the box at the size the
+   plain SVG had; the content is the SVG at its natural size, scaled by a transform */
+@media screen {
+  .mermaid-zoom-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .mermaid-zoom-content {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--zw);
+    height: var(--zh);
+    transform-origin: 0 0;
+  }
+  .mermaid-zoom-content svg {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+}
+.mermaid-zoom-sizer { margin: 0 auto; }
+
+/* dark mode keeps a light-theme copy of each mermaid diagram for printing */
+.mermaid-print { display: none; }

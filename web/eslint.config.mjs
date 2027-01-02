@@ -7,14 +7,15 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   ...eslintBase,
-  // Size and magic-value nudges (warnings; scripts/check-sizes.mjs is the enforced limit).
+  // Size nudge (warning; scripts/check-sizes.mjs is the enforced limit) and no magic numbers (error:
+  // name the value in the feature's constants.ts or a local constant).
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/components/ui/**"],
     rules: {
       "max-lines": ["warn", { max: 250, skipBlankLines: true, skipComments: true }],
       "@typescript-eslint/no-magic-numbers": [
-        "warn",
+        "error",
         {
           ignore: [-1, 0, 1, 2],
           ignoreArrayIndexes: true,
@@ -32,6 +33,11 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/constants/**/*.ts", "src/**/constants.ts"],
     rules: { "@typescript-eslint/no-magic-numbers": "off" },
+  },
+  // Temporary: the shell split (W4a) names the search-highlight cap (slice(0, 200)); drop this then.
+  {
+    files: ["src/components/app-shell.tsx"],
+    rules: { "@typescript-eslint/no-magic-numbers": "warn" },
   },
   {
     files: ["test/**/*.ts"],

@@ -228,7 +228,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-DOCX-01 | File size | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | documents/test_docx_cache.py::test_api_docx_size_limit |
+| NFR-LIMIT-DOCX-01 | File size | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/constants.ts (DOCX_MAX) | documents/test_docx_cache.py::test_api_docx_size_limit |
 | NFR-LIMIT-DOCX-02 | Uncompressed zip total | 128 MB | docx/limits.py (UNCOMPRESSED_MAX) | documents/test_docx_package_limits.py::test_zip_bomb_refused |
 | NFR-LIMIT-DOCX-03 | One XML part / all XML | 8 / 24 MB | docx/limits.py (XML_PART_MAX, XML_TOTAL_MAX) | documents/test_docx_package_limits.py::test_too_many_parts_and_large_xml, ::test_total_xml_limit |
 | NFR-LIMIT-DOCX-04 | Indexing skips docs with more XML than | 12 MB | docx/limits.py (XML_TOTAL_BACKGROUND_MAX) | UNTESTED |
@@ -245,7 +245,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-LIMIT-PDF-01 | Page-ready / navigation timeouts | 45 s / 20 s | pdf/renderer.py (READY_TIMEOUT_MS, NAV_TIMEOUT_MS) | desktop/test_pdf_via_bridge.py::test_pdf_error_mapping (indirect) |
 | NFR-LIMIT-PDF-02 | Headless Chrome idle close | 60 s | pdf/renderer.py (IDLE_CLOSE_S) | documents/test_pdf.py::test_idle_closer_closes_at_the_idle_deadline |
-| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf/job.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/lib/print/layout.ts (PAPER, MARGIN); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
+| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf/job.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/lib/print/constants.ts (PAPER, MARGIN); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
 | NFR-LIMIT-PDF-04 | Stale Chrome profile swept after | 600 s | pdf/chrome.py (STALE_PROFILE_S) | documents/test_pdf.py::test_sweep_stale_profiles |
 | NFR-LIMIT-PDF-05 | Bridge request / response | 1 MB / 512 MB | desktop/bridge.py (REQUEST_MAX, RESPONSE_MAX); desktop/src/constants/bridge.ts BODY_MAX | desktop/test_bridge_client.py::test_check_bridge; bridge/http.test.js::bridge refuses bad requests |
 | NFR-LIMIT-PDF-06 | Extra time for the bridge PDF round trip | 60 s Python; 30 s Electron (shorter on purpose) | desktop/pdf.py (PDF_SLACK_S); desktop/src/constants/pdf.ts PRINT_SLACK_MS | bridge/within.test.js::within: settles, times out, never leaks |
@@ -312,7 +312,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-WEB-01 | Highlighting cut-off (code → text viewer; JSON/markdown lose colour) | 300 KB | web/src/lib/highlight/code-lines.ts (HIGHLIGHT_MAX_BYTES) | UNTESTED |
+| NFR-LIMIT-WEB-01 | Highlighting cut-off (code → text viewer; JSON/markdown lose colour) | 300 KB | web/src/lib/highlight/constants.ts (HIGHLIGHT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-WEB-04 | Prefetch: max size / kinds / concurrency | 300 KB; markdown, mermaid, code, json; 2 | web/src/lib/files/cache/constants.ts (PREFETCH_MAX_BYTES, PREFETCH_CONCURRENCY); web/src/lib/files/file-cache.ts (queue, CONTENT_KINDS) | files/cache/prefetch-queue.test.ts::PrefetchQueue runs at most… |
 | NFR-LIMIT-WEB-05 | Hover before prefetch | 80 ms (mousedown at once) | web/src/lib/files/constants.ts (HOVER_DWELL_MS); web/src/components/tree/file-link.tsx (prefetchHandlers) | UNTESTED |
 | NFR-LIMIT-WEB-07 | Highlight plan: first lines / context / slice / chunk | 100 / 50 / 8 ms / 10-2000 lines | web/src/lib/highlight/constants.ts (FIRST_LINES … CHUNK_MAX_LINES); web/src/lib/highlight/highlight-plan.ts (nextChunkLines) | highlight/highlight-plan.test.ts (3) |
@@ -325,7 +325,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-14 | Find seed length | 200 | web/src/lib/find/constants.ts (SEED_MAX) | find/keys.test.ts::seedFromSelection… |
 | NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff/constants.ts (DIFF_TIMEOUT_MS, SYNC_MAX_CHARS, SYNC_TIMEOUT_MS, WORD_DIFF_MAX_CHARS, BLOCK_DIFF_MAX_CHARS) | diff/line-diff.test.ts::maxEditLength gives up; diff/line-marks.test.ts::huge diffs… |
 | NFR-LIMIT-WEB-16 | Removed lines kept inline | 500 | web/src/lib/diff/constants.ts (REMOVED_KEEP_LINES) | diff/line-marks.test.ts::removed lines kept for the inline view are capped |
-| NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/changes/change-rules.ts (CONTENT_MAX, DOCX_MAX) | changes/change-rules.test.ts::tracked kinds… |
+| NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/changes/change-rules.ts (CONTENT_MAX); web/src/lib/changes/constants.ts (DOCX_MAX) | changes/change-rules.test.ts::tracked kinds… |
 | NFR-LIMIT-WEB-18 | Outline max bytes / budget / worker idle | 2 MB / 1500 ms / 30 s | web/src/lib/outline/constants.ts (OUTLINE_MAX_BYTES, OUTLINE_BUDGET_MS); web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | outline/worker-client.test.ts |
 | NFR-LIMIT-WEB-19 | Completion name limit | 50 | web/src/lib/edit/complete.ts (NAME_LIMIT) | edit/complete.test.ts::NameCache does not narrow a result cut by the limit |
 | NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/changes/constants.ts (KEEPALIVE_MAX) | changes/seen-store.test.ts::keepalive… |
@@ -334,15 +334,16 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-23 | Changes refetch gap / retry | 2000 / 3000 ms | web/src/lib/changes/constants.ts (CHANGES_REFETCH_GAP_MS, CHANGES_RETRY_MS); web/src/hooks/changes/use-file-changes.ts (useFileChanges) | UNTESTED |
 | NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/lib/changes/constants.ts (OWN_WRITE_TTL_MS, IN_FLIGHT_MS); web/src/hooks/changes/own-writes.ts (useOwnWrites); web/src/hooks/changes/seen-sync.ts (useSeenSync.resync) | UNTESTED |
 | NFR-LIMIT-WEB-25 | Git status debounce / poll | 700 ms / 30 s | web/src/components/git/git-context.tsx (CHANGE_DEBOUNCE_MS, POLL_MS) | UNTESTED |
-| NFR-LIMIT-WEB-26 | SSE reconnect backoff | min(30 s, 1 s × 2^n) | web/src/hooks/use-events.ts (useEvents.connect) | UNTESTED |
+| NFR-LIMIT-WEB-26 | SSE reconnect backoff | min(30 s, 1 s × 2^n) | web/src/hooks/use-events.ts (SSE_RETRY_BASE_MS, SSE_RETRY_MAX_MS, useEvents.connect) | UNTESTED |
 | NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/lib/hiding/constants.ts (HIDDEN_PAGE, RELOAD_DEBOUNCE_MS, COUNT_RETRY_MS, COUNT_TRIES) | UNTESTED |
 | NFR-LIMIT-WEB-28 | Hiding API path batch / own-echo / optimistic max | 200 / 3000 ms / 15 s | web/src/lib/hiding/constants.ts (PATH_BATCH, OWN_ECHO_MS, OPTIMISTIC_MAX_MS) | UNTESTED |
 | NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/lib/layout/table-layout.ts (OVERSCAN, ROW_HEIGHT, MAX_COL, MIN_COL) | layout/virtual-rows.test.ts |
 | NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json/json-node.tsx (PAGE); web/src/lib/outline/toc.ts (TOC_ROWS_STEP); diff/diff-view.tsx (CONTEXT); web/src/lib/diff/constants.ts (CONTEXT_LINES) | diff/line-diff.test.ts::collapseContext keeps context around changes |
 | NFR-LIMIT-WEB-31 | Panel widths | sidebar 320 (192-640, ≤50%); TOC 240 (160-448, ≤35%); content ≥480; step 16 (Shift 64) | web/src/lib/layout/panel-size.ts (PanelSpec … KEY_STEP_BIG) | layout/panel-size.test.ts |
 | NFR-LIMIT-WEB-32 | Pan-zoom min / max / step | 0.1 / 8 / 1.25 | web/src/hooks/use-pan-zoom.ts (MIN_ZOOM, MAX_ZOOM, ZOOM_STEP) | UNTESTED |
-| NFR-LIMIT-WEB-33 | Sticky scroll quiet / max; highlight ranges / debounce | 2500 / 15000 ms; 2000 / 120 ms | web/src/lib/layout/constants.ts (STICKY_QUIET_MS, STICKY_MAX_MS); web/src/lib/layout/sticky-scroll.ts (stickyScroll); web/src/hooks/use-highlight.ts (collectRanges.tryTerms, useHighlight.obs) | UNTESTED |
+| NFR-LIMIT-WEB-33 | Sticky scroll quiet / max; highlight ranges / debounce | 2500 / 15000 ms; 2000 / 120 ms | web/src/lib/layout/constants.ts (STICKY_QUIET_MS, STICKY_MAX_MS); web/src/lib/layout/sticky-scroll.ts (stickyScroll); web/src/hooks/use-highlight.ts (MAX_HIGHLIGHT_RANGES, HIGHLIGHT_APPLY_DEBOUNCE_MS, collectRanges.tryTerms, useHighlight.obs) | UNTESTED |
 | NFR-LIMIT-WEB-34 | Mobile breakpoint | 768 px | web/src/hooks/use-mobile.ts (MOBILE_BREAKPOINT) | UNTESTED |
+| NFR-LIMIT-WEB-35 | Scroll offset below the sticky header: change marks / headings | 96 px (6rem) / 72 px (4.5rem) | web/src/lib/constants/layout.ts (CHANGE_SCROLL_OFFSET_PX); web/src/lib/layout/constants.ts (STICKY_OFFSET_PX); web/src/styles/scroll-offsets.css (--change-scroll-offset, --heading-scroll-offset) | layout/scroll-offsets.test.ts (both) |
 
 ### Constants duplicated across server, web and desktop
 
@@ -351,11 +352,11 @@ No shared source and no test that the copies agree. Change both sides together.
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers/text.py (CONTENT_MAX); web/src/lib/changes/change-rules.ts (CONTENT_MAX) | changes/change-rules.test.ts (client copy only) |
-| NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | changes/change-rules.test.ts (client copy only) |
+| NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/constants.ts (DOCX_MAX) | changes/change-rules.test.ts (client copy only) |
 | NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config/defaults.py (EDIT_MAX_BYTES); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | UNTESTED |
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config/defaults.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
-| NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/lib/print/layout.ts (PAPER, MARGIN) | UNTESTED |
+| NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/lib/print/constants.ts (PAPER, MARGIN) | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf/job.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding/limits.py (MAX_ADD); web/src/lib/hiding/constants.ts (ADD_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding/limits.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
@@ -426,7 +427,7 @@ not weaken.
 | NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx (ChangeBanner); ui/alert.tsx (Alert); editor/editor-banners.tsx (ConflictAlert) | UNTESTED |
 | NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/layout/return-focus.ts (OVERLAY) | UNTESTED |
 | NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/layout/panel-size.ts (KEY_STEP); components/resize-handle.tsx | layout/panel-size.test.ts::keyboard… |
-| NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/app/globals.css (.outline-flash reduced-motion rule) | UNTESTED |
+| NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/styles/viewer.css (.outline-flash reduced-motion rule) | UNTESTED |
 | NFR-A11Y-08 | Tooltips on keyboard focus | 1000 ms tab-focus window | web/src/components/ui/tooltip.tsx (TAB_FOCUS_MS) | UNTESTED |
 | NFR-A11Y-09 | Changed folders have text, not just a dot | sr-only "N changed files" | web/src/components/tree/dir-item.tsx (DirItem) | UNTESTED |
 | NFR-A11Y-10 | Virtual tables expose full size | aria-rowcount / aria-rowindex | web/src/components/viewers/table/data-table.tsx (DataTable) | UNTESTED |

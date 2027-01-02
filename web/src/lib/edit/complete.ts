@@ -6,6 +6,7 @@ import GithubSlugger from "github-slugger";
 import type { ProjectName } from "../api/types/search.ts";
 import { dirname, normalize } from "../files/paths.ts";
 import { LruCache } from "../files/cache/lru-cache.ts";
+import { HEX_RADIX, MAX_CODE_POINT } from "../constants/chars.ts";
 
 /** what the editor asks /api/complete for (the server's maximum) */
 export const NAME_LIMIT = 50;
@@ -13,6 +14,8 @@ export const NAME_LIMIT = 50;
 const NAME_CACHE_MAX = 64;
 /** answers are kept this long (the index changes as files are saved) */
 const NAME_CACHE_TTL_MS = 60_000;
+/** one step up in a relative path ("../"), counted to rank link options by distance */
+const PARENT_SEGMENT = "../";
 
 /**
  * Answers per prefix, kept for a minute (the index changes as files are saved). A prefix
@@ -68,7 +71,7 @@ export function relativePath(fromDir: string, to: string): string {
 
 /** A path as written in a markdown link: what would end it, start an anchor or be decoded ("%") is escaped. */
 export function encodeLinkPath(p: string): string {
-  return p.replace(/[% ()#<>"']/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return p.replace(/[% ()#<>"']/g, (c) => `%${c.charCodeAt(0).toString(HEX_RADIX).toUpperCase()}`);
 }
 
 /** The root-relative file a link target names, seen from the document `fromPath`. */
@@ -117,7 +120,7 @@ export function linkPathOptions(
     if (f.path === fromPath) continue;
     const label = encodeLinkPath(rooted ? `/${f.path}` : relativePath(dir, f.path));
     if (needle && !isSubsequence(needle, label.toLowerCase())) continue;
-    const up = rooted ? 0 : (/^(\.\.\/)*/.exec(label)?.[0].length ?? 0) / 3;
+    const up = rooted ? 0 : (/^(\.\.\/)*/.exec(label)?.[0].length ?? 0) / PARENT_SEGMENT.length;
     out.push({ label, markdown: f.kind === "markdown", up });
   }
   out.sort(
@@ -142,7 +145,7 @@ function headingText(raw: string): string {
     .replace(/\\([!-/:-@[-`{-~])/g, "$1")
     .replace(/&(amp|lt|gt|quot|#(\d{1,7})|#x([\da-f]{1,6}));/gi, (m, name: string, dec?: string, hex?: string) => {
       const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : -1;
-      if (code >= 0) return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+      if (code >= 0) return code > 0 && code <= MAX_CODE_POINT ? String.fromCodePoint(code) : m;
       return { amp: "&", lt: "<", gt: ">", quot: '"' }[name.toLowerCase()] ?? m;
     })
     .trim();

@@ -1,6 +1,10 @@
 // "Changed since you last looked" limits and timings. Relative imports only: reached from tested modules.
 
-import { KIB } from "../constants/units.ts";
+import { KIB, MIB } from "../constants/units.ts";
+
+/** Mirrors the server's docx.DOCX_MAX: /api/docx answers 413 above it (CONTENT_MAX, the text
+ * limit, sits in change-rules.ts next to its importers). */
+export const DOCX_MAX = 20 * MIB;
 
 /** Browsers cap keepalive request bodies at 64 KiB (all in-flight ones together). */
 export const KEEPALIVE_MAX = 60 * KIB;

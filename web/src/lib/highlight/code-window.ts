@@ -4,6 +4,7 @@
 
 import { lowerBoundBy } from "../util/binary-search.ts";
 import { TAB_COLUMN_WIDTH } from "../util/indent.ts";
+import { TAB_CODE } from "../constants/chars.ts";
 
 /** Lines 0-based, `start` to `end` inclusive; null when none. */
 export interface LineSpan {
@@ -55,7 +56,7 @@ export function planWindow(
 export function lineColumns(line: string, tab = TAB_COLUMN_WIDTH): number {
   if (line.indexOf("\t") < 0) return line.length;
   let col = 0;
-  for (let i = 0; i < line.length; i++) col = line.charCodeAt(i) === 9 ? col + tab - (col % tab) : col + 1;
+  for (let i = 0; i < line.length; i++) col = line.charCodeAt(i) === TAB_CODE ? col + tab - (col % tab) : col + 1;
   return col;
 }
 

@@ -38,7 +38,7 @@ How it works:
    and a tagged PDF. The bytes are returned from memory as an attachment
    (`<name>.pdf`); nothing is written to disk inside the root.
 
-Pagination rules (`globals.css`, section "PDF print layout"):
+Pagination rules (`web/src/styles/pdf.css`):
 
 - `@page` size and margins come from the query (A4 or Letter, either orientation).
 - Images, mermaid figures, blockquotes, table rows and short code blocks have

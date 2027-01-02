@@ -1,0 +1,29 @@
+::highlight(search-hl) {
+  background-color: color-mix(in oklch, var(--color-yellow-300) 80%, transparent);
+  color: inherit;
+}
+.dark ::highlight(search-hl) {
+  background-color: color-mix(in oklch, var(--color-yellow-500) 55%, transparent);
+}
+
+/* Find in the file (components/find/): every match, and the current one above it. */
+::highlight(find-hl) {
+  background-color: color-mix(in oklch, var(--color-amber-300) 70%, transparent);
+  color: inherit;
+}
+.dark ::highlight(find-hl) {
+  background-color: color-mix(in oklch, var(--color-amber-500) 45%, transparent);
+}
+::highlight(find-current) {
+  background-color: var(--color-orange-500);
+  /* black on orange passes AA (white does not) */
+  color: #000;
+}
+.dark ::highlight(find-current) {
+  background-color: var(--color-orange-400);
+  color: #000;
+}
+[data-find-current] {
+  outline: 2px solid var(--color-orange-500);
+  outline-offset: -2px;
+}

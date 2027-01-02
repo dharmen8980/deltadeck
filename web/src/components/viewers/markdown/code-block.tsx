@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { HIGHLIGHT_MAX_BYTES } from "@/lib/highlight/code-lines";
+import { HIGHLIGHT_MAX_BYTES } from "@/lib/highlight/constants";
 import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
 import { cachedHighlight, highlight, langForFence } from "@/lib/highlight";
 import { useCopied } from "@/hooks/use-copied";

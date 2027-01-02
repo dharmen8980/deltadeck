@@ -1,5 +1,10 @@
 // Syntax highlighting limits and timings (loader, render, warm, highlight-plan).
-// No imports: unit-tested modules import it by relative path.
+// Relative imports only: unit-tested modules import it by relative path.
+
+import { KIB } from "../constants/units.ts";
+
+/** Above this size we do not syntax highlight; the plain/large-file viewer is used instead. */
+export const HIGHLIGHT_MAX_BYTES = 300 * KIB;
 
 /** Highlighted code blocks (markdown fences) kept: entries and HTML characters. */
 export const BLOCK_CACHE_MAX_ENTRIES = 300;

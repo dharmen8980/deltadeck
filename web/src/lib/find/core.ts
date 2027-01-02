@@ -9,6 +9,7 @@
 // "5,000+"), and the search stops after `budgetMs` (checked between matches and lines).
 
 import { lowerBound } from "../util/binary-search.ts";
+import { CR_CODE, HIGH_SURROGATE_MAX, HIGH_SURROGATE_MIN } from "../constants/chars.ts";
 import { DEADLINE_CHECK_EVERY, ERROR_MESSAGE_MAX, FIND_BUDGET_MS, FIND_MAX_MATCHES, LINE_DEADLINE_CHECK_EVERY } from "./constants.ts";
 
 export interface FindOptions {
@@ -90,7 +91,7 @@ function scan(
       // zero-length: skip it, one code point on
       const i = re.lastIndex;
       const c = s.charCodeAt(i);
-      re.lastIndex = i + (re.unicode && c >= 0xd800 && c <= 0xdbff ? 2 : 1);
+      re.lastIndex = i + (re.unicode && c >= HIGH_SURROGATE_MIN && c <= HIGH_SURROGATE_MAX ? 2 : 1);
       if (re.lastIndex > s.length) break;
     } else {
       if (out.starts.length >= max) {
@@ -124,7 +125,7 @@ export function findInText(text: string, re: RegExp, opts: FindRunOptions = {}):
     let nl = text.indexOf("\n", pos);
     if (nl < 0) nl = text.length;
     // a CRLF line ends before its "\r" (so `$` matches there; offsets are unchanged)
-    const end = nl > pos && text.charCodeAt(nl - 1) === 13 ? nl - 1 : nl;
+    const end = nl > pos && text.charCodeAt(nl - 1) === CR_CODE ? nl - 1 : nl;
     if (end > pos && !scan(text.slice(pos, end), pos, re, out, max, deadline, now)) break;
     pos = nl + 1;
     if (++lines % LINE_DEADLINE_CHECK_EVERY === 0 && now() > deadline) {

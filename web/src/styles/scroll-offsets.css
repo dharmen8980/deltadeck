@@ -1,0 +1,9 @@
+/* Space kept above an element scrolled into view, clear of the sticky header (and banner).
+   The TS constants are the source of truth; these are their rem values (px / 16), pinned by
+   test/layout/scroll-offsets.test.ts:
+   --change-scroll-offset  = CHANGE_SCROLL_OFFSET_PX (lib/constants/layout.ts): change marks
+   --heading-scroll-offset = STICKY_OFFSET_PX (lib/layout/constants.ts): headings and :target */
+:root {
+  --change-scroll-offset: 6rem;
+  --heading-scroll-offset: 4.5rem;
+}

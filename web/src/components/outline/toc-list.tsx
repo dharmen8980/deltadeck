@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
 const NO_IDS: ReadonlySet<string> = new Set();
 /** Indentation per level below the outermost, in rem. */
 const INDENT_REM = 0.75;
+/** Left padding of an outermost row without a fold chevron, in rem. */
+const ROW_PAD_REM = 0.5;
 
 export interface ListOptions {
   /** children can be folded under their parent */
@@ -120,7 +122,7 @@ export const TocList = memo(function TocList({
             collapsible && "min-w-0 flex-1 pl-1",
             activeShown === h.id && "bg-muted font-medium text-foreground",
           )}
-          style={collapsible ? undefined : { paddingLeft: `${0.5 + indent(h)}rem` }}
+          style={collapsible ? undefined : { paddingLeft: `${ROW_PAD_REM + indent(h)}rem` }}
           title={h.title ?? h.text}
           aria-current={activeShown === h.id ? "location" : undefined}
           aria-expanded={foldable ? isOpen : undefined}

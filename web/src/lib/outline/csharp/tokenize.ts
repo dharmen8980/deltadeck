@@ -3,6 +3,10 @@
 
 import { Budget, NO_BUDGET } from "../common.ts";
 import { CHAR_LITERAL_SCAN, ID_PART, ID_START, PUNCT2, STRING_PREFIX_SCAN } from "./keywords.ts";
+import { LF_CODE } from "../../constants/chars.ts";
+
+/** The one three-character operator the tokenizer keeps whole (PUNCT2 holds the two-character ones). */
+const NULL_ASSIGN = "??=";
 
 export interface Tok {
   t: string;
@@ -97,7 +101,7 @@ export function tokenize(text: string, budget: Budget = NO_BUDGET): Tok[] {
     return n;
   };
   const countLines = (from: number, to: number) => {
-    for (let k = from; k < to; k++) if (text.charCodeAt(k) === 10) line++;
+    for (let k = from; k < to; k++) if (text.charCodeAt(k) === LF_CODE) line++;
   };
 
   while (i < n) {
@@ -165,9 +169,9 @@ export function tokenize(text: string, budget: Budget = NO_BUDGET): Tok[] {
       continue;
     }
     const two = text.slice(i, i + 2);
-    if (text.startsWith("??=", i)) {
-      toks.push({ t: "??=", k: "p", line });
-      i += 3;
+    if (text.startsWith(NULL_ASSIGN, i)) {
+      toks.push({ t: NULL_ASSIGN, k: "p", line });
+      i += NULL_ASSIGN.length;
     } else if (PUNCT2.has(two)) {
       toks.push({ t: two, k: "p", line });
       i += 2;

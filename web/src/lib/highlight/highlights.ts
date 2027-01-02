@@ -1,7 +1,7 @@
 // The CSS custom highlights (CSS.highlights) the viewer paints with: one table of their names
-// and priorities. The names must match the `::highlight(...)` rules in app/globals.css. A
-// higher priority paints over a lower one where ranges overlap. No element is added or
-// changed, so React-owned and Shiki-owned nodes stay untouched.
+// and priorities. The names must match the `::highlight(...)` rules in src/styles/
+// (highlights.css, changes.css). A higher priority paints over a lower one where ranges
+// overlap. No element is added or changed, so React-owned and Shiki-owned nodes stay untouched.
 
 export const HIGHLIGHTS = {
   /** Global search matches (hooks/use-highlight.ts). */

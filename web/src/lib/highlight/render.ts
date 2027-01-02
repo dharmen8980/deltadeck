@@ -25,7 +25,7 @@ const semanticPlus: Record<ColorScheme, ShikiTransformer> = {
 
 /**
  * Tokenized once, for the colour scheme shown (a theme pair tokenizes the text once per theme).
- * The colours are CSS variables, --shiki-light or --shiki-dark (globals.css applies the one of
+ * The colours are CSS variables, --shiki-light or --shiki-dark (styles/viewer.css applies the one of
  * the scheme shown): code highlighted for the other scheme, until it is highlighted again, and
  * dark code when printing (which is light) show in the plain text colour.
  */
