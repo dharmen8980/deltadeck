@@ -1498,3 +1498,26 @@ Ruff ratchet cleanup: 18 baselined findings down to 1 (scripts/ruff-baseline.jso
   `NaN` (which `json.dumps` would not produce) with the root spliced in by `%s`. An f-string or
   `.format` would need every literal brace doubled, which reads worse than the percent form.
 - No PLR2004 findings remained in the baseline, so no new constants were needed.
+
+## F (prep)
+
+Groundwork before the final phase. Behaviour-neutral: only docs, scripts, tests and the ruff
+baseline changed.
+
+- **Requirements reference check.** `scripts/check-requirements.mjs` (with the parser in
+  `scripts/requirements-refs.mjs`, no dependencies) reads every table row in `functional.md` and
+  `non-functional.md` and fails when a referenced file is missing or a named symbol, route string,
+  CSS text or test name no longer appears in it. It now passes: 658 rows, 2,282 file refs, 1,753
+  symbols, 833 tests (9 free-text notes skipped). About 67 rows with stale references were fixed:
+  bench harness paths, web components that had moved and were given as bare names, prose where
+  desktop menu, bridge, hiding and workflow rows should name symbols, and two rows with code in the
+  Value column. It runs in the CI guards job and is listed in `docs/development.md`.
+- **Coverage gaps re-ranked.** 118 of 384 functional rows are untested or tested in part (78
+  UNTESTED, 40 partial), ranked high 22, medium 60, low 36, with the ten highest-risk rows listed
+  as the next tests to write. FR-TREE-06 is now tested and left the list; rows the old list missed
+  (desktop server log and dialogs, installer CLI and cleanup, window-state atomic writes, routing)
+  are ranked.
+- **Ruff baseline.** 18 findings down to 1 (see "## F" above); the one kept is UP031 in
+  `server/tests/seen/test_routes.py`.
+- **Checks at each commit:** pytest (463), check-ruff, check-sizes, check-test-imports,
+  check-requirements, web tests and lint. Desktop not built or run (untouched).
