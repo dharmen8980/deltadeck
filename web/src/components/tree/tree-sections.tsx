@@ -13,7 +13,7 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
 } from "@/components/ui/sidebar";
-import type { EditOps } from "@/components/edit/edit-context";
+import type { EditOps } from "@/components/editor/edit-context";
 import type { HidingCtx } from "@/components/hiding/hide-menu";
 import { FileLink } from "@/components/tree/file-link";
 import type { FileEntry } from "@/lib/api";

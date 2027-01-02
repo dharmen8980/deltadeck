@@ -21,7 +21,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import type { EditOps } from "@/components/edit/edit-context";
+import type { EditOps } from "@/components/editor/edit-context";
 import { HideItem, type HidingCtx } from "@/components/hiding/hide-menu";
 import { dirname } from "@/lib/files/paths";
 import { copyWithToast } from "@/lib/util/clipboard";

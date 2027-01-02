@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type DragEvent } from "react";
-import { DRAG_MIME, hasDrag, readDrag, type EditOps } from "@/components/edit/edit-context";
+import { DRAG_MIME, hasDrag, readDrag, type EditOps } from "@/components/editor/edit-context";
 import { useFileDrop } from "@/hooks/use-file-drop";
 import { DRAG_EXPAND_DWELL_MS } from "@/lib/files/constants";
 import { dirname } from "@/lib/files/paths";

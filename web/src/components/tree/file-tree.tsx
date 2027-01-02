@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { ClockIcon } from "lucide-react";
-import { useEditOps } from "@/components/edit/edit-context";
+import { useEditOps } from "@/components/editor/edit-context";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu } from "@/components/ui/sidebar";
 import { SidebarEdge } from "@/components/resize-handle";
 import { WhatsNewPanel } from "@/components/changes/whats-new";

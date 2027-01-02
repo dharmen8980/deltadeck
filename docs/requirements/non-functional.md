@@ -421,9 +421,9 @@ not weaken.
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-A11Y-01 | Find results announced | `role=status aria-live=polite` (sr-only) | web/src/components/find/find-bar.tsx (FindBar) | UNTESTED |
-| NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/edit/editor-pane.tsx; edit/file-ops.tsx; viewers/table-pager.tsx | UNTESTED |
+| NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/editor/editor-toolbar.tsx (EditorToolbar); editor/file-ops/name-dialog.tsx (NameDialog); viewers/table-pager.tsx | UNTESTED |
 | NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hiding/row-tree.tsx (RowTree); web/src/lib/hiding/hidden-tree.ts (keysOf, findNode) | UNTESTED |
-| NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx (ChangeBanner); ui/alert.tsx (Alert); edit/editor-pane.tsx (EditorPane) | UNTESTED |
+| NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx (ChangeBanner); ui/alert.tsx (Alert); editor/editor-banners.tsx (ConflictAlert) | UNTESTED |
 | NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/layout/return-focus.ts (OVERLAY) | UNTESTED |
 | NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/layout/panel-size.ts (KEY_STEP); components/resize-handle.tsx | layout/panel-size.test.ts::keyboard… |
 | NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/app/globals.css (.outline-flash reduced-motion rule) | UNTESTED |

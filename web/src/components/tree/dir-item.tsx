@@ -4,7 +4,7 @@ import { memo } from "react";
 import { ChevronRightIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SidebarMenuButton, SidebarMenuItem, SidebarMenuSub } from "@/components/ui/sidebar";
-import type { EditOps } from "@/components/edit/edit-context";
+import type { EditOps } from "@/components/editor/edit-context";
 import type { HidingCtx } from "@/components/hiding/hide-menu";
 import { DROP_CLASS } from "@/components/tree/classes";
 import { FileLink } from "@/components/tree/file-link";

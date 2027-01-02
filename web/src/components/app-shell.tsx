@@ -17,9 +17,9 @@ import { ChangesContext, FileChangeContext, useFileChanges } from "@/components/
 import { BasketProvider, useFileReview } from "@/components/review/basket-context";
 import { BasketAddAll } from "@/components/review/basket-menu";
 import { BasketTargets } from "@/components/review/basket-targets";
-import { hasDrag, ownMoves, useEditOps } from "@/components/edit/edit-context";
-import type { EditorPaneHandle } from "@/components/edit/editor-pane";
-import { FileOpsProvider } from "@/components/edit/file-ops";
+import { hasDrag, ownMoves, useEditOps } from "@/components/editor/edit-context";
+import type { EditorPaneHandle } from "@/components/editor/editor-pane";
+import { FileOpsProvider } from "@/components/editor/file-ops/file-ops-provider";
 import { BlameView } from "@/components/git/blame-view";
 import { GitContext, useGit, useGitCompare, useGitState, type GitViewMode } from "@/components/git/git-context";
 import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
@@ -92,7 +92,7 @@ const kindsPref = createPref<FileKind[]>(
 const changedOnlyPref = createPref<boolean>(STORAGE_KEYS.changedOnly, (raw) => raw === "1", (on) => (on ? "1" : "0"));
 
 // The editor (and CodeMirror) is only downloaded when someone actually edits.
-const EditorPane = lazy(() => import("@/components/edit/editor-pane").then((m) => ({ default: m.EditorPane })));
+const EditorPane = lazy(() => import("@/components/editor/editor-pane").then((m) => ({ default: m.EditorPane })));
 
 const VIEWERS: Record<FileKind, React.ComponentType<ViewerProps>> = {
   markdown: MarkdownViewer,

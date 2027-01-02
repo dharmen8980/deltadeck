@@ -28,3 +28,10 @@ export function duplicateName(path: string, taken: (path: string) => boolean): s
   for (let i = 2; taken(joinPath(dirname(path), candidate)) && i < MAX_DUPLICATE_TRIES; i++) candidate = `${stem} copy ${i}${ext}`;
   return candidate;
 }
+
+/** "docs/a.md" -> "docs/a (restored).md": the suggestion when a trashed item's old place is taken. */
+export function restoredName(path: string): string {
+  const slash = path.lastIndexOf("/");
+  const [stem, ext] = stemSplit(path.slice(slash + 1));
+  return `${path.slice(0, slash + 1)}${stem} (restored)${ext}`;
+}
