@@ -11,6 +11,8 @@ import { fallbackSource, targetFor, type FindStatus } from "@/lib/find/targets";
 /** Typing waits this long before searching; a content change (a live update) less. */
 const TYPE_DELAY_MS = 120;
 const CHANGE_DELAY_MS = 60;
+/** A second look for the find source, for views that register after the route changes. */
+const LATE_PICK_MS = 300;
 
 /** Views that register no source (folder listing, git views): the main area's text. */
 const FALLBACK = fallbackSource(() => document.querySelector<HTMLElement>("[data-find-root]"));
@@ -70,7 +72,7 @@ export function useFind(open: boolean, query: string, options: FindOptions, file
     };
     pick();
     // a view mounting after the file opened, a tab shown: registration comes later than the route
-    const late = setTimeout(pick, 300);
+    const late = setTimeout(pick, LATE_PICK_MS);
     const stop = subscribeFindSources((changed) => {
       if (changed === null) pick();
       else if (changed === sourceRef.current) setContent((c) => c + 1);

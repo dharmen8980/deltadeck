@@ -10,6 +10,9 @@ import { formatBytes, formatRelative, formatTime } from "@/lib/files/format";
 import { IGNORED_CLASS, IGNORED_NOTE, sortDirs, sortFiles, type DirNode, type SortMode } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
 
+/** Files listed under "Recently changed". */
+const RECENT_FILES_LIMIT = 15;
+
 /** A git-ignored row: dimmed, and its title says so. */
 const ignoredProps = (e: { path: string; ignored?: boolean }) => (e.ignored ? { title: `${e.path} · ${IGNORED_NOTE}` } : {});
 
@@ -91,7 +94,7 @@ export function HomeView({
       </div>
     );
   }
-  const recent: FileEntry[] = [...tree.files].sort((a, b) => b.mtime - a.mtime).slice(0, 15);
+  const recent: FileEntry[] = [...tree.files].sort((a, b) => b.mtime - a.mtime).slice(0, RECENT_FILES_LIMIT);
   const total = tree.files.reduce((n, f) => n + f.size, 0);
   return (
     <div className="mx-auto max-w-5xl space-y-8 p-4 md:p-8">

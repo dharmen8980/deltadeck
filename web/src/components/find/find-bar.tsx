@@ -16,6 +16,8 @@ import { useFind } from "./use-find";
 const WRAP_CUE_MS = 1200;
 /** The screen-reader counter waits for typing to pause this long (a step announces at once). */
 const ANNOUNCE_MS = 500;
+/** KeyboardEvent.keyCode while an IME is composing (Safari reports it instead of isComposing). */
+const IME_COMPOSING_KEY_CODE = 229;
 
 export function FindBar({
   open,
@@ -104,7 +106,7 @@ export function FindBar({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     // composing (an IME): Esc cancels the composition, Enter commits it (229: Safari)
-    const composing = e.nativeEvent.isComposing || e.keyCode === 229;
+    const composing = e.nativeEvent.isComposing || e.keyCode === IME_COMPOSING_KEY_CODE;
     if (e.key === "Escape" && !composing) {
       e.preventDefault();
       e.stopPropagation();
