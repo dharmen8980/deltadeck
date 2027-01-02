@@ -121,3 +121,8 @@ export function withoutHidden(tree: TreeResponse, paths: ReadonlySet<string>): T
   const kept = tree.ignored_dirs?.filter((d) => !gone(d));
   return { ...tree, files, dirs, ...(kept ? { ignored_dirs: kept } : {}) };
 }
+
+/** The root's own folders, sorted (the search dialog's folder filter). */
+export function topLevelDirs(dirs: readonly string[]): string[] {
+  return dirs.filter((d) => d && !d.includes("/")).sort();
+}

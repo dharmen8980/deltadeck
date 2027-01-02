@@ -21,6 +21,17 @@ export function ancestors(path: string): string[] {
   return out;
 }
 
+/** The folder a path stands for: itself for a folder or the root (""), else the file's folder. */
+export function folderOf(path: string, isDir: boolean): string {
+  return isDir || !path ? path : dirname(path);
+}
+
+/** Breadcrumbs of a path: each segment with the path up to it ("a/b" -> a, a/b). */
+export function crumbsOf(path: string): { name: string; path: string }[] {
+  const parts = path ? path.split("/") : [];
+  return parts.map((name, i) => ({ name, path: parts.slice(0, i + 1).join("/") }));
+}
+
 /** Normalise a list of segments, resolving "." and "..". Returns null when ".." would leave the root. */
 export function normalize(path: string): string | null {
   const out: string[] = [];

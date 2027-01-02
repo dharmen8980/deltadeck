@@ -23,3 +23,8 @@ export function isTypingTarget(el: EventTarget | null): boolean {
   const tag = el.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
 }
+
+/** A dialog or menu is open: the app's shortcuts and menu commands leave it alone. */
+export function modalOpen(): boolean {
+  return !!document.querySelector("[role=dialog][data-state=open],[role=alertdialog][data-state=open],[role=menu][data-state=open]");
+}

@@ -46,63 +46,31 @@ import { setHidingState } from "@/lib/hiding/state-store";
 import { setGitIgnored } from "@/lib/hiding/git-ignored";
 import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/tree/use-tree";
-import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
-import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, rememberFileInfo, startOpening } from "@/lib/files/file-cache";
-import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/changes/change-rules";
+import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
+import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, startOpening } from "@/lib/files/file-cache";
+import { remapPath } from "@/lib/changes/change-rules";
+import { loadFileInfo } from "@/lib/files/load-file-info";
+import { missingAny, remappedExpanded, toggledExpanded, withExpanded } from "@/lib/shell/expanded";
+import { openFileChange, touchedPaths } from "@/lib/shell/live-event";
+import { searchRoute } from "@/lib/shell/search-route";
+import { documentTitle, hasUnsavedUnder, movedSession, showsSession, type EditSession } from "@/lib/shell/edit-session";
+import { canBlame, replacedCachedVersion, type ShownVersion } from "@/lib/shell/file-version";
 import { configureEditClient, editMaxBytes } from "@/lib/edit/edit-api";
 import { isEditable } from "@/lib/edit/editor-lang";
-import { isMacPlatform, isTypingTarget } from "@/lib/keys/keys";
+import { isMacPlatform, isTypingTarget, modalOpen } from "@/lib/keys/keys";
 import { APP_COMMAND_EVENT, appKeyAction, isAppCommand, type AppCommand } from "@/lib/keys/app-keys";
 import { menuEchoFilter } from "@/lib/find/keys";
-import { createPref, usePref } from "@/lib/prefs/prefs";
+import { usePref } from "@/lib/prefs/prefs";
+import { changedOnlyPref, kindsPref, NO_KINDS, sortPref } from "@/lib/prefs/sidebar-prefs";
 import { FindController } from "@/components/find/find-controller";
 import { configureRootsClient } from "@/lib/roots/roots-api";
-import { ancestors, basename, dirname } from "@/lib/files/paths";
-import { buildTree, findDir, withoutHidden, type SortMode } from "@/lib/files/tree";
-import { STORAGE_KEYS } from "@/lib/constants/storage-keys";
+import { ancestors, basename, dirname, folderOf } from "@/lib/files/paths";
+import { buildTree, findDir, topLevelDirs, withoutHidden, type SortMode } from "@/lib/files/tree";
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
-const NO_KINDS: FileKind[] = [];
-
-// The sidebar's saved sort, file type filter and "changed only" toggle.
-const sortPref = createPref<SortMode>(STORAGE_KEYS.sort, (raw) => (raw === "mtime" ? "mtime" : "name"), (v) => v);
-const kindsPref = createPref<FileKind[]>(
-  STORAGE_KEYS.kinds,
-  (raw) => {
-    try {
-      const k: unknown = JSON.parse(raw ?? "[]");
-      if (Array.isArray(k)) return k.filter((x): x is FileKind => typeof x === "string");
-    } catch {
-      // ignore a corrupt saved value
-    }
-    return NO_KINDS;
-  },
-  (v) => JSON.stringify(v),
-);
-const changedOnlyPref = createPref<boolean>(STORAGE_KEYS.changedOnly, (raw) => raw === "1", (on) => (on ? "1" : "0"));
 
 // The editor (and CodeMirror) is only downloaded when someone actually edits.
 const EditorPane = lazy(() => import("@/components/editor/editor-pane").then((m) => ({ default: m.EditorPane })));
-
-/** A dialog or menu is open: the app's shortcuts and menu commands leave it alone. */
-const modalOpen = () =>
-  !!document.querySelector("[role=dialog][data-state=open],[role=alertdialog][data-state=open],[role=menu][data-state=open]");
-
-/** A file's metadata; a protected file is refused (403) and, with reveal on, asked for again with reveal.
- * Kept for the next open (file-cache.ts): a changed mtime or size drops the cached text. */
-function loadFileInfo(path: string, reveal: boolean, signal?: AbortSignal): Promise<FileInfo> {
-  if (reveal && isKnownProtected(path)) return api.file(path, signal, { reveal: true }).then(rememberFileInfo);
-  return api
-    .file(path, signal)
-    .catch((e: unknown) => {
-      if (!reveal || !hasStatus(e, HTTP.FORBIDDEN)) throw e;
-      return api.file(path, signal, { reveal: true }).then((f) => {
-        noteProtected(path);
-        return f;
-      });
-    })
-    .then(rememberFileInfo);
-}
 
 function FileView({
   path,
@@ -259,8 +227,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // ---------- editing (tier 3, only when the server says so) ----------
   const editEnabled = Boolean(config?.edit_enabled && config.edit_token);
   const editMax = editMaxBytes(config);
-  /** The open edit session. `from` is the previous path while following a rename. */
-  const [edit, setEdit] = useState<{ path: string; from?: string; session: number; file: FileInfo } | null>(null);
+  const [edit, setEdit] = useState<EditSession | null>(null);
   const [dirty, setDirtyState] = useState(false);
   const dirtyRef = useRef(false);
   const editRef = useRef(edit);
@@ -370,9 +337,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const rootName = config?.root_name ?? "DeltaDeck";
 
   useEffect(() => {
-    const where = [route.path.split("/").pop(), config?.root_name].filter(Boolean).join(" · ");
-    const name = where ? `${where} — DeltaDeck` : "DeltaDeck";
-    document.title = edit && dirty ? `● ${name}` : name;
+    document.title = documentTitle(route.path, config?.root_name, !!edit && dirty);
   }, [route.path, config?.root_name, edit, dirty]);
 
   const setDirty = useCallback((d: boolean) => {
@@ -418,7 +383,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // If the route moved away from the edited file without the guard (forced), drop the session.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (edit && route.path !== edit.path && route.path !== edit.from) exitEdit();
+    if (edit && !showsSession(edit, route.path)) exitEdit();
   }, [edit, route.path, exitEdit]);
 
   const requestExit = useCallback(() => {
@@ -450,7 +415,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   if (autoFor !== route.path) {
     setAutoFor(route.path);
     const anc = ancestors(route.path);
-    if (anc.some((a) => !expanded.has(a))) setExpanded((prev) => new Set([...prev, ...anc]));
+    if (missingAny(expanded, anc)) setExpanded((prev) => withExpanded(prev, anc));
   }
 
   // Scroll to the top when switching files (unless a hash/hl target will scroll for us).
@@ -463,12 +428,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   }, [route.path, route.hl]);
 
   const onToggle = useCallback((path: string, open: boolean) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (open) next.add(path);
-      else next.delete(path);
-      return next;
-    });
+    setExpanded((prev) => toggledExpanded(prev, path, open));
   }, []);
 
   const onOpen = useCallback(
@@ -492,7 +452,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const onFolder = useCallback(
     (path: string) => {
       setFilter("");
-      if (path) setExpanded((prev) => new Set([...prev, ...ancestors(path), path]));
+      if (path) setExpanded((prev) => withExpanded(prev, [...ancestors(path), path]));
       if (isMobile) setOpenMobile(true);
       else setOpen(true);
       navigate(path);
@@ -508,11 +468,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     (ev: ChangeEvent) => {
       refresh();
       // Before any reload below: a viewer reloading must not find the old text in the cache.
-      for (const p of [...ev.added, ...ev.modified, ...ev.deleted]) forgetFile(p);
-      for (const r of ev.renames) {
-        forgetFile(r.from);
-        forgetFile(r.to);
-      }
+      for (const p of touchedPaths(ev)) forgetFile(p);
       if (ev.hidden_changed) {
         forgetFileInfo();
         emitHiddenChanged();
@@ -523,21 +479,22 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
       if (!cur) return;
       const editing = editRef.current && editRef.current.path === cur ? editorRef.current : null;
       // Renames are inferred server-side (same size, mtime and name); no client guessing.
-      const rename = ev.renames.find((r) => r.from === cur);
-      if (rename) {
-        if (!ownMoves.has(rename.from)) toast.info("The open file was moved", { description: `${rename.from} → ${rename.to}` });
+      const change = openFileChange(ev, cur);
+      if (change?.type === "renamed") {
+        const to = change.to;
+        if (!ownMoves.has(cur)) toast.info("The open file was moved", { description: `${cur} → ${to}` });
         // Commit the editor's new path before the route changes so the session survives.
-        if (editRef.current?.path === cur) flushSync(() => setEdit((e) => (e ? { ...e, path: rename.to, from: cur } : e)));
-        navigate(rename.to, { replace: true, hash: hashRef.current || undefined, force: true });
+        if (editRef.current?.path === cur) flushSync(() => setEdit((e) => (e ? movedSession(e, to, cur) : e)));
+        navigate(to, { replace: true, hash: hashRef.current || undefined, force: true });
         return;
       }
-      if (ev.added.includes(cur)) {
+      if (change?.type === "added") {
         setDeletedPath(null);
         setReloadKey((k) => k + 1);
         editing?.externalChange("added");
         return;
       }
-      if (ev.deleted.some((d) => d === cur || cur.startsWith(`${d}/`))) {
+      if (change?.type === "deleted") {
         const gone = () => {
           if (pathRef.current !== cur) return;
           if (editing) editing.externalChange("deleted");
@@ -558,7 +515,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
         );
         return;
       }
-      if (ev.modified.includes(cur)) {
+      if (change?.type === "modified") {
         setReloadKey((k) => k + 1);
         editing?.externalChange("modified");
       }
@@ -619,18 +576,12 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
 
   const onSearchSelect = useCallback(
     (t: SearchTarget) => {
-      if (t.match && (t.kind === "text" || t.kind === "code" || t.kind === "json")) {
-        navigate(t.path, { hash: `L${t.match.line}` });
-      } else if (t.match && (t.kind === "markdown" || t.kind === "mermaid" || t.kind === "docx")) {
-        navigate(t.path, { hl: t.query, hll: t.match.text.trim().slice(0, 200) });
-      } else {
-        navigate(t.path);
-      }
+      navigate(t.path, searchRoute(t));
     },
     [navigate],
   );
 
-  const folders = useMemo(() => (tree ? tree.dirs.filter((d) => d && !d.includes("/")).sort() : []), [tree]);
+  const folders = useMemo(() => (tree ? topLevelDirs(tree.dirs) : []), [tree]);
   const dirNode = root && route.path ? findDir(root, route.path) : null;
   const isDir = Boolean(dirNode);
   const deleted = deletedPath !== null && deletedPath === route.path;
@@ -653,16 +604,15 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   useEffect(() => {
     reloadKeyRef.current = reloadKey;
   });
-  const shownRef = useRef<{ info: FileInfo; reloadKey: number } | null>(null);
+  const shownRef = useRef<ShownVersion | null>(null);
   useEffect(() => {
     const info = fileState.data;
     if (!info) return;
     const prev = shownRef.current;
-    const reload = reloadKeyRef.current;
-    shownRef.current = { info, reloadKey: reload };
+    const next = { info, reloadKey: reloadKeyRef.current };
+    shownRef.current = next;
     // A reload refetches by itself; only a cached version replaced by a newer one needs this.
-    if (prev && prev.info.path === info.path && prev.reloadKey === reload && (prev.info.mtime !== info.mtime || prev.info.size !== info.size))
-      setViewBump((n) => n + 1);
+    if (replacedCachedVersion(prev, next)) setViewBump((n) => n + 1);
   }, [fileState.data]);
   // Opened for the first time: its text is asked for alongside the metadata (the kind is the
   // tree's), and the viewer joins that request. Files not in the tree (hidden, protected) wait.
@@ -679,7 +629,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     return () => ctrl.abort();
   }, [fileKey]);
 
-  const showEditor = edit !== null && (route.path === edit.path || route.path === edit.from);
+  const showEditor = edit !== null && showsSession(edit, route.path);
   // A protected .env offers Edit only after "Show contents", so Edit never skips that confirmation.
   const revealConfirmed = useRevealConfirmed(fileState.data?.path);
   const protectedGate = fileState.data?.hidden !== "deny" || revealConfirmed;
@@ -756,23 +706,14 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     (from: string, to: string) => {
       renameChanges(from, to);
       const remap = (p: string) => remapPath(p, from, to);
-      setExpanded((prev) => {
-        let changed = false;
-        const next = new Set<string>();
-        for (const p of prev) {
-          const m = remap(p);
-          if (m !== null) changed = true;
-          next.add(m ?? p);
-        }
-        return changed ? next : prev;
-      });
+      setExpanded((prev) => remappedExpanded(prev, from, to));
       const cur = pathRef.current;
       const next = remap(cur);
       if (next === null) return;
       const e = editRef.current;
       if (e) {
         const np = remap(e.path) ?? e.path;
-        flushSync(() => setEdit((x) => (x ? { ...x, path: np, from: x.path } : x)));
+        flushSync(() => setEdit((x) => (x ? movedSession(x, np) : x)));
       }
       navigate(next, { replace: true, force: true, hash: hashRef.current || undefined });
     },
@@ -793,7 +734,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const onCreated = useCallback(
     (path: string, isDir: boolean) => {
       if (isDir) {
-        setExpanded((prev) => new Set([...prev, ...ancestors(path), path]));
+        setExpanded((prev) => withExpanded(prev, [...ancestors(path), path]));
         navigate(path);
         return;
       }
@@ -803,8 +744,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     [navigate],
   );
   const hasUnsaved = useCallback((path: string) => {
-    const e = editRef.current;
-    return !!e && dirtyRef.current && (e.path === path || e.path.startsWith(`${path}/`));
+    return hasUnsavedUnder(editRef.current, dirtyRef.current, path);
   }, []);
   const editorText = useCallback(
     (path: string) => (editRef.current?.path === path ? (editorRef.current?.getText() ?? null) : null),
@@ -837,7 +777,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     body = <FileView key={route.path} path={route.path} reloadKey={reloadKey + viewBump} deleted={deleted} state={fileState} />;
   }
 
-  const dropDir = isDir ? route.path : route.path ? dirname(route.path) : "";
+  const dropDir = folderOf(route.path, isDir);
 
   // Header actions of the git views: for the open file (and a file deleted since the last commit).
   const openFile = fileKey && !deleted ? fileState.data : null;
@@ -848,7 +788,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
       ? {
           status: gitEntry?.status ?? null,
           mode: gitMode,
-          canBlame: Boolean(openFile && TEXT_KINDS.has(openFile.kind) && openFile.size <= CONTENT_MAX && gitEntry?.status !== "??"),
+          canBlame: canBlame(openFile, gitEntry?.status),
           onMode: (m: GitViewMode | null) => git.setView(m ? { path: route.path, mode: m } : null),
         }
       : undefined;
