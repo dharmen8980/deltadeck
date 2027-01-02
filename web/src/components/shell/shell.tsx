@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileOpsProvider } from "@/components/editor/file-ops/file-ops-provider";
-import { FileHeader } from "@/components/file-header";
+import { FileHeader } from "@/components/header/file-header";
 import { FindController } from "@/components/find/find-controller";
 import { FolderView, HomeView } from "@/components/folder-view";
 import { GitContext, useGitState } from "@/components/git/git-context";
