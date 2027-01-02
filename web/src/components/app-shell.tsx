@@ -7,8 +7,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { DropOverlay } from "@/components/common/drop-overlay";
 import { useFileDrop } from "@/hooks/use-file-drop";
-import { useHotkey } from "@/hooks/use-hotkey";
-import { useWindowEvent } from "@/hooks/use-window-event";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
 import { Button } from "@/components/ui/button";
 import { ChangeBanner, ChangesDiff, type BannerMode } from "@/components/changes/change-banner";
@@ -42,9 +40,10 @@ import { useHidingSync, useViewTree } from "@/hooks/shell/use-hiding-sync";
 import { useSidebarState } from "@/hooks/shell/use-sidebar-state";
 import { useShellNavigation } from "@/hooks/shell/use-shell-navigation";
 import { useLiveEvents } from "@/hooks/shell/use-live-events";
+import { useAppShortcuts, useSearchHotkey } from "@/hooks/shell/use-shortcuts";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
-import { goBack, goForward, useRoute } from "@/hooks/use-route";
+import { useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/tree/use-tree";
 import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type FileInfo } from "@/lib/api";
 import { forgetFile, peekFileInfo, startOpening } from "@/lib/files/file-cache";
@@ -55,9 +54,6 @@ import { hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-se
 import { canBlame, replacedCachedVersion, type ShownVersion } from "@/lib/shell/file-version";
 import { editMaxBytes } from "@/lib/edit/edit-api";
 import { isEditable } from "@/lib/edit/editor-lang";
-import { isMacPlatform, isTypingTarget, modalOpen } from "@/lib/keys/keys";
-import { APP_COMMAND_EVENT, appKeyAction, isAppCommand, type AppCommand } from "@/lib/keys/app-keys";
-import { menuEchoFilter } from "@/lib/find/keys";
 import { FindController } from "@/components/find/find-controller";
 import { configureRootsClient } from "@/lib/roots/roots-api";
 import { ancestors, basename, dirname, folderOf } from "@/lib/files/paths";
@@ -275,20 +271,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     reloadIntoNewRoot,
   });
 
-  // Keyboard: "/" and Cmd/Ctrl-K open search.
-  useHotkey(
-    useCallback((e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSearchOpen((o) => !o);
-        return;
-      }
-      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !isTypingTarget(e.target)) {
-        e.preventDefault();
-        setSearchOpen(true);
-      }
-    }, []),
-  );
+  useSearchHotkey(setSearchOpen);
 
   const folders = useMemo(() => (tree ? topLevelDirs(tree.dirs) : []), [tree]);
   const dirNode = root && route.path ? findDir(root, route.path) : null;
@@ -355,49 +338,8 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     editEnabled && !showEditor && !deleted && protectedGate && isEditable(fileState.data, editMax) && fileState.data?.path === route.path
       ? startEdit
       : undefined;
-  const commandsRef = useRef<Partial<Record<AppCommand, () => void>>>({});
-  useEffect(() => {
-    commandsRef.current = { edit: editAction, done: showEditor ? requestExit : undefined, back: goBack, forward: goForward };
-  }, [editAction, showEditor, requestExit]);
   const desktop = Boolean(config?.desktop);
-
-  // Keyboard: Cmd/Ctrl+I edits the open file; in the desktop app Cmd/Ctrl+[ / ] go back / forward
-  // (a browser has its own keys for those). The desktop menu has the same items: its command
-  // right after a key the page saw is that key's echo.
-  const [echo] = useState(() => menuEchoFilter<AppCommand>());
-  useHotkey(
-    useCallback(
-      (e: KeyboardEvent) => {
-        const action = appKeyAction(e, isMacPlatform());
-        if (!action) return;
-        if (action !== "edit" && !desktop) return;
-        // recorded on repeats too: the menu accelerator fires again on each one
-        echo.key(action);
-        if (e.repeat) {
-          if (!e.defaultPrevented && !isTypingTarget(e.target)) e.preventDefault();
-          return;
-        }
-        // text fields (CodeMirror: Cmd+I selects, Cmd+[ / ] indent) keep their keys
-        if (e.defaultPrevented || isTypingTarget(e.target) || modalOpen()) return;
-        const run = commandsRef.current[action];
-        if (!run) return;
-        e.preventDefault();
-        run();
-      },
-      [desktop, echo],
-    ),
-  );
-  useWindowEvent(
-    APP_COMMAND_EVENT,
-    useCallback(
-      (e: Event) => {
-        const action = (e as CustomEvent<unknown>).detail;
-        if (!isAppCommand(action) || !echo.menu(action) || modalOpen()) return;
-        commandsRef.current[action]?.();
-      },
-      [echo],
-    ),
-  );
+  useAppShortcuts({ edit: editAction, done: showEditor ? requestExit : undefined, desktop });
 
   // A file created from the UI opens straight in the editor once its info has loaded.
   useEffect(() => {
