@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { SkeletonStack } from "@/components/common/states";
 import { BasketProvider } from "@/components/review/basket-context";
-import { NoRootView } from "@/components/root-switcher";
+import { NoRootView } from "@/components/roots/no-root-view";
 import { LayoutProvider } from "@/components/shell/layout-provider";
 import { Shell } from "@/components/shell/shell";
 import { Skeleton } from "@/components/ui/skeleton";

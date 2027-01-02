@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import type { FileEntry, TreeResponse } from "../../src/lib/api/types/files.ts";
-import { buildTree, findDir, ignoredPaths, withoutHidden } from "../../src/lib/files/tree.ts";
+import { buildTree, findDir, ignoredPaths, ignoredTitle, recentlyChanged, totalSize, withoutHidden } from "../../src/lib/files/tree.ts";
 
 const file = (path: string, ignored = false): FileEntry => ({
   path,
@@ -40,4 +40,16 @@ test("withoutHidden drops paths and everything below them", () => {
   assert.deepEqual(t.files.map((f) => f.path), ["src/z.txt", "src/out.tmp"]);
   assert.deepEqual(t.dirs, ["", "src"]);
   assert.deepEqual(t.ignored_dirs, []);
+});
+
+test("ignoredTitle: a title only for git-ignored rows", () => {
+  assert.deepEqual(ignoredTitle({ path: "a/b", ignored: true }), { title: "a/b · ignored by git" });
+  assert.deepEqual(ignoredTitle({ path: "a/b" }), {});
+});
+
+test("recentlyChanged: newest first, capped; totalSize sums sizes", () => {
+  const files = [1, 5, 3].map((mtime) => ({ path: `f${mtime}`, mtime, size: mtime }) as FileEntry);
+  assert.deepEqual(recentlyChanged(files, 2).map((f) => f.path), ["f5", "f3"]);
+  assert.equal(recentlyChanged(files).length, 3);
+  assert.equal(totalSize(files), 9);
 });

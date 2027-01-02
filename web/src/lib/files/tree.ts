@@ -126,3 +126,21 @@ export function withoutHidden(tree: TreeResponse, paths: ReadonlySet<string>): T
 export function topLevelDirs(dirs: readonly string[]): string[] {
   return dirs.filter((d) => d && !d.includes("/")).sort();
 }
+
+/** A git-ignored row: its title says so (the row is dimmed with IGNORED_CLASS). */
+export function ignoredTitle(e: { path: string; ignored?: boolean }): { title?: string } {
+  return e.ignored ? { title: `${e.path} · ${IGNORED_NOTE}` } : {};
+}
+
+/** How many files the home page lists under "Recently changed". */
+export const RECENT_LIMIT = 15;
+
+/** The most recently modified files, newest first. */
+export function recentlyChanged(files: readonly FileEntry[], limit = RECENT_LIMIT): FileEntry[] {
+  return [...files].sort((a, b) => b.mtime - a.mtime).slice(0, limit);
+}
+
+/** Total size in bytes. */
+export function totalSize(files: readonly FileEntry[]): number {
+  return files.reduce((n, f) => n + f.size, 0);
+}

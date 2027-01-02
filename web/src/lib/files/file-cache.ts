@@ -2,7 +2,7 @@
 // the text (/api/content), a .docx conversion, the first table pages, and the metadata
 // (/api/file). Every value is stamped with the mtime and size it was read at and is only used
 // for that exact version; the metadata is always asked for again, and a changed file is read
-// again (app-shell.tsx). Live-reload events forget a path. Requests for the same thing share
+// again (hooks/shell/use-open-file.ts). Live-reload events forget a path. Requests for the same thing share
 // one fetch, so the viewer and the change tracker never both load a file. Highlighted lines are
 // cached by their text in highlight/render.ts, so a cached text finds its colours there.
 //

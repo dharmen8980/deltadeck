@@ -1,7 +1,7 @@
 "use client";
 
 import { HiddenFilesButton } from "@/components/hiding/hidden-files-button";
-import { RootSwitcher } from "@/components/root-switcher";
+import { RootSwitcher } from "@/components/roots/root-switcher";
 import { FileTree } from "@/components/tree/file-tree";
 import type { ChangeTracker } from "@/hooks/changes/use-change-tracker";
 import type { SidebarState } from "@/hooks/shell/use-sidebar-state";

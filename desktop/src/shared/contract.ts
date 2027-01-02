@@ -4,7 +4,7 @@
 // compile it as is). desktop/test/contract.test.js and web/test/desktop-contract.test.ts fail when
 // the copies differ. Change both together; the values are cross-process names, never rename them.
 
-/** File > Open Folder...: the page runs its own folder flow (web/src/components/root-switcher.tsx). */
+/** File > Open Folder...: the page runs its own folder flow (web/src/hooks/roots/use-root-actions.ts). */
 export const PICK_EVENT = "deltadeck:pick-folder";
 /** Edit > Find / Find Next / Find Previous, detail: a FindAction (web/src/lib/find/registry.ts). */
 export const FIND_EVENT = "deltadeck:find";
