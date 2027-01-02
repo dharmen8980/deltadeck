@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   CONTENT_MAX,
   changedDirsOf,
-  DOCX_MAX,
   hasLineMarks,
   isChangedSince,
   isNewSince,
@@ -12,6 +11,7 @@ import {
   remapPath,
   trackedMax,
 } from "../../src/lib/changes/change-rules.ts";
+import { DOCX_MAX } from "../../src/lib/changes/constants.ts";
 
 test("isNewSince", () => {
   assert.equal(isNewSince({ mtime: 5 }, null), false, "unknown start: nothing is new");

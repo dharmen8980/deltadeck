@@ -228,7 +228,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-DOCX-01 | File size | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | documents/test_docx_cache.py::test_api_docx_size_limit |
+| NFR-LIMIT-DOCX-01 | File size | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/constants.ts (DOCX_MAX) | documents/test_docx_cache.py::test_api_docx_size_limit |
 | NFR-LIMIT-DOCX-02 | Uncompressed zip total | 128 MB | docx/limits.py (UNCOMPRESSED_MAX) | documents/test_docx_package_limits.py::test_zip_bomb_refused |
 | NFR-LIMIT-DOCX-03 | One XML part / all XML | 8 / 24 MB | docx/limits.py (XML_PART_MAX, XML_TOTAL_MAX) | documents/test_docx_package_limits.py::test_too_many_parts_and_large_xml, ::test_total_xml_limit |
 | NFR-LIMIT-DOCX-04 | Indexing skips docs with more XML than | 12 MB | docx/limits.py (XML_TOTAL_BACKGROUND_MAX) | UNTESTED |
@@ -245,7 +245,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-LIMIT-PDF-01 | Page-ready / navigation timeouts | 45 s / 20 s | pdf/renderer.py (READY_TIMEOUT_MS, NAV_TIMEOUT_MS) | desktop/test_pdf_via_bridge.py::test_pdf_error_mapping (indirect) |
 | NFR-LIMIT-PDF-02 | Headless Chrome idle close | 60 s | pdf/renderer.py (IDLE_CLOSE_S) | documents/test_pdf.py::test_idle_closer_closes_at_the_idle_deadline |
-| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf/job.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/lib/print/layout.ts (PAPER, MARGIN); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
+| NFR-LIMIT-PDF-03 | Paper / orientation / margins | a4, letter; portrait, landscape, auto; 18/16/16/16 mm | pdf/job.py (PAPERS, ORIENTATIONS, MARGINS_MM, MARGINS); web/src/lib/print/constants.ts (PAPER, MARGIN); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
 | NFR-LIMIT-PDF-04 | Stale Chrome profile swept after | 600 s | pdf/chrome.py (STALE_PROFILE_S) | documents/test_pdf.py::test_sweep_stale_profiles |
 | NFR-LIMIT-PDF-05 | Bridge request / response | 1 MB / 512 MB | desktop/bridge.py (REQUEST_MAX, RESPONSE_MAX); desktop/src/constants/bridge.ts BODY_MAX | desktop/test_bridge_client.py::test_check_bridge; bridge/http.test.js::bridge refuses bad requests |
 | NFR-LIMIT-PDF-06 | Extra time for the bridge PDF round trip | 60 s Python; 30 s Electron (shorter on purpose) | desktop/pdf.py (PDF_SLACK_S); desktop/src/constants/pdf.ts PRINT_SLACK_MS | bridge/within.test.js::within: settles, times out, never leaks |
@@ -312,7 +312,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-WEB-01 | Highlighting cut-off (code → text viewer; JSON/markdown lose colour) | 300 KB | web/src/lib/highlight/code-lines.ts (HIGHLIGHT_MAX_BYTES) | UNTESTED |
+| NFR-LIMIT-WEB-01 | Highlighting cut-off (code → text viewer; JSON/markdown lose colour) | 300 KB | web/src/lib/highlight/constants.ts (HIGHLIGHT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-WEB-04 | Prefetch: max size / kinds / concurrency | 300 KB; markdown, mermaid, code, json; 2 | web/src/lib/files/cache/constants.ts (PREFETCH_MAX_BYTES, PREFETCH_CONCURRENCY); web/src/lib/files/file-cache.ts (queue, CONTENT_KINDS) | files/cache/prefetch-queue.test.ts::PrefetchQueue runs at most… |
 | NFR-LIMIT-WEB-05 | Hover before prefetch | 80 ms (mousedown at once) | web/src/lib/files/constants.ts (HOVER_DWELL_MS); web/src/components/tree/file-link.tsx (prefetchHandlers) | UNTESTED |
 | NFR-LIMIT-WEB-07 | Highlight plan: first lines / context / slice / chunk | 100 / 50 / 8 ms / 10-2000 lines | web/src/lib/highlight/constants.ts (FIRST_LINES … CHUNK_MAX_LINES); web/src/lib/highlight/highlight-plan.ts (nextChunkLines) | highlight/highlight-plan.test.ts (3) |
@@ -325,7 +325,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-14 | Find seed length | 200 | web/src/lib/find/constants.ts (SEED_MAX) | find/keys.test.ts::seedFromSelection… |
 | NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff/constants.ts (DIFF_TIMEOUT_MS, SYNC_MAX_CHARS, SYNC_TIMEOUT_MS, WORD_DIFF_MAX_CHARS, BLOCK_DIFF_MAX_CHARS) | diff/line-diff.test.ts::maxEditLength gives up; diff/line-marks.test.ts::huge diffs… |
 | NFR-LIMIT-WEB-16 | Removed lines kept inline | 500 | web/src/lib/diff/constants.ts (REMOVED_KEEP_LINES) | diff/line-marks.test.ts::removed lines kept for the inline view are capped |
-| NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/changes/change-rules.ts (CONTENT_MAX, DOCX_MAX) | changes/change-rules.test.ts::tracked kinds… |
+| NFR-LIMIT-WEB-17 | Change tracking text / docx | 2 MB / 20 MB | web/src/lib/changes/change-rules.ts (CONTENT_MAX); web/src/lib/changes/constants.ts (DOCX_MAX) | changes/change-rules.test.ts::tracked kinds… |
 | NFR-LIMIT-WEB-18 | Outline max bytes / budget / worker idle | 2 MB / 1500 ms / 30 s | web/src/lib/outline/constants.ts (OUTLINE_MAX_BYTES, OUTLINE_BUDGET_MS); web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | outline/worker-client.test.ts |
 | NFR-LIMIT-WEB-19 | Completion name limit | 50 | web/src/lib/edit/complete.ts (NAME_LIMIT) | edit/complete.test.ts::NameCache does not narrow a result cut by the limit |
 | NFR-LIMIT-WEB-20 | Seen keepalive body | 60 KiB | web/src/lib/changes/constants.ts (KEEPALIVE_MAX) | changes/seen-store.test.ts::keepalive… |
@@ -352,11 +352,11 @@ No shared source and no test that the copies agree. Change both sides together.
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-LIMIT-DUP-01 | `CONTENT_MAX` | 2 MB | readers/text.py (CONTENT_MAX); web/src/lib/changes/change-rules.ts (CONTENT_MAX) | changes/change-rules.test.ts (client copy only) |
-| NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/change-rules.ts (DOCX_MAX) | changes/change-rules.test.ts (client copy only) |
+| NFR-LIMIT-DUP-02 | `DOCX_MAX` | 20 MB | docx/limits.py (DOCX_MAX); web/src/lib/changes/constants.ts (DOCX_MAX) | changes/change-rules.test.ts (client copy only) |
 | NFR-LIMIT-DUP-03 | `EDIT_MAX_BYTES` | 2 MB | config/defaults.py (EDIT_MAX_BYTES); web/src/lib/edit/constants.ts (EDIT_MAX_BYTES) | UNTESTED |
 | NFR-LIMIT-DUP-04 | `PAGE_OFFSET_MAX` | 10^12 | readers/table.py (PAGE_OFFSET_MAX); web/src/lib/layout/table-pager.ts (PAGE_OFFSET_MAX) | UNTESTED |
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config/defaults.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
-| NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/lib/print/layout.ts (PAPER, MARGIN) | UNTESTED |
+| NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/lib/print/constants.ts (PAPER, MARGIN) | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf/job.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding/limits.py (MAX_ADD); web/src/lib/hiding/constants.ts (ADD_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding/limits.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |

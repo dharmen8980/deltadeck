@@ -1,14 +1,8 @@
-// Page geometry and layout fixes of the print page (/print, the PDF export). No imports: unit tested
-// with node --test (the DOM helpers are only called in the browser).
+// Page geometry and layout fixes of the print page (/print, the PDF export). Relative imports only:
+// unit tested with node --test (the DOM helpers are only called in the browser).
 
-/** Paper sizes in mm, portrait. */
-export const PAPER = { a4: [210, 297], letter: [215.9, 279.4] } as const satisfies Record<string, readonly [number, number]>;
-export type PaperKey = keyof typeof PAPER;
-/** Page margins in mm. They match MARGINS in server/deltadeck/pdf/job.py. */
-export const MARGIN = { top: 18, bottom: 16, left: 16, right: 16 };
+import { MARGIN, MM, PAPER, type PaperKey } from "./constants.ts";
 
-/** CSS px per mm. */
-export const MM = 96 / 25.4;
 /** Space taken by a figure's own padding, border and margins (see --pdf-figure-max-h). */
 const FIGURE_CHROME_MM = 24;
 /** A paragraph shorter than this (mm) between a heading and a figure is a lead-in line. */
@@ -17,6 +11,8 @@ const LEAD_LINE_MAX_MM = 20;
 const FIGURE_SLACK_MM = 3;
 /** Landscape is picked for a standalone diagram when it prints at least this much larger. */
 const LANDSCAPE_GAIN = 1.15;
+/** A lead-in (heading and line) taller than this share of the page (height / 3) is not kept with its figure. */
+const LEAD_MAX_PAGE_DIVISOR = 3;
 /** The cover's height when it is not rendered (mm), and the extra px below a rendered one. */
 const COVER_FALLBACK_MM = 25;
 const COVER_GAP_PX = 16;
@@ -124,7 +120,7 @@ export function fitFiguresAfterHeadings(article: HTMLElement, contentHmm: number
     }
     if (!lead) continue;
     const leadMm = (child.getBoundingClientRect().top - lead.getBoundingClientRect().top) / MM;
-    if (leadMm <= 0 || leadMm > contentHmm / 3) continue;
+    if (leadMm <= 0 || leadMm > contentHmm / LEAD_MAX_PAGE_DIVISOR) continue;
     const maxMm = Math.floor(contentHmm - leadMm - FIGURE_CHROME_MM - FIGURE_SLACK_MM);
     child.style.setProperty("--pdf-figure-max-h", `${maxMm}mm`);
   }
