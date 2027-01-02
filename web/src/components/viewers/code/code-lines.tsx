@@ -2,106 +2,21 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useRoute } from "@/hooks/use-route";
-import { errorMessage, hasStatus, HTTP } from "@/lib/api";
-import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { useCodeTheme, useColorScheme } from "@/lib/highlight/code-theme-pref";
-import { highlightLines, langForFile, type ShikiLang } from "@/lib/highlight";
+import { highlightLines, type ShikiLang } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
-import { CodeWithOutline } from "@/components/code-outline";
-import { useLineMarks } from "@/components/changes/use-line-marks";
-import { useFindId, useFindSource } from "@/components/find/use-find-source";
+import { useCodeLinesCopy, useCodeLinesFind } from "@/hooks/viewers/use-code-lines";
 import { HIGHLIGHT_MAX_BYTES, parseLineHash } from "@/lib/highlight/code-lines";
-import { applyCodeMarks, CHANGE_UI, copyWithoutMarks, toggleRemoved, type AppliedCodeMarks } from "@/lib/diff/code-marks-dom";
-import { linesWithin, lowerBound, maxColumns, planWindow, sliceLines } from "@/lib/highlight/code-window";
-import { lineAtViewportTop } from "@/lib/find/skip";
+import { emptyLine, fillLine, lineIndexOf, type LineView } from "@/lib/highlight/code-lines-dom";
+import { applyCodeMarks, toggleRemoved, type AppliedCodeMarks } from "@/lib/diff/code-marks-dom";
+import { linesWithin, maxColumns, planWindow } from "@/lib/highlight/code-window";
 import type { LineMarks } from "@/lib/diff/line-marks";
-import { useAsync } from "@/hooks/use-async";
-import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
-import { TextViewer } from "./text-viewer";
 
-/**
- * The lines of one text, outside React: an element per line (with its `#L<n>` id, so anchors,
- * change marks and the review basket find any line), but only the lines near the screen hold
- * their text and tokens (a large file's every token in the DOM costs ~100 MB). Lines are one
- * line high with or without their text, so filling and emptying them moves nothing.
- */
-interface LineView {
-  lines: readonly string[];
-  els: HTMLElement[];
-  pre: HTMLElement;
-  /** each line's highlighted inner HTML, once Shiki has done its chunk */
-  html: (string | undefined)[];
-  /** the lines (0-based) that have their text */
-  filled: Set<number>;
-  /** a line find asked for, kept filled until it asks for another */
-  pinned: Set<number>;
-  /** every line filled: wrap mode (lines of any height) and printing */
-  all: boolean;
-}
-
-const isChangeUi = (n: Node | null): n is HTMLElement => n instanceof HTMLElement && n.classList.contains(CHANGE_UI);
-
-/** Gives line i its text (keeping the change marks' screen-reader label in front). */
-function fillLine(v: LineView, i: number) {
-  const el = v.els[i];
-  const label = isChangeUi(el.firstChild) ? el.firstChild : null;
-  const html = v.html[i];
-  if (html !== undefined) el.innerHTML = html;
-  else el.textContent = v.lines[i].endsWith("\r") ? v.lines[i].slice(0, -1) : v.lines[i];
-  if (label) el.prepend(label);
-  el.dataset.filled = "";
-  v.filled.add(i);
-}
-
-function emptyLine(v: LineView, i: number) {
-  const el = v.els[i];
-  for (let c = el.lastChild; c; ) {
-    const prev = c.previousSibling;
-    if (!isChangeUi(c)) c.remove();
-    c = prev;
-  }
-  delete el.dataset.filled;
-  v.filled.delete(i);
-}
-
-/** The line (0-based) holding a DOM position, if it is one of `v`'s. */
-function lineIndexOf(v: LineView, node: Node | null): number | null {
-  const el = (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>(".line[data-line]");
-  const i = el ? Number(el.dataset.line) - 1 : -1;
-  return v.els[i] === el ? i : null;
-}
-
-/** Characters of line element `el` before a position in it, without the marks UI. */
-function columnIn(el: HTMLElement, node: Node, offset: number): number {
-  const r = document.createRange();
-  r.setStart(el, 0);
-  r.setEnd(node, offset);
-  const frag = r.cloneContents();
-  frag.querySelectorAll(`.${CHANGE_UI}`).forEach((x) => x.remove());
-  return frag.textContent?.length ?? 0;
-}
-
-/**
- * The selected text when the selection spans lines without their text (far from the screen,
- * or Cmd+A): taken from the source. Null when every selected line is rendered (copied as shown).
- */
-function selectedSource(v: LineView, sel: Selection | null): string | null {
-  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
-  const range = sel.getRangeAt(0);
-  const n = v.els.length;
-  // the selected lines are consecutive: the first not ending before the range, the last not starting after it
-  const first = lowerBound(n, (i) => range.comparePoint(v.els[i], v.els[i].childNodes.length) < 0);
-  const last = lowerBound(n, (i) => range.comparePoint(v.els[i], 0) <= 0) - 1;
-  if (first > last) return null;
-  let rendered = 0;
-  for (const i of v.filled) if (i >= first && i <= last) rendered++;
-  if (rendered === last - first + 1) return null;
-  const a = v.els[first].contains(range.startContainer) ? columnIn(v.els[first], range.startContainer, range.startOffset) : 0;
-  const b = v.els[last].contains(range.endContainer)
-    ? columnIn(v.els[last], range.endContainer, range.endOffset)
-    : v.lines[last].length;
-  return sliceLines(v.lines, first, a, last, b);
-}
+/** Lines get their text from half a screen above the viewport to this many screens from its top. */
+const FILL_BELOW_SCREENS = 1.5;
+/** A click this far into a line (its number) or less sets `#L<n>`; the gutter width when unknown. */
+const GUTTER_SLACK_PX = 4;
+const GUTTER_FALLBACK_PX = 40;
 
 /**
  * Line-numbered, optionally highlighted code with `#L<n>` anchors.
@@ -146,7 +61,7 @@ export function CodeLines({
     } else {
       if (!root.getClientRects().length) return; // hidden (another tab): nothing is on screen
       const h = window.innerHeight;
-      const want = linesWithin(v.els.length, (i) => v.els[i].getBoundingClientRect(), -h / 2, h * 1.5);
+      const want = linesWithin(v.els.length, (i) => v.els[i].getBoundingClientRect(), -h / 2, h * FILL_BELOW_SCREENS);
       const span = want ? want.end - want.start + 1 : 0;
       const keep = want ? { start: want.start - span, end: want.end + span } : null;
       // the ends of a selection keep their text, or the selection would lose its place
@@ -285,40 +200,7 @@ export function CodeLines({
     };
   }, [update, wrap]);
 
-  // Find in the file (components/find/): the whole text; a match in a line without its text
-  // brings that line to the screen (ensureLine), then it is highlighted there.
-  const findId = useFindId();
-  const findText = useRef({ code, version: 0 });
-  const findChanged = useFindSource(
-    () => ({
-      kind: "lines",
-      root: () => ref.current,
-      key: () => `${findId}:${findText.current.version}`,
-      text: () => ({ text: findText.current.code }),
-      lines: () => {
-        const v = view.current;
-        return (n) => (v && v.filled.has(n - 1) ? v.els[n - 1] : null);
-      },
-      lineAtTop: (root) => {
-        const el = lineAtViewportTop(root, ".line[data-line]") as HTMLElement | null;
-        return el ? Number(el.dataset.line) : null;
-      },
-      ensureLine: async (n) => {
-        const v = view.current;
-        const el = v?.els[n - 1];
-        if (!v || !el) return;
-        v.pinned = new Set([n - 1]);
-        el.scrollIntoView({ block: "center" });
-        update();
-      },
-    }),
-    [findId],
-  );
-  useEffect(() => {
-    if (findText.current.code === code) return;
-    findText.current = { code, version: findText.current.version + 1 };
-    findChanged();
-  }, [code, findChanged]);
+  useCodeLinesFind(ref, view, code, update);
 
   const target = parseLineHash(hash);
 
@@ -356,35 +238,15 @@ export function CodeLines({
     }
     const line = (e.target as HTMLElement).closest<HTMLElement>(".line");
     if (!line) return;
-    const gutter = parseFloat(getComputedStyle(line, "::before").width || "0") || 40;
+    const gutter = parseFloat(getComputedStyle(line, "::before").width || "0") || GUTTER_FALLBACK_PX;
     const x = e.clientX - line.getBoundingClientRect().left;
-    if (x <= gutter + 4) {
+    if (x <= gutter + GUTTER_SLACK_PX) {
       const n = line.dataset.line;
       if (n) setHash(`L${n}`, true);
     }
   };
 
-  // Copying never takes the marks' labels or the removed lines along, and takes the lines
-  // without their text from the source. On the document, as Cmd+A selects from outside the
-  // code: a selection taking in lines without their text copies just the code.
-  const marksRef = useRef(marks);
-  useEffect(() => {
-    marksRef.current = marks;
-  });
-  useEffect(() => {
-    const onCopy = (e: ClipboardEvent) => {
-      const root = ref.current;
-      const v = view.current;
-      const sel = document.getSelection();
-      if (!root || !v || !e.clipboardData || !sel || sel.rangeCount === 0 || !sel.getRangeAt(0).intersectsNode(root)) return;
-      const text = selectedSource(v, sel) ?? (marksRef.current ? copyWithoutMarks(root, sel) : null);
-      if (text === null) return;
-      e.clipboardData.setData("text/plain", text);
-      e.preventDefault();
-    };
-    document.addEventListener("copy", onCopy);
-    return () => document.removeEventListener("copy", onCopy);
-  }, []);
+  useCodeLinesCopy(ref, view, marks);
 
   return (
     <div
@@ -398,32 +260,4 @@ export function CodeLines({
       style={{ ["--gutter" as string]: `${String(lineCount).length + 1}ch` }}
     />
   );
-}
-
-export function CodeViewer({ file, reloadKey }: ViewerProps) {
-  const tooBig = file.size > HIGHLIGHT_MAX_BYTES;
-  const { data, error, loading } = useAsync(
-    tooBig ? "" : file.path,
-    reloadKey,
-    (signal) => (tooBig ? Promise.resolve(null) : loadContent(file, signal)),
-    "",
-    () => (tooBig ? undefined : peekContent(file)),
-  );
-  const large = tooBig || hasStatus(error, HTTP.TOO_LARGE);
-  // Changes since the last view: on the code, and as dots in the outline.
-  const marks = useLineMarks(large ? undefined : (data?.text ?? ""), { words: !large });
-  if (large)
-    return (
-      <CodeWithOutline file={file} text={null} changes={marks}>
-        <TextViewer file={file} reloadKey={reloadKey} marks={marks} />
-      </CodeWithOutline>
-    );
-  if (data)
-    return (
-      <CodeWithOutline file={file} text={data.text} changes={marks}>
-        <CodeLines code={data.text} lang={langForFile(file.name, file.ext)} marks={marks} />
-      </CodeWithOutline>
-    );
-  if (error) return <ViewerError message={errorMessage(error)} file={file} />;
-  return loading ? <ViewerLoading /> : null;
 }

@@ -95,7 +95,7 @@ or +15 ms under 60 ms. Request counts must not grow.
 | ID | Requirement | Value/baseline: cold text / colour / settled, req · warm text / settled, req · Back text / settled (ms) | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-PERF-OPEN-01 | app-shell.tsx | 49 / 171 / 417, 4 · 56 / 62, 3 · 54 / 53 | harness/open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-02 | code-viewer.tsx | 37-55 / 94-109 / 79-104, 3 · 52 / 52, 3 · 45-59 / 44-59 | open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-02 | code-lines.tsx (baseline taken on viewers/code-viewer.tsx, which held CodeLines before W4e) | 37-55 / 94-109 / 79-104, 3 · 52 / 52, 3 · 45-59 / 44-59 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-03 | fs/names.py | 49 / 63 / 83, 3 · 48 / 54, 3 · 37-46 / 43-46 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-04 | hiding/update.py | 47 / 79 / 91, 4 · 53 / 61, 3 · 57 / 66 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-05 | README.md | 66 / 145 / 135, 5 · 47 / 66, 4 · 53 / 72 | open.mjs | run.sh `open` |
@@ -148,14 +148,14 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 |---|---|---|---|---|
 | NFR-MEM-CAP-01 | Open-file cache | 40 files / 30 MB / 4 MB per item | web/src/lib/files/cache/constants.ts (FILE_CACHE_MAX_ENTRIES, FILE_CACHE_MAX_BYTES, FILE_CACHE_ENTRY_MAX_BYTES); web/src/lib/files/file-cache.ts (store) | files/cache/file-store.test.ts::FileStore drops the least recently used paths beyond its limits |
 | NFR-MEM-CAP-02 | File info entries cached | 200 | web/src/lib/files/cache/constants.ts (FILE_INFO_MAX) | UNTESTED |
-| NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts (BLOCK_CACHE_MAX_ENTRIES, BLOCK_CACHE_MAX_BYTES, LINES_CACHE_MAX_ENTRIES, LINES_CACHE_MAX_BYTES); web/src/lib/highlight/render.ts (blockCache, linesCache); components/viewers/mermaid-viewer.tsx (rendered) | files/cache/lru-cache.test.ts (LruCache) |
+| NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts (BLOCK_CACHE_MAX_ENTRIES, BLOCK_CACHE_MAX_BYTES, LINES_CACHE_MAX_ENTRIES, LINES_CACHE_MAX_BYTES); web/src/lib/highlight/render.ts (blockCache, linesCache); web/src/lib/diagrams/mermaid-render.ts (rendered); web/src/lib/diagrams/constants.ts (MERMAID_CACHE_ENTRIES, MERMAID_CACHE_CHARS) | files/cache/lru-cache.test.ts (LruCache) |
 | NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/cache.ts (LruCache); outline/constants.ts OUTLINE_CACHE_MAX | outline/cache.test.ts::cache… |
 | NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx/limits.py (CACHE_ENTRIES, CACHE_BYTES) | documents/test_docx_cache.py::test_cache_is_bounded |
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers/delimited.py (CSV_CHECKPOINTS_MAX); readers/table.py (CSV_INDEX_FILES) | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search/constants.py (CACHE_KIB) | UNTESTED |
 | NFR-MEM-CAP-08 | SSE queue per subscriber | 256 events | tree/pubsub.py (STREAM_QUEUE_MAX, Broadcaster.subscribe) | UNTESTED |
 | NFR-MEM-CAP-09 | Seen snapshots | 2M chars each; 1000 or 64M chars total; 20,000 rows/root | seen/constants.py (SNAPSHOT_MAX_CHARS, SNAPSHOTS_TOTAL_CHARS, SNAPSHOTS_MAX, SEEN_MAX_PER_ROOT) | seen/test_db.py::test_limits_and_pruning |
-| NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code-viewer.tsx; components/viewers/data-table.tsx (OVERSCAN) | highlight/code-window.test.ts; layout/virtual-rows.test.ts |
+| NFR-MEM-CAP-10 | Virtualised views | code lines and table rows outside the viewport carry no text (20-row overscan) | components/viewers/code/code-lines.tsx (CodeLines); lib/highlight/code-lines-dom.ts (LineView); lib/layout/table-layout.ts (OVERSCAN) | highlight/code-window.test.ts; layout/virtual-rows.test.ts |
 | NFR-MEM-CAP-11 | Switched-away root freed | old per-root app, index and streams released on switch | roots/switcher.py (RootSwitcher._start, RootSwitcher.startup, RootSwitcher.shutdown, RootSwitcher.switch_to) | roots/test_switcher.py::test_switched_away_index_stops_and_is_freed |
 
 ## Limits and thresholds
@@ -318,7 +318,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-07 | Highlight plan: first lines / context / slice / chunk | 100 / 50 / 8 ms / 10-2000 lines | web/src/lib/highlight/constants.ts (FIRST_LINES … CHUNK_MAX_LINES); web/src/lib/highlight/highlight-plan.ts (nextChunkLines) | highlight/highlight-plan.test.ts (3) |
 | NFR-LIMIT-WEB-08 | Grammars warmed at idle | python, typescript, tsx, markdown, json …; 3 s idle timeout | web/src/lib/highlight/warm-samples.ts (WARM_SAMPLES); web/src/lib/highlight/constants.ts (WARM_IDLE_TIMEOUT_MS, WARM_IDLE_FALLBACK_MS); web/src/lib/highlight/warm.ts (warmHighlighter) | UNTESTED |
 | NFR-LIMIT-WEB-09 | afterPaint idle timeout / fallback | 300 / 16 ms | web/src/lib/util/scheduling.ts (AFTER_PAINT_TIMEOUT_MS) (FRAME_MS in lib/constants/layout.ts) | UNTESTED |
-| NFR-LIMIT-WEB-10 | Text viewer chunk / max / auto-loads on change / find reads | 256 KB / 1 MB / 4 / 32 MB | web/src/components/viewers/text-viewer.tsx (CHUNK, MAX_CHUNK, AUTO_CHANGE_LOADS, FIND_TEXT_MAX) | UNTESTED |
+| NFR-LIMIT-WEB-10 | Text viewer chunk / max / auto-loads on change / find reads | 256 KB / 1 MB / 4 / 32 MB | web/src/components/viewers/text/constants.ts (CHUNK, AUTO_CHANGE_LOADS, FIND_TEXT_MAX); web/src/lib/markdown/text-segments.ts (MAX_CHUNK) | markdown/text-segments.test.ts::text segments: gaps… (MAX_CHUNK only) |
 | NFR-LIMIT-WEB-11 | Find: max matches / budget / worker timeout / main-thread max / worker idle | 5000 / 400 ms / 2000 ms / 1 MB / 30 s | web/src/lib/find/constants.ts (FIND_MAX_MATCHES, FIND_BUDGET_MS, FIND_HARD_TIMEOUT_MS, MAIN_THREAD_MAX); web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | find/core.test.ts::cap…, ::budget…; find/run.test.ts::runFind… |
 | NFR-LIMIT-WEB-12 | Find debounce typing / change; wrap cue / SR announce; early-open window | 120 / 60 ms; 1200 / 500 ms; 3000 ms | web/src/components/find/use-find.ts (TYPE_DELAY_MS, CHANGE_DELAY_MS); find-bar.tsx (WRAP_CUE_MS, ANNOUNCE_MS); find-controller.tsx (EARLY_MS) | UNTESTED |
 | NFR-LIMIT-WEB-13 | Menu echo window | 400 ms | web/src/lib/find/constants.ts (MENU_ECHO_MS) | find/keys.test.ts::menu echo… |
@@ -337,8 +337,8 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-26 | SSE reconnect backoff | min(30 s, 1 s × 2^n) | web/src/hooks/use-events.ts (useEvents.connect) | UNTESTED |
 | NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/lib/hiding/constants.ts (HIDDEN_PAGE, RELOAD_DEBOUNCE_MS, COUNT_RETRY_MS, COUNT_TRIES) | UNTESTED |
 | NFR-LIMIT-WEB-28 | Hiding API path batch / own-echo / optimistic max | 200 / 3000 ms / 15 s | web/src/lib/hiding/constants.ts (PATH_BATCH, OWN_ECHO_MS, OPTIMISTIC_MAX_MS) | UNTESTED |
-| NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/components/viewers/data-table.tsx (OVERSCAN, ROW_HEIGHT, MAX_COL, MIN_COL) | layout/virtual-rows.test.ts |
-| NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json-viewer.tsx (PAGE); toc.tsx (ROWS_STEP); diff/diff-view.tsx (CONTEXT); web/src/lib/diff/constants.ts (CONTEXT_LINES) | diff/line-diff.test.ts::collapseContext keeps context around changes |
+| NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/lib/layout/table-layout.ts (OVERSCAN, ROW_HEIGHT, MAX_COL, MIN_COL) | layout/virtual-rows.test.ts |
+| NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json/json-node.tsx (PAGE); toc.tsx (ROWS_STEP); diff/diff-view.tsx (CONTEXT); web/src/lib/diff/constants.ts (CONTEXT_LINES) | diff/line-diff.test.ts::collapseContext keeps context around changes |
 | NFR-LIMIT-WEB-31 | Panel widths | sidebar 320 (192-640, ≤50%); TOC 240 (160-448, ≤35%); content ≥480; step 16 (Shift 64) | web/src/lib/layout/panel-size.ts (PanelSpec … KEY_STEP_BIG) | layout/panel-size.test.ts |
 | NFR-LIMIT-WEB-32 | Pan-zoom min / max / step | 0.1 / 8 / 1.25 | web/src/hooks/use-pan-zoom.ts (MIN_ZOOM, MAX_ZOOM, ZOOM_STEP) | UNTESTED |
 | NFR-LIMIT-WEB-33 | Sticky scroll quiet / max; highlight ranges / debounce | 2500 / 15000 ms; 2000 / 120 ms | web/src/lib/layout/constants.ts (STICKY_QUIET_MS, STICKY_MAX_MS); web/src/lib/layout/sticky-scroll.ts (stickyScroll); web/src/hooks/use-highlight.ts (collectRanges.tryTerms, useHighlight.obs) | UNTESTED |
@@ -359,7 +359,7 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf/job.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
 | NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding/limits.py (MAX_ADD); web/src/lib/hiding/constants.ts (ADD_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding/limits.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
-| NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers/text.py (CHUNK_MAX); web/src/components/viewers/text-viewer.tsx (MAX_CHUNK) | UNTESTED |
+| NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers/text.py (CHUNK_MAX); web/src/lib/markdown/text-segments.ts (MAX_CHUNK) | markdown/text-segments.test.ts::text segments: gaps… (web value only) |
 | NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git/constants.py (BLAME_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | UNTESTED |
 | NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/shared/contract.ts = web/src/lib/desktop/contract.ts (byte-identical); web listeners (FR-DESK-NAV-02) | contract.test.js::FR-DESK-NAV-02; desktop-contract.test.ts::FR-DESK-NAV-02; shared/page-events.test.js |
 
@@ -389,7 +389,7 @@ not weaken.
 | NFR-SEC-16 | No telemetry, no outside calls; PDF Chrome aborts non-viewer requests | docs/openapi off | api/routing.py (new_app); api/app.py (create_app); pdf/chrome.py (CHROME_ARGS); pdf/guards.py (make_route_guard) | documents/test_pdf.py::test_route_guard_aborts_external_requests, ::test_same_origin |
 | NFR-SEC-17 | Git in an untrusted repo runs nothing from it | no shell, scrubbed env, safe `-c` config, min 2.32 | git/constants.py (GIT_MIN_VERSION, SAFE_CONFIG, FILTER_KEY … EMPTY_TREE); git/exe.py (base_env) | git/test_status.py::test_malicious_config_does_not_run, ::test_worktree_attributes_assign_no_filter, ::test_never_writes_inside_the_repo |
 | NFR-SEC-18 | docx: no DTD/entities; HTML allow-listed on the server and again in the browser | | docx/package.py (_DECL); docx/sanitize.py (BLOCK_TAGS … _CTRL); web/src/lib/markdown/docx-hast.ts (DATA_IMAGE, SAFE_HREF, DOCX_SCHEMA) | documents/test_docx_package_limits.py::test_entity_declarations_refused, documents/test_docx_sanitize.py::test_sanitizer_strips_dangerous_markup; markdown/docx-hast.test.ts |
-| NFR-SEC-19 | Markdown raw HTML sanitised; external images never fetched | rehype-sanitize default schema | web/src/components/viewers/markdown-viewer.tsx (MdImage, MarkdownMarkup) | UNTESTED |
+| NFR-SEC-19 | Markdown raw HTML sanitised; external images never fetched | rehype-sanitize default schema | web/src/components/viewers/markdown/md-image.tsx (MdImage); web/src/components/viewers/markdown/markdown-components.tsx (MarkdownMarkup) | UNTESTED |
 | NFR-SEC-20 | Electron renderer lockdown | sandbox, contextIsolation, no node, webSecurity, loopback DNS, no remote debugging, guarded navigation/popups/permissions | desktop/src/security/hardening.ts | E2E-dev (webPreferences only) |
 | NFR-SEC-21 | Electron fuses | RunAsNode, NODE_OPTIONS, inspect off; asar integrity; asar only | desktop/scripts/after-pack.js (FUSES) | UNTESTED |
 | NFR-SEC-22 | Desktop page events and bridge accept only known values | closed lists; bridge token 64 hex, no Origin | desktop/src/shared/page-events.ts, shared/contract.ts; desktop/src/bridge/http.ts | shared/page-events.test.js; bridge/http.test.js::bridge refuses bad requests |
@@ -421,7 +421,7 @@ not weaken.
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-A11Y-01 | Find results announced | `role=status aria-live=polite` (sr-only) | web/src/components/find/find-bar.tsx (FindBar) | UNTESTED |
-| NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/editor/editor-toolbar.tsx (EditorToolbar); editor/file-ops/name-dialog.tsx (NameDialog); viewers/table-pager.tsx | UNTESTED |
+| NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/editor/editor-toolbar.tsx (EditorToolbar); editor/file-ops/name-dialog.tsx (NameDialog); viewers/table/table-pager.tsx | UNTESTED |
 | NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hiding/row-tree.tsx (RowTree); web/src/lib/hiding/hidden-tree.ts (keysOf, findNode) | UNTESTED |
 | NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx (ChangeBanner); ui/alert.tsx (Alert); editor/editor-banners.tsx (ConflictAlert) | UNTESTED |
 | NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/layout/return-focus.ts (OVERLAY) | UNTESTED |
@@ -429,7 +429,7 @@ not weaken.
 | NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/app/globals.css (.outline-flash reduced-motion rule) | UNTESTED |
 | NFR-A11Y-08 | Tooltips on keyboard focus | 1000 ms tab-focus window | web/src/components/ui/tooltip.tsx (TAB_FOCUS_MS) | UNTESTED |
 | NFR-A11Y-09 | Changed folders have text, not just a dot | sr-only "N changed files" | web/src/components/tree/dir-item.tsx (DirItem) | UNTESTED |
-| NFR-A11Y-10 | Virtual tables expose full size | aria-rowcount / aria-rowindex | web/src/components/viewers/data-table.tsx (DataTable) | UNTESTED |
+| NFR-A11Y-10 | Virtual tables expose full size | aria-rowcount / aria-rowindex | web/src/components/viewers/table/data-table.tsx (DataTable) | UNTESTED |
 
 ## Compatibility and packaging
 
@@ -453,7 +453,7 @@ not weaken.
 
 ## Baseline notes
 
-- Cold colour is later than "settled" for code-viewer.tsx and README.md
+- Cold colour is later than "settled" for code-lines.tsx and README.md
   (NFR-PERF-OPEN-02, -05): "settled" is the first quiet DOM window, so it can
   end before highlighting lands. Compare each column only with itself.
 - NFR-PERF-OPEN-08/-09: the one `/api/content` on a cold CSV open is not the

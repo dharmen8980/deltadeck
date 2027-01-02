@@ -5,7 +5,7 @@
  {"path":"web/package.json","needle":"\"name\""},
  {"path":"docs/configuration.md","needle":"Configuration"},
  {"path":"web/src/components/app-shell.tsx","needle":"import"},
- {"path":"web/src/components/viewers/code-viewer.tsx","needle":"import"},
+ {"path":"web/src/components/viewers/code/code-lines.tsx","needle":"import"},
  {"path":"docs/changes.md","needle":"Changes"}
 ],
 "rapid":[

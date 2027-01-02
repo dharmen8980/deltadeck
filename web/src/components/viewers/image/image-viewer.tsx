@@ -6,7 +6,7 @@ import { useFindSource } from "@/components/find/use-find-source";
 import { Button } from "@/components/ui/button";
 import { rawUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { NO_FIND_IMAGE, ViewerError, type ViewerProps } from "./common";
+import { NO_FIND_IMAGE, ViewerError, type ViewerProps } from "../common";
 
 export function ImageViewer({ file, reloadKey }: ViewerProps) {
   const [actual, setActual] = useState(false);

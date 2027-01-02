@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import {
   createColumnHelper,
@@ -11,12 +11,21 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
-import { useFindId, useFindSource } from "@/components/find/use-find-source";
-import { lineAtViewportTop, topInset } from "@/lib/find/skip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { toTsv } from "@/lib/util/tsv";
+import { useTableCopy } from "@/hooks/viewers/use-table-copy";
+import { useTableFind } from "@/hooks/viewers/use-table-find";
+import { topInset } from "@/lib/find/skip";
 import { cn } from "@/lib/utils";
-import { rangeAround, sampleRows, spacerHeights, visibleRange, type RowRange } from "@/lib/layout/virtual-rows";
+import {
+  columnLabel,
+  columnWidths,
+  INITIAL_VIEW_PX,
+  OVERSCAN,
+  ROW_HEIGHT,
+  ROW_HEIGHT_TOLERANCE_PX,
+  WIDTH_SAMPLE_ROWS,
+} from "@/lib/layout/table-layout";
+import { rangeAround, spacerHeights, visibleRange, type RowRange } from "@/lib/layout/virtual-rows";
 
 type Row = string[];
 
@@ -26,42 +35,6 @@ const features = tableFeatures({
   sortFns: { alphanumeric: sortFn_alphanumeric },
 });
 const helper = createColumnHelper<typeof features, Row>();
-
-/** Rows rendered above and below the viewport. */
-const OVERSCAN = 20;
-/** Row height until a row is measured: 13px text, one line, `p-2`. */
-const ROW_HEIGHT = 37;
-/** Widest a column gets (cells clip to one line with an ellipsis). */
-const MAX_COL = 512;
-const MIN_COL = 40;
-/** A cell's horizontal padding (`p-2`) and border; a header's sort icon and its gap. */
-const CELL_PAD = 17;
-const SORT_ICON = 18;
-
-/**
- * Column widths from the text of the header and a sample of rows (in the cells' own font), so they
- * stay put while rows scroll in and out of the window. The first is the row-number column's.
- */
-function columnWidths(el: HTMLElement, header: string[], rows: Row[], width: number, lastRow: number): number[] | null {
-  const ctx = document.createElement("canvas").getContext("2d");
-  if (!ctx) return null;
-  const cs = getComputedStyle(el);
-  const font = `${cs.fontSize} ${cs.fontFamily}`;
-  const measure = (text: string) => (text ? ctx.measureText(text).width : 0);
-  ctx.font = `500 ${font}`;
-  const out = Array.from({ length: width }, (_, i) => measure(header[i] || `Column ${i + 1}`) + SORT_ICON);
-  ctx.font = font;
-  for (const r of sampleRows(rows.length)) {
-    const row = rows[r];
-    for (let i = 0; i < width; i++) {
-      const v = row[i];
-      // past the cap the exact width does not matter
-      if (v && out[i] < MAX_COL) out[i] = Math.max(out[i], measure(v.length > 120 ? v.slice(0, 120) : v));
-    }
-  }
-  const num = measure(lastRow.toLocaleString());
-  return [num, ...out].map((w) => Math.min(MAX_COL, Math.max(MIN_COL, Math.ceil(w + CELL_PAD))));
-}
 
 /** Full text on hover, set lazily and only for a cell its column clips. */
 function titleClipped(e: MouseEvent<HTMLElement>) {
@@ -89,14 +62,14 @@ export function DataTable({
   highlightRow?: number | null;
   scrollKey?: number;
 }) {
-  const width = Math.max(header.length, ...rows.slice(0, 200).map((r) => r.length));
+  const width = Math.max(header.length, ...rows.slice(0, WIDTH_SAMPLE_ROWS).map((r) => r.length));
   const columns = useMemo(
     () =>
       helper.columns(
         Array.from({ length: width }, (_, i) =>
           helper.accessor((row: Row) => row[i] ?? "", {
             id: `c${i}`,
-            header: header[i] || `Column ${i + 1}`,
+            header: columnLabel(header, i),
             sortFn: "alphanumeric",
           }),
         ),
@@ -109,7 +82,7 @@ export function DataTable({
   // The window of rows: from where the body sits in the viewport (the page scrolls, not the table).
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [rowHeight, setRowHeight] = useState(ROW_HEIGHT);
-  const [range, setRange] = useState<RowRange>(() => visibleRange(0, 1000, ROW_HEIGHT, display.length, OVERSCAN));
+  const [range, setRange] = useState<RowRange>(() => visibleRange(0, INITIAL_VIEW_PX, ROW_HEIGHT, display.length, OVERSCAN));
   const [printing, setPrinting] = useState(false);
   const count = display.length;
   const sync = useRef({ rowHeight, count, range });
@@ -165,7 +138,7 @@ export function DataTable({
     const h = measuredHeight();
     // a measurement of the DOM, before paint
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (h !== null && Math.abs(h - rowHeight) > 0.5) setRowHeight(h);
+    if (h !== null && Math.abs(h - rowHeight) > ROW_HEIGHT_TOLERANCE_PX) setRowHeight(h);
   }, [range, rowHeight, measuredHeight]);
   // a row (display index) to bring into view once it renders and the spacers are measured
   const pending = useRef<number | null>(null);
@@ -174,7 +147,7 @@ export function DataTable({
     const body = bodyRef.current;
     if (i === null || !body) return;
     const h = measuredHeight();
-    if (h !== null && Math.abs(h - rowHeight) > 0.5) return;
+    if (h !== null && Math.abs(h - rowHeight) > ROW_HEIGHT_TOLERANCE_PX) return;
     const tr = body.querySelector(`tr[data-row="${i + 1}"]`);
     pending.current = null;
     tr?.scrollIntoView({ block: "center" });
@@ -191,59 +164,8 @@ export function DataTable({
     if (el) setWidths(columnWidths(el, header, rows, width, lastRow));
   }, [header, rows, width, lastRow]);
 
-  // Find in the file (components/find/): every cell in display order, from the data (only the
-  // rows in view are rendered; `reveal` renders a match's), header first; a new order (sorting)
-  // or data is a new text.
-  const findId = useFindId();
-  const labels = useMemo(() => Array.from({ length: width }, (_, i) => header[i] || `Column ${i + 1}`), [header, width]);
-  const findData = useRef({ display, labels, version: 0 });
-  const findChanged = useFindSource(
-    () => ({
-      kind: "cells",
-      root: () => ref.current,
-      key: () => `${findId}:${findData.current.version}`,
-      rows: () => {
-        const d = findData.current;
-        return { rows: [d.labels, ...d.display.map((r) => r.original)], width };
-      },
-      cells: (root) => {
-        // indexed once: a selector per matched cell is a full-table scan each
-        const trs = root.querySelectorAll<HTMLElement>("tbody tr[data-row]");
-        const first = trs.length ? Number(trs[0].dataset.row) : 1;
-        let ths: NodeListOf<HTMLElement> | null = null;
-        return (row, col) => {
-          if (row === 0) {
-            ths ??= root.querySelectorAll<HTMLElement>("thead th[data-col]");
-            return ths[col]?.querySelector<HTMLElement>("[data-find-text]") ?? null;
-          }
-          const tr = trs[row - first];
-          // the first cell is the row number
-          return tr?.dataset.row === String(row) ? ((tr.children[col + 1] as HTMLElement | undefined) ?? null) : null;
-        };
-      },
-      rowAtTop: (root) => {
-        const el = lineAtViewportTop(root, "tbody tr[data-row]") as HTMLElement | null;
-        const row = el ? Number(el.dataset.row) : null;
-        // at the top of the table with its header in view: the header (row 0) comes first
-        if (row === 1 || row === null) {
-          const hr = root.querySelector("thead")?.getBoundingClientRect();
-          if (hr && hr.bottom > topInset(false) && hr.top < window.innerHeight) return 0;
-        }
-        return row;
-      },
-      reveal: (row) => {
-        const { rowHeight: h, count: n } = sync.current;
-        if (row >= 1) flushSync(() => setIfNew(rangeAround(row - 1, window.innerHeight, h, n, OVERSCAN)));
-      },
-    }),
-    [findId, width, setIfNew],
-  );
-  useEffect(() => {
-    const d = findData.current;
-    if (d.display === display && d.labels === labels) return;
-    findData.current = { display, labels, version: d.version + 1 };
-    findChanged();
-  }, [display, labels, findChanged]);
+  // Find in the file (hooks/viewers/use-table-find.ts); the header labels also head a copied page.
+  const labels = useTableFind(ref, header, width, display, sync, setIfNew);
 
   // a new page: its target row in view (rendered or not), else the table's top (when scrolled past it)
   const shownOffset = useRef(rowOffset);
@@ -264,66 +186,8 @@ export function DataTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowOffset, highlightRow, scrollKey]);
 
-  // Copying: only a window of rows is in the DOM, so Cmd/Ctrl+A in the table selects all of it
-  // (`all`) and a selection reaching past the rendered rows (an end in a spacer, or one whose row
-  // was unmounted and moved to the body) copies the whole page, in display order, as TSV.
-  const [all, setAll] = useState(false);
-  const topSpacer = useRef<HTMLTableRowElement>(null);
-  const bottomSpacer = useRef<HTMLTableRowElement>(null);
-  useEffect(() => {
-    const clear = () => setAll(false);
-    const onKey = (e: KeyboardEvent) => {
-      const root = ref.current;
-      if (!root || e.defaultPrevented) return;
-      if (e.key === "Escape") {
-        if (all) {
-          document.getSelection()?.removeAllRanges();
-          clear();
-        }
-        return;
-      }
-      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "a") return;
-      const active = document.activeElement;
-      // typing somewhere (the find bar) selects its own text
-      if (active instanceof HTMLElement && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return;
-      const anchor = document.getSelection()?.anchorNode;
-      if (!(active && active !== document.body && root.contains(active)) && !(anchor && root.contains(anchor))) return;
-      e.preventDefault();
-      // the native selection is the cue; rows rendered later fall inside it too
-      document.getSelection()?.selectAllChildren(root);
-      setAll(true);
-    };
-    // a click, or the selection changed to anything but the whole table
-    const onSelection = () => {
-      const sel = document.getSelection();
-      if (!sel || sel.isCollapsed || sel.anchorNode !== ref.current) clear();
-    };
-    document.addEventListener("keydown", onKey);
-    if (all) {
-      document.addEventListener("mousedown", clear);
-      document.addEventListener("selectionchange", onSelection);
-    }
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", clear);
-      document.removeEventListener("selectionchange", onSelection);
-    };
-  }, [all]);
-  const onCopy = (e: ClipboardEvent<HTMLDivElement>) => {
-    const sel = document.getSelection();
-    if (!sel || sel.rangeCount === 0) return;
-    let full = all;
-    if (!full && !sel.isCollapsed) {
-      const r = sel.getRangeAt(0);
-      const body = bodyRef.current;
-      full =
-        (body !== null && (sel.anchorNode === body || sel.focusNode === body)) ||
-        [topSpacer.current, bottomSpacer.current].some((s) => s !== null && r.intersectsNode(s));
-    }
-    if (!full) return;
-    e.clipboardData.setData("text/plain", toTsv(labels, display.map((row) => row.original), width));
-    e.preventDefault();
-  };
+  // Copying (hooks/viewers/use-table-copy.ts): Cmd/Ctrl+A and selections past the rendered rows.
+  const { onCopy, topSpacer, bottomSpacer } = useTableCopy(ref, bodyRef, labels, display, width);
 
   return (
     <div ref={ref} onCopy={onCopy} className="scroll-mt-20 overflow-auto rounded-lg border">

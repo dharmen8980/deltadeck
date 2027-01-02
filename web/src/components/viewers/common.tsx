@@ -50,12 +50,17 @@ export function ViewerError({
   );
 }
 
+/** Placeholder line widths: from 55% to just under 100%, varied so the lines look like text. */
+const SKELETON_MIN_PCT = 55;
+const SKELETON_STEP = 37;
+const SKELETON_SPREAD_PCT = 45;
+
 export function ViewerLoading({ lines = 10 }: { lines?: number }) {
   return (
     <div className="space-y-2 p-6" aria-busy="true" aria-label="Loading">
       <Skeleton className="h-7 w-1/3" />
       {Array.from({ length: lines }).map((_, i) => (
-        <Skeleton key={i} className="h-4" style={{ width: `${55 + ((i * 37) % 45)}%` }} />
+        <Skeleton key={i} className="h-4" style={{ width: `${SKELETON_MIN_PCT + ((i * SKELETON_STEP) % SKELETON_SPREAD_PCT)}%` }} />
       ))}
     </div>
   );

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, type Ref } from "react";
-import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown-viewer";
-import { MermaidDiagram } from "@/components/viewers/mermaid-viewer";
+import { ARTICLE_CLASS, MarkdownMarkup, markdownComponents } from "@/components/viewers/markdown/markdown-components";
+import { MermaidDiagram } from "@/components/viewers/diagrams/mermaid-diagram";
 import { useRoute } from "@/hooks/use-route";
 import { cn } from "@/lib/utils";
 

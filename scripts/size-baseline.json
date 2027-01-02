@@ -1,12 +1,7 @@
 {
-  "web/src/components/app-shell.tsx": 920,
+  "web/src/components/app-shell.tsx": 897,
   "web/src/components/changes/whats-new.tsx": 393,
   "web/src/components/file-header.tsx": 435,
   "web/src/components/toc.tsx": 354,
-  "web/src/components/viewers/code-viewer.tsx": 360,
-  "web/src/components/viewers/data-table.tsx": 347,
-  "web/src/components/viewers/markdown-viewer.tsx": 393,
-  "web/src/components/viewers/text-viewer.tsx": 511,
-  "web/src/components/zoomable-svg.tsx": 447,
   "web/src/hooks/use-change-tracker.ts": 342
 }

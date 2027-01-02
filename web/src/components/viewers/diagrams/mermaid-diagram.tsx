@@ -3,102 +3,19 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { AlertTriangleIcon, CodeIcon, ImageIcon } from "lucide-react";
-import { useFindSource } from "@/components/find/use-find-source";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DiagramPreviewDialog, registerPreview, svgNaturalSize, ZoomableSvg } from "@/components/zoomable-svg";
-import { useHighlight } from "@/hooks/use-highlight";
-import { useRoute } from "@/hooks/use-route";
 import { errorMessage } from "@/lib/api";
-import { loadContent, peekContent } from "@/lib/files/file-cache";
-import { DOC_SKIP } from "@/lib/find/skip";
-import { LruCache } from "@/lib/files/cache/lru-cache";
-import { scrubSvg, stripExternalImages } from "@/lib/diagrams/mermaid-sanitize";
-import { CodeLines } from "./code-viewer";
-import { useAsync } from "@/hooks/use-async";
-import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { registerPreview } from "@/lib/diagrams/diagram-preview-store";
+import { cachedRender, diagramTitle, renderMermaid } from "@/lib/diagrams/mermaid-render";
+import { svgNaturalSize } from "@/lib/diagrams/svg-export";
 import { pluralSuffix } from "@/lib/files/format";
-
-type MermaidApi = typeof import("mermaid").default;
-
-let mermaidPromise: Promise<MermaidApi> | null = null;
-let counter = 0;
-// mermaid keeps global state (config, a scratch element per render), so renders are serialised.
-let queue: Promise<unknown> = Promise.resolve();
-
-function loadMermaid(): Promise<MermaidApi> {
-  if (!mermaidPromise) {
-    mermaidPromise = import("mermaid").then((m) => m.default);
-    mermaidPromise.catch(() => {
-      mermaidPromise = null;
-    });
-  }
-  return mermaidPromise;
-}
-
-const MERMAID_FENCE = /^[ \t]{0,3}(?:`{3,}|~{3,})[ \t]*mermaid\b/im;
-
-/** Starts loading mermaid when a markdown text has a diagram (as soon as the text is fetched). */
-export function preloadMermaidFor(markdown: string): void {
-  if (MERMAID_FENCE.test(markdown)) loadMermaid().catch(() => undefined);
-}
-
-type Rendered = { svg: string; blocked: string[] };
-
-/** Rendered diagrams by theme and source: one shown again (Back, a theme switch back) draws at once. */
-const rendered = new LruCache<string, Rendered>(40, 8_000_000, (r) => r.svg.length);
-
-function renderMermaid(raw: string, dark: boolean): Promise<Rendered> {
-  const cacheKey = `${dark ? "d" : "l"}:${raw}`;
-  const hit = rendered.get(cacheKey);
-  if (hit) return Promise.resolve(hit);
-  const job = queue.then(async () => {
-    const mermaid = await loadMermaid();
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      theme: dark ? "dark" : "default",
-      fontFamily: "ui-sans-serif, system-ui, -apple-system, sans-serif",
-    });
-    const { source, blocked } = stripExternalImages(raw);
-    const id = `mermaid-${Date.now().toString(36)}-${counter++}`;
-    try {
-      const { svg } = await mermaid.render(id, source);
-      const out = { svg: scrubSvg(svg, blocked), blocked };
-      rendered.set(cacheKey, out);
-      return out;
-    } catch (e) {
-      const msg = errorMessage(e) || "Unknown mermaid error";
-      if (blocked.length || /cannot be decoded|image/i.test(msg)) {
-        throw new Error(
-          `${msg}${blocked.length ? `\n(external images were blocked: ${Array.from(new Set(blocked)).join(", ")})` : "\n(an external image may have been blocked)"}`,
-        );
-      }
-      throw e;
-    } finally {
-      // On failure mermaid can leave its scratch container behind.
-      document.getElementById(id)?.remove();
-      document.getElementById(`d${id}`)?.remove();
-    }
-  });
-  queue = job.catch(() => undefined);
-  return job;
-}
+import { DiagramPreviewDialog } from "./diagram-preview-dialog";
+import { ZoomableSvg } from "./zoomable-svg";
 
 type Result = { key: string; source: string; svg?: string; printSvg?: string; blocked?: string[]; error?: string };
 
-const unquote = (t: string) => t.trim().replace(/^(["'])(.*)\1$/, "$2").trim();
-
-/** Title of a diagram: front-matter `title:`, `accTitle:`, or a `title ...` line (gantt, pie, ...). */
-function diagramTitle(source: string): string {
-  const fm = /^\s*---[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*---/.exec(source);
-  const fmTitle = fm ? /^\s*title\s*:\s*(.+?)\s*$/m.exec(fm[1]) : null;
-  if (fmTitle) return unquote(fmTitle[1]);
-  const body = fm ? source.slice(fm[0].length) : source;
-  const m = /^\s*accTitle\s*:\s*(.+?)\s*$/m.exec(body) ?? /^\s*(?:pie\s+)?title\s+(.+?)\s*$/m.exec(body);
-  return m ? unquote(m[1]) : "";
-}
-
+/** A mermaid diagram (a fence in markdown, or a .mmd file): zoomable, with its source a click away. */
 export function MermaidDiagram({
   source,
   theme,
@@ -150,9 +67,9 @@ export function MermaidDiagram({
   // (e.g. theme change) is in flight.
   const current = useMemo<Result | null>(() => {
     if (result?.key === key || resolvedTheme === undefined) return result;
-    const main = rendered.get(key);
+    const main = cachedRender(key);
     if (!main) return result;
-    const light = dark ? rendered.get(`l:${source}`) : undefined;
+    const light = dark ? cachedRender(`l:${source}`) : undefined;
     return { key, source, svg: main.svg, printSvg: light?.svg, blocked: main.blocked };
   }, [result, key, source, dark, resolvedTheme]);
   const blocked = Array.from(new Set(current?.blocked ?? []));
@@ -240,46 +157,5 @@ export function MermaidDiagram({
       )}
       {size && !print ? <DiagramPreviewDialog open={fullscreen} onOpenChange={setFullscreen} startId={previewId} returnFocus={openerRef} owner={figureRef} /> : null}
     </figure>
-  );
-}
-
-export function MermaidViewer({ file, reloadKey }: ViewerProps) {
-  const { data, error, loading } = useAsync(
-    file.path,
-    reloadKey,
-    (signal) => loadContent(file, signal),
-    "",
-    () => peekContent(file),
-  );
-  const [tab, setTab] = useState<"diagram" | "source">("diagram");
-  const { hl, hll } = useRoute();
-  const hlRef = useRef<HTMLDivElement>(null);
-  useHighlight(hlRef, hl, `${tab}:${data?.text ?? ""}`, hll);
-  // Find in the file (components/find/): the diagram's text (labels in HTML or SVG), or the source.
-  useFindSource(() => ({ kind: "dom", root: () => hlRef.current, skip: DOC_SKIP }), []);
-  if (!data) {
-    if (error) return <ViewerError message={errorMessage(error)} file={file} />;
-    return loading ? <ViewerLoading /> : null;
-  }
-  return (
-    <div className="print-area p-4 md:p-6">
-      <div className="no-print mb-3 flex gap-1">
-        <Button size="sm" variant={tab === "diagram" ? "secondary" : "ghost"} onClick={() => setTab("diagram")}>
-          <ImageIcon /> Diagram
-        </Button>
-        <Button size="sm" variant={tab === "source" ? "secondary" : "ghost"} onClick={() => setTab("source")}>
-          <CodeIcon /> Source
-        </Button>
-      </div>
-      {tab === "diagram" ? (
-        <div ref={hlRef}>
-          <MermaidDiagram source={data.text} variant="file" />
-        </div>
-      ) : (
-        <div ref={hlRef} className="rounded-lg border">
-          <CodeLines code={data.text} lang={null} />
-        </div>
-      )}
-    </div>
   );
 }

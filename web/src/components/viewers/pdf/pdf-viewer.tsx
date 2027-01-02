@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useFindSource } from "@/components/find/use-find-source";
 import { rawUrl } from "@/lib/api";
-import { NO_FIND_PDF, type ViewerProps } from "./common";
+import { NO_FIND_PDF, type ViewerProps } from "../common";
 
 export function PdfViewer({ file, reloadKey }: ViewerProps) {
   const ref = useRef<HTMLIFrameElement>(null);

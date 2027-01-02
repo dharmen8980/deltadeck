@@ -8,9 +8,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorMessage, rawUrl } from "@/lib/api";
 import { loadXlsx, peekXlsx } from "@/lib/files/file-cache";
 import { useAsync } from "@/hooks/use-async";
-import { ViewerError, ViewerLoading, type ViewerProps } from "./common";
+import { ViewerError, ViewerLoading, type ViewerProps } from "../common";
 import { DataTable } from "./data-table";
-import { TablePager, tablePage, usePageFollowUp, usePageOffset } from "./table-pager";
+import { usePageFollowUp, usePageOffset } from "@/hooks/viewers/use-table-page";
+import { tablePage } from "@/lib/layout/table-pager";
+import { TablePager } from "./table-pager";
 
 export function XlsxViewer({ file, reloadKey }: ViewerProps) {
   // the sheet shown (index; back to the first for another file); a new sheet starts at its first page
