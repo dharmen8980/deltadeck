@@ -105,7 +105,7 @@ export function FindBar({
   const canStep = !none && !error && (status?.total ?? 0) > 0;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    // composing (an IME): Esc cancels the composition, Enter commits it (229: Safari)
+    // composing (an IME): Esc cancels the composition, Enter commits it
     const composing = e.nativeEvent.isComposing || e.keyCode === IME_COMPOSING_KEY_CODE;
     if (e.key === "Escape" && !composing) {
       e.preventDefault();

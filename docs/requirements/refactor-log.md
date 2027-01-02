@@ -1395,3 +1395,16 @@ the rule a warning for that one file, with a comment to drop it after the split.
 - **Checks:** web 412/412 tests (2 new: scroll-offsets), lint 0 errors / 4 warnings (50 before),
   typegen, tsc and build pass; check-sizes passes (2 baselined offenders, unchanged); check-test-imports
   ok (232 files). pytest and desktop not run (untouched).
+
+### W5 review
+
+- **Built CSS re-checked independently:** rebuilt at 8b1b8e1 and at the W5 head and diffed the
+  stylesheet rule by rule. The only differences are the new `:root` rule with the two scroll-offset
+  variables and the five `scroll-margin-top` declarations now reading them; every other rule,
+  including all `@media print` and PDF rules, is unchanged and in the same order. A PDF comparison is
+  not needed: print output depends only on rules that did not change.
+- **Magic-number constants:** reviewed each; names state the meaning (units in the name, a doc
+  comment where the value needs a reason). Only change: the find bar's IME comment no longer
+  repeats the 229 that `IME_COMPOSING_KEY_CODE` now names.
+- **Lint:** `no-magic-numbers` at "error" gives 0 errors; the one remaining warning is
+  `app-shell.tsx` (`slice(0, 200)`), kept at "warn" until W4a splits the shell.
