@@ -1001,3 +1001,62 @@ between files; W4 splits them).
   2,150,313 → 2,148,139 B (−2,174, 22 files both), CSS 158,047 B both, 167 files both. An earlier
   after-build carried +18 B of CSS: Tailwind scans the tests, and the word "grow" in a new assertion
   message made a `.grow` rule; the message was reworded and the CSS is byte-identical again.
+
+## W4E
+
+Viewers: every file kind gets a folder under components/viewers/, the pure parts go to alias-free
+lib modules (with tests), and hooks go to hooks/viewers/. No viewer file is over 232 code lines
+(it was 511). The five viewer entries are gone from the size baseline, and app-shell's entry shrank
+from 920 to 897.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| W4e | viewers/text-viewer.tsx: Seg, toSeg, mergeSegments, computeGaps, MAX_CHUNK | moved to lib/markdown/text-segments.ts (plan path), plus a Gap type | Pure, with two importers (text viewer, protected-file). Now unit tested (merge by bytes, multi-byte tails, gaps) | protected-file.tsx, hooks/viewers/use-text-segments.ts | FR-VIEW-TEXT-01, NFR-LIMIT-WEB-10, NFR-LIMIT-DUP-10 |
+| W4e | viewers/text-viewer.tsx: TextViewer state, reload effect, #L fetch and scroll, loadRange, loadChangeAt | moved to hooks/viewers/use-text-segments.ts (useTextSegments), called first in TextViewer | These effects were already contiguous and first, so their order is the same. Reload budget `16 * MAX_CHUNK` is now RELOAD_REFETCH_MAX | text/text-viewer.tsx | FR-VIEW-TEXT-01, -02 |
+| W4e | viewers/text-viewer.tsx: SegMarks, OpenRunsCtx, RemovedLines, SegmentView, the gap bar JSX | split into text/removed-lines.tsx, text/segment-view.tsx, text/gap-controls.tsx (GapControls); CHUNK, AUTO_CHANGE_LOADS, FIND_TEXT_MAX and the 5-line title cap go to text/constants.ts | The gap bar is now its own component, keyed as before. "Load 256 KB below/above" is built as one string from formatBytes(CHUNK), which gives the same text | text-viewer | FR-VIEW-TEXT-01…04, FR-FIND-04 |
+| W4e | viewers/code-viewer.tsx: LineView, isChangeUi, fillLine, emptyLine, lineIndexOf, columnIn, selectedSource | moved to lib/highlight/code-lines-dom.ts (plan path) | DOM helpers with no React. Alias-free | code/code-lines.tsx, hooks/viewers/use-code-lines.ts | FR-VIEW-CODE-02, -04 |
+| W4e | viewers/code-viewer.tsx: CodeLines find source + findText effect; marksRef + document copy effect | moved to hooks/viewers/use-code-lines.ts (useCodeLinesFind, useCodeLinesCopy), called where the effects were | This keeps the effect order. The copy effect's deps gain `ref, view`, which are stable ref objects (lint), so the subscription timing is unchanged | code-lines | FR-FIND-04, FR-VIEW-CODE-04 |
+| W4e | viewers/code-viewer.tsx (file); components/code-outline.tsx | split into code/code-lines.tsx (CodeLines) and code/code-viewer.tsx (CodeViewer); outline moved to code/code-outline.tsx | Feature folder. Callers of CodeLines (json, mermaid viewers) import it from code-lines | json-viewer, mermaid-viewer, registry | FR-VIEW-CODE-*, FR-VIEW-OUT-01 |
+| W4e | code-outline.tsx: KIND_BADGE | moved to lib/outline/constants.ts (SYMBOL_KIND_BADGE, type-only import of SymbolKind) | Left for this track by W2e | code-outline | FR-VIEW-OUT-01 |
+| W4e | viewers/markdown-viewer.tsx: HastLike, hastText, changeAttrs, codeLang | moved to lib/markdown/hast.ts (plan's markdown/hast.ts), with tests | Pure node readers | markdown-components | FR-VIEW-MD-06, -09 |
+| W4e | viewers/markdown-viewer.tsx: CodeBlock, MdImage, markdownComponents, ARTICLE_CLASS, MarkdownMarkup | split into markdown/code-block.tsx, markdown/md-image.tsx, markdown/markdown-components.tsx | The plan's separate markdown-markup.tsx is not made. ARTICLE_CLASS and MarkdownMarkup stay beside markdownComponents: the editor preview, the print page and the docx viewer import them together, and a second import line would have grown editor-pane past its size baseline. CodeBlock's 400 and tab-as-4 become CODE_COLS_MAX and TAB_AS_SPACES | editor-pane, print-document, docx-viewer | FR-VIEW-MD-01…09, NFR-SEC-19 |
+| W4e | viewers/mermaid-viewer.tsx: loadMermaid, MERMAID_FENCE, preloadMermaidFor, rendered, renderMermaid, queue, counter, unquote, diagramTitle | moved to lib/diagrams/mermaid-render.ts (plan path); `rendered.get` from the component becomes cachedRender(key) | Module singletons (mermaid promise, render queue, LRU) still exist once (R3). `import("mermaid")` is still dynamic. diagramTitle is now tested. The 40 / 8e6 cache sizes are in lib/diagrams/constants.ts | diagrams/mermaid-diagram.tsx, markdown-viewer (preload) | FR-UI-31, FR-VIEW-MMD-01, -02, NFR-MEM-CAP-03 |
+| W4e | viewers/mermaid-viewer.tsx (file) | split into diagrams/mermaid-diagram.tsx (MermaidDiagram) and diagrams/mermaid-viewer.tsx (MermaidViewer) | The inline diagram is used by the markdown components, the print page and the editor preview. The .mmd viewer is only used by the registry | print-document, editor-pane, markdown-components | FR-VIEW-MMD-01, FR-VIEW-MD-06 |
+| W4e | components/zoomable-svg.tsx: svgNaturalSize, EXPORT_BG, diagramBackground, standaloneSvg, svgToPng, pngScale | moved to lib/diagrams/svg-export.ts (plan path); the canvas limits (0.05, 2, 16384, 1.2e8) and the 64 px probe become named constants | Pure or DOM-only. svgNaturalSize and pngScale are now tested. pngScale's formula is unchanged | preview-pane, mermaid-diagram | FR-VIEW-SVG-02 |
+| W4e | components/zoomable-svg.tsx: PreviewItem, previews, previewsChanged, registerPreview, subscribePreviews, getPreviewVersion, previewSiblings | moved to lib/diagrams/diagram-preview-store.ts (plan path) | One registry per page (R3) | mermaid-diagram, diagram-preview-dialog | FR-VIEW-SVG-02 |
+| W4e | components/zoomable-svg.tsx: ZoomControls, ZoomContent, ZoomableSvg, DiagramPreviewDialog, PreviewBody, PreviewPane | split into diagrams/zoom-controls.tsx, zoomable-svg.tsx, diagram-preview-dialog.tsx, preview-pane.tsx | PreviewPane is its own file (the plan listed it inside the dialog) to keep both files small. The key pan steps are now KEY_PAN_STEP / KEY_PAN_STEP_FAST. copySvg keeps its own toast text (as W3 left it) | mermaid-diagram | FR-VIEW-SVG-01, -02 |
+| W4e | viewers/data-table.tsx: OVERSCAN, ROW_HEIGHT, MAX_COL, MIN_COL, CELL_PAD, SORT_ICON, columnWidths, and the inline 120 / 200 / 1000 / 0.5 | moved to lib/layout/table-layout.ts (plan path) as named constants, plus columnLabel | The "Column n" label was written three times | data-table, use-table-find | FR-VIEW-CSV-04, NFR-LIMIT-WEB-29 |
+| W4e | viewers/data-table.tsx: the find source and its effect; the select-all keydown / selection / copy handling | moved to hooks/viewers/use-table-find.ts and use-table-copy.ts, called where the code was | This keeps the effect order (the copy effect was last). The copy effect's deps gain the stable `ref` | data-table | FR-FIND-06, FR-VIEW-CSV-05 |
+| W4e | viewers/table-pager.tsx: tablePage; usePageOffset, usePageFollowUp | tablePage moved to lib/layout/table-pager.ts (type import of TablePageResponse); the hooks moved to hooks/viewers/use-table-page.ts | A file that only holds hooks belongs in hooks/ | csv-viewer, xlsx-viewer | FR-VIEW-CSV-02, FR-VIEW-XLSX-01 |
+| W4e | viewers/json-viewer.tsx: Json, PAGE, ExpandCtx, Primitive, JsonNode | split into json/json-node.tsx | Tree node apart from the viewer | json-viewer | FR-VIEW-JSON-01, NFR-LIMIT-WEB-30 |
+| W4e | viewers/{docx,image,pdf,binary}-viewer.tsx, csv/xlsx viewers | moved to viewers/<kind>/ (csv and xlsx to table/) | Feature folders; no code change | registry, print-document | FR-VIEW-DOCX/PDF/IMG/BIN-01 |
+| W4e | app-shell.tsx: VIEWERS and its 11 viewer imports | moved to viewers/registry.ts (VIEWERS, FALLBACK_VIEWER) | The plan asked for a "lazy" viewer map. It stays eager: React.lazy would show a Suspense fallback on the first open of each kind and add a chunk round-trip to open latency (R7). mermaid, Shiki and CodeMirror are already lazy inside the viewers. A `viewerFor(kind)` function was tried and removed: the React compiler lint flags a component returned by a call during render | app-shell | FR-UI-21 |
+| W4e | viewers/common.tsx | stays in viewers/ (skeleton widths named) | Viewer-only (ViewerError/ViewerLoading/NO_FIND_*). Moving it to common/ would touch four files in other tracks for no gain | — | FR-UI-20 |
+
+- **Behaviour:** the moved code is verbatim apart from named constants and the "Load 256 KB
+  below / above" label, now `Load ${formatBytes(CHUNK)} …`, which renders the same text. Effects
+  keep their order in every split component (the hooks are called where their effects were; the
+  copy effects' deps gain only stable refs). A headless check served one fixture folder (markdown
+  with code, mermaid, table and blocked images; .mmd; JSON tree / source / invalid / minified; CSV
+  sorted; a 3 MB log with Load above and `#L20000`; code with `#L300`; a 400 KB .py on the text
+  fallback; text; binary; the diagram preview with +, arrow and Esc) with the before and the after
+  build: body HTML, aria snapshot and focused element are identical in all 24 states once relative
+  times and mermaid render ids are masked. The bench's steady +1 DOM node (and +10 once a file is
+  open) is in `<head>`: one more first-load chunk script and lazily loaded chunk scripts.
+- **Lazy chunks:** no mermaid or CodeMirror module in the first-load chunks, before or after
+  (checked for mermaidAPI, flowchart-v2, cm-content, EditorView, lezer, dagre, cytoscape; the
+  `cm-editor` class string and mermaid's config keys in mermaid-render.ts were there before too).
+  Turbopack splits the main code into one more first-load file (22 → 23); first-load JS
+  2,148,139 → 2,147,257 B (−882), static JS 9,136,932 → 9,129,290 B, CSS 158,047 B both.
+- **Checks:** pytest 462 passed; check-ruff within its baseline; check-sizes passes with the five
+  viewer entries removed and app-shell lowered to 897 (11 offenders); check-test-imports ok (207
+  files); web 367/367 tests (+11: text-segments, hast, svg-export, mermaid-render); lint 108
+  warnings; typegen, tsc and build pass; desktop 27/27, typecheck passes.
+- **Bench** (`PHASES="bundle open code mem"`, ports 9700+, before / after twice, then `open` alone
+  twice more; loaded machine): memory, heap, code-view and bundle metrics within ±3% (S5
+  mid-navigation renderer varies 241–299 MB on both sides). Open timings: the first pair's flags
+  (docx warm text +25%, rapid10 +26%, configuration.md warm +20%) reverse or vanish in the
+  open-only runs. root2 `readers.py` cold settled stayed +18 ms over four pairs, so it was re-run
+  alone against root2 three times each way: quiet 100 / 100 / 121 ms before, 102 / 106 / 99 ms after,
+  colour 71–74 ms both: noise. The open plan's code file is now code-lines.tsx (the file CodeLines
+  moved to), so the repo code-file rows compare different files.
