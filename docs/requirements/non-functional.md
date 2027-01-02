@@ -343,6 +343,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-32 | Pan-zoom min / max / step | 0.1 / 8 / 1.25 | web/src/hooks/use-pan-zoom.ts (MIN_ZOOM, MAX_ZOOM, ZOOM_STEP) | UNTESTED |
 | NFR-LIMIT-WEB-33 | Sticky scroll quiet / max; highlight ranges / debounce | 2500 / 15000 ms; 2000 / 120 ms | web/src/lib/layout/constants.ts (STICKY_QUIET_MS, STICKY_MAX_MS); web/src/lib/layout/sticky-scroll.ts (stickyScroll); web/src/hooks/use-highlight.ts (collectRanges.tryTerms, useHighlight.obs) | UNTESTED |
 | NFR-LIMIT-WEB-34 | Mobile breakpoint | 768 px | web/src/hooks/use-mobile.ts (MOBILE_BREAKPOINT) | UNTESTED |
+| NFR-LIMIT-WEB-35 | Scroll offset below the sticky header: change marks / headings | 96 px (6rem) / 72 px (4.5rem) | web/src/lib/constants/layout.ts (CHANGE_SCROLL_OFFSET_PX); web/src/lib/layout/constants.ts (STICKY_OFFSET_PX); web/src/styles/scroll-offsets.css (--change-scroll-offset, --heading-scroll-offset) | layout/scroll-offsets.test.ts (both) |
 
 ### Constants duplicated across server, web and desktop
 

@@ -6,6 +6,8 @@
 @import "shadcn/tailwind.css";
 /* Tailwind plugin, dark variant, theme tokens (light/dark), base layer */
 @import "../styles/theme.css";
+/* scroll offsets below the sticky header (paired with TS constants) */
+@import "../styles/scroll-offsets.css";
 /* code and text views: shiki colours, line-numbered code, outline flash, search marks */
 @import "../styles/viewer.css";
 /* "changed since you last viewed it" marks: markdown blocks, code/text lines, removed lines */

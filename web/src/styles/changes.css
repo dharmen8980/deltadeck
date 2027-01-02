@@ -24,7 +24,7 @@
 /* Removed blocks: a zero-height marker element (its own element, so no overflow of the
    next block clips it) with a labelled dashed line in the gap above the next block. */
 .markdown-body > .md-removed,
-.markdown-body > .md-removed-end { position: relative; height: 0; margin: 0; scroll-margin-top: 6rem; }
+.markdown-body > .md-removed-end { position: relative; height: 0; margin: 0; scroll-margin-top: var(--change-scroll-offset); }
 .markdown-body > .md-removed-end { margin-top: 2.25rem; }
 .markdown-body > .md-removed:first-child { margin-top: 1.25rem; }
 .markdown-body > .md-removed::after,
@@ -48,7 +48,7 @@
 /* A hover zone over the dashed line (the review basket's button shows on hover). */
 .markdown-body > .md-removed::before,
 .markdown-body > .md-removed-end::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1rem; }
-.markdown-body > [data-change] { scroll-margin-top: 6rem; }
+.markdown-body > [data-change] { scroll-margin-top: var(--change-scroll-offset); }
 @media print {
   .markdown-body > [data-change] { background: none !important; box-shadow: none !important; }
   .markdown-body > [data-change]::before,
@@ -79,7 +79,7 @@
 .code-lines .line[data-change-hunk],
 .text-line[data-change-hunk],
 .text-gap[data-change-hunk],
-.code-removed { scroll-margin-top: 6rem; }
+.code-removed { scroll-margin-top: var(--change-scroll-offset); }
 /* In the review basket (components/review/basket-targets.tsx): a bar at the right edge. */
 .markdown-body > [data-change][data-in-basket]::after {
   content: "";

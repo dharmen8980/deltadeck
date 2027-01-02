@@ -4,7 +4,7 @@
   margin: 0 auto;
 }
 
-.markdown-body :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 4.5rem; }
+.markdown-body :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: var(--heading-scroll-offset); }
 .markdown-body .heading-anchor {
   opacity: 0;
   margin-left: 0.4rem;
@@ -12,4 +12,4 @@
   color: var(--muted-foreground);
 }
 .markdown-body :is(h1, h2, h3, h4, h5, h6):hover .heading-anchor { opacity: 1; }
-.markdown-body :target { scroll-margin-top: 4.5rem; }
+.markdown-body :target { scroll-margin-top: var(--heading-scroll-offset); }
