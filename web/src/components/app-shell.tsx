@@ -33,7 +33,7 @@ import { MenuFolderPick, NoRootView, RootSwitcher } from "@/components/root-swit
 import { useConfigClients } from "@/hooks/shell/use-config-clients";
 import { SearchDialog } from "@/components/search/search-dialog";
 import { ViewerError, ViewerLoading } from "@/components/viewers/common";
-import { useAsync, type AsyncState } from "@/hooks/use-async";
+import { type AsyncState } from "@/hooks/use-async";
 import { useEditSession } from "@/hooks/shell/use-edit-session";
 import { useUnsavedGuard } from "@/hooks/shell/use-unsaved-guard";
 import { useHidingSync, useViewTree } from "@/hooks/shell/use-hiding-sync";
@@ -41,17 +41,17 @@ import { useSidebarState } from "@/hooks/shell/use-sidebar-state";
 import { useShellNavigation } from "@/hooks/shell/use-shell-navigation";
 import { useLiveEvents } from "@/hooks/shell/use-live-events";
 import { useAppShortcuts, useSearchHotkey } from "@/hooks/shell/use-shortcuts";
+import { useOpenFile } from "@/hooks/shell/use-open-file";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
 import { useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/tree/use-tree";
 import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type FileInfo } from "@/lib/api";
-import { forgetFile, peekFileInfo, startOpening } from "@/lib/files/file-cache";
+import { forgetFile } from "@/lib/files/file-cache";
 import { remapPath } from "@/lib/changes/change-rules";
-import { loadFileInfo } from "@/lib/files/load-file-info";
 import { remappedExpanded, withExpanded } from "@/lib/shell/expanded";
 import { hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-session";
-import { canBlame, replacedCachedVersion, type ShownVersion } from "@/lib/shell/file-version";
+import { canBlame } from "@/lib/shell/file-version";
 import { editMaxBytes } from "@/lib/edit/edit-api";
 import { isEditable } from "@/lib/edit/editor-lang";
 import { FindController } from "@/components/find/find-controller";
@@ -279,47 +279,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const deleted = deletedPath !== null && deletedPath === route.path;
   const fileKey = route.path && tree && !isDir ? route.path : "";
   const revealEnabled = Boolean(config?.reveal_enabled);
-  // A protected file is refused (403); with reveal on, ask again for its metadata only
-  // (straight away when the tree already listed it as protected).
-  // Opened before: the metadata kept from then renders at once (with the viewers' cached text)
-  // and is asked for again; a changed file then reloads the viewer (viewBump).
-  const fileState = useAsync<FileInfo | null>(
-    fileKey,
-    reloadKey,
-    (signal) => (fileKey ? loadFileInfo(fileKey, revealEnabled, signal) : Promise.resolve(null)),
-    "",
-    () => (fileKey ? peekFileInfo(fileKey) : undefined),
-    true,
-  );
-  const [viewBump, setViewBump] = useState(0);
-  const reloadKeyRef = useRef(reloadKey);
-  useEffect(() => {
-    reloadKeyRef.current = reloadKey;
-  });
-  const shownRef = useRef<ShownVersion | null>(null);
-  useEffect(() => {
-    const info = fileState.data;
-    if (!info) return;
-    const prev = shownRef.current;
-    const next = { info, reloadKey: reloadKeyRef.current };
-    shownRef.current = next;
-    // A reload refetches by itself; only a cached version replaced by a newer one needs this.
-    if (replacedCachedVersion(prev, next)) setViewBump((n) => n + 1);
-  }, [fileState.data]);
-  // Opened for the first time: its text is asked for alongside the metadata (the kind is the
-  // tree's), and the viewer joins that request. Files not in the tree (hidden, protected) wait.
-  const treeRef = useRef(tree);
-  useEffect(() => {
-    treeRef.current = tree;
-  });
-  useEffect(() => {
-    if (!fileKey || peekFileInfo(fileKey)) return;
-    const entry = treeRef.current?.files.find((f) => f.path === fileKey);
-    if (!entry) return;
-    const ctrl = new AbortController();
-    startOpening(entry, ctrl.signal);
-    return () => ctrl.abort();
-  }, [fileKey]);
+  const { fileState, viewBump } = useOpenFile(fileKey, reloadKey, revealEnabled, tree);
 
   const showEditor = edit !== null && showsSession(edit, route.path);
   // A protected .env offers Edit only after "Show contents", so Edit never skips that confirmation.
