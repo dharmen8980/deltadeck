@@ -22,7 +22,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import type { EditOps } from "@/components/edit/edit-context";
-import { HideItem, type HidingCtx } from "@/components/hide-menu";
+import { HideItem, type HidingCtx } from "@/components/hiding/hide-menu";
 import { dirname } from "@/lib/files/paths";
 import { copyWithToast } from "@/lib/util/clipboard";
 import { COMMON_MESSAGES } from "@/lib/messages/common";

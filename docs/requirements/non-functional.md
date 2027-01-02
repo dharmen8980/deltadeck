@@ -271,14 +271,14 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-LIMIT-HID-01 | Entries per `/api/hidden` | 2000 | hiding/limits.py (HIDDEN_LIST_MAX) | hiding/test_hidden_listing.py::test_hidden_listing |
+| NFR-LIMIT-HID-01 | Entries per `/api/hidden` | 2000 | hiding/limits.py (HIDDEN_LIST_MAX); web/src/lib/hiding/constants.ts (HIDDEN_CHILDREN_CAP) | hiding/test_hidden_listing.py::test_hidden_listing; hiding/hidden-tree.test.ts::the caps in the dialog's notes match the server's limits |
 | NFR-LIMIT-HID-02 | Git refresh for listings | ≤ once per 5 s | hiding/limits.py (LISTING_EVERY_S) | hiding/test_git_toggle.py::test_items_queries_git_throttled |
 | NFR-LIMIT-HID-03 | File count cap | 10,000 | hiding/limits.py (COUNT_CAP) | hiding/test_tree_listing.py::test_count_cap |
 | NFR-LIMIT-HID-04 | Count budget: entries / time | 100,000 / 1.5 s | hiding/limits.py (COUNT_BUDGET_ENTRIES, COUNT_BUDGET_S) | hiding/test_tree_listing.py::test_count_budget_null |
 | NFR-LIMIT-HID-05 | Paths per count request | 50 (web batches of 50) | hiding/limits.py (COUNT_PATHS_MAX); hiding/routes.py (hiding_count); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
 | NFR-LIMIT-HID-06 | Rules per folder / rule length / adds per update | 500 / 512 / 100 | hiding/limits.py (MAX_RULES, MAX_RULE_LEN, MAX_ADD) | hiding/test_gate.py::test_limits, ::test_bad_updates |
 | NFR-LIMIT-HID-07 | Paths per update / stored choices / reported applied | 500 / 5000 / 1000 | hiding/limits.py (MAX_PATHS, MAX_CHOICES, APPLIED_MAX) | hiding/test_gate.py::test_limits |
-| NFR-LIMIT-HID-08 | Rows from `/api/hiding/items` | 5000 | hiding/limits.py (ITEMS_MAX) | hiding/test_tree_listing.py::test_items_cap |
+| NFR-LIMIT-HID-08 | Rows from `/api/hiding/items` | 5000 | hiding/limits.py (ITEMS_MAX); web/src/lib/hiding/constants.ts (HIDDEN_LIST_CAP) | hiding/test_tree_listing.py::test_items_cap; hiding/hidden-tree.test.ts::the caps in the dialog's notes match the server's limits |
 | NFR-LIMIT-HID-09 | Update waits for the tree / skips above | 20 ms / 10,000 items | hiding/limits.py (SETTLE_WAIT_S, SETTLE_WAIT_ITEMS) | hiding/test_builtins_choices.py::test_update_answers_before_a_big_scan |
 
 ### Watcher and backstop
@@ -335,7 +335,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-24 | Own-write echo ignore / in-flight window | 30 s / 10 s | web/src/hooks/use-change-tracker.ts (OWN_WRITE_TTL_MS, IN_FLIGHT_MS) | UNTESTED |
 | NFR-LIMIT-WEB-25 | Git status debounce / poll | 700 ms / 30 s | web/src/components/git/git-context.tsx (CHANGE_DEBOUNCE_MS, POLL_MS) | UNTESTED |
 | NFR-LIMIT-WEB-26 | SSE reconnect backoff | min(30 s, 1 s × 2^n) | web/src/hooks/use-events.ts (useEvents.connect) | UNTESTED |
-| NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/components/hidden-files-dialog.tsx (PAGE, RELOAD_DEBOUNCE_MS, COUNT_RETRY_MS, COUNT_TRIES) | UNTESTED |
+| NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/lib/hiding/constants.ts (HIDDEN_PAGE, RELOAD_DEBOUNCE_MS, COUNT_RETRY_MS, COUNT_TRIES) | UNTESTED |
 | NFR-LIMIT-WEB-28 | Hiding API path batch / own-echo / optimistic max | 200 / 3000 ms / 15 s | web/src/lib/hiding/constants.ts (PATH_BATCH, OWN_ECHO_MS, OPTIMISTIC_MAX_MS) | UNTESTED |
 | NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/components/viewers/data-table.tsx (OVERSCAN, ROW_HEIGHT, MAX_COL, MIN_COL) | layout/virtual-rows.test.ts |
 | NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json-viewer.tsx (PAGE); toc.tsx (ROWS_STEP); diff/diff-view.tsx (CONTEXT); web/src/lib/diff/constants.ts (CONTEXT_LINES) | diff/line-diff.test.ts::collapseContext keeps context around changes |
@@ -357,7 +357,7 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-05 | Deny and ignore lists | see NFR-SEC-09 | config/defaults.py (DEFAULT_DENY, ENV_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE); web/src/lib/edit/name-rules.ts (DEFAULT_DENY, DEFAULT_DENY_EXCEPT, DEFAULT_IGNORE) | UNTESTED (agreement) |
 | NFR-LIMIT-DUP-06 | PDF margins | 18/16/16/16 mm | pdf/job.py (MARGINS_MM); web/src/components/print-document.tsx (PAPER) | UNTESTED |
 | NFR-LIMIT-DUP-07 | Paper and orientation sets | a4, letter; portrait, landscape, auto | pdf/job.py (PAPERS, ORIENTATIONS); desktop/src/constants/bridge.ts PAPERS, ORIENTATIONS | UNTESTED |
-| NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding/limits.py (MAX_ADD); web/src/components/hidden-files-dialog.tsx (ADD_BATCH) | UNTESTED |
+| NFR-LIMIT-DUP-08 | `MAX_ADD` | 100 | hiding/limits.py (MAX_ADD); web/src/lib/hiding/constants.ts (ADD_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding/limits.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers/text.py (CHUNK_MAX); web/src/components/viewers/text-viewer.tsx (MAX_CHUNK) | UNTESTED |
 | NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git/constants.py (BLAME_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | UNTESTED |
@@ -422,7 +422,7 @@ not weaken.
 |---|---|---|---|---|
 | NFR-A11Y-01 | Find results announced | `role=status aria-live=polite` (sr-only) | web/src/components/find/find-bar.tsx (FindBar) | UNTESTED |
 | NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/edit/editor-pane.tsx; edit/file-ops.tsx; viewers/table-pager.tsx | UNTESTED |
-| NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hidden-files-dialog.tsx (RowTree) | UNTESTED |
+| NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hiding/row-tree.tsx (RowTree); web/src/lib/hiding/hidden-tree.ts (keysOf, findNode) | UNTESTED |
 | NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx (ChangeBanner); ui/alert.tsx (Alert); edit/editor-pane.tsx (EditorPane) | UNTESTED |
 | NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/layout/return-focus.ts (OVERLAY) | UNTESTED |
 | NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/layout/panel-size.ts (KEY_STEP); components/resize-handle.tsx | layout/panel-size.test.ts::keyboard… |

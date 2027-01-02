@@ -12,12 +12,13 @@ import { errorMessage } from "@/lib/api";
 import { hidePaths, showPaths } from "@/lib/hiding/api";
 import { basename } from "@/lib/files/paths";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
+import { HIDING_MESSAGES } from "@/lib/messages/hiding";
 
 export interface HidingCtx {
   hide: (path: string) => void;
 }
 
-const fail = (e: unknown) => toast.error("Could not change the hidden files", { description: errorMessage(e) });
+const fail = (e: unknown) => toast.error(HIDING_MESSAGES.changeFailed, { description: errorMessage(e) });
 
 /** The Hide action for the tree; null when the folder's hidden-file settings are off. */
 export function useHidingCtx(root: string | null): HidingCtx | null {

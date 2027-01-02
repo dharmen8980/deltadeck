@@ -5,7 +5,6 @@
   "web/src/components/edit/editor-pane.tsx": 712,
   "web/src/components/edit/file-ops.tsx": 445,
   "web/src/components/file-header.tsx": 435,
-  "web/src/components/hidden-files-dialog.tsx": 1003,
   "web/src/components/toc.tsx": 354,
   "web/src/components/viewers/code-viewer.tsx": 360,
   "web/src/components/viewers/data-table.tsx": 347,

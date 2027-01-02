@@ -14,7 +14,7 @@ import {
   SidebarMenuSkeleton,
 } from "@/components/ui/sidebar";
 import type { EditOps } from "@/components/edit/edit-context";
-import type { HidingCtx } from "@/components/hide-menu";
+import type { HidingCtx } from "@/components/hiding/hide-menu";
 import { FileLink } from "@/components/tree/file-link";
 import type { FileEntry } from "@/lib/api";
 import { TREE_SKELETON_ROWS } from "@/lib/files/constants";

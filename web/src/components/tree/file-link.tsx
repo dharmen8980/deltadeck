@@ -4,7 +4,7 @@ import type { PointerEvent } from "react";
 import { AppLink } from "@/components/common/app-link";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import type { EditOps } from "@/components/edit/edit-context";
-import type { HidingCtx } from "@/components/hide-menu";
+import type { HidingCtx } from "@/components/hiding/hide-menu";
 import { FileKindIcon } from "@/components/file-icon";
 import { ACTIVE_CLASS, DROP_CLASS } from "@/components/tree/classes";
 import { RowMenu } from "@/components/tree/tree-context-menus";
