@@ -75,8 +75,8 @@ the tables are relative to it. Setup (playwright-core, system Chrome) is in
 | ID | Requirement | Value/baseline | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-PERF-START-01 | Server launch → first `/api/config` 200, repo | 352 ms, ±15% | harness/srv.py (median of 3) | run.sh `start` |
-| NFR-PERF-START-02 | Same, 20k folder | 405 ms, ±15% | srv.py (median of 2) | run.sh `start` |
-| NFR-PERF-START-03 | Restart with an existing index → `/api/config` 200, repo | 359 ms, ±15% | srv.py | run.sh `start` |
+| NFR-PERF-START-02 | Same, 20k folder | 405 ms, ±15% | harness/srv.py (median of 2) | run.sh `start` |
+| NFR-PERF-START-03 | Restart with an existing index → `/api/config` 200, repo | 359 ms, ±15% | harness/srv.py | run.sh `start` |
 | NFR-PERF-IDX-01 | Index build from empty data dir, repo | 4.38 s, ±15% | launch → `/api/search` `indexing:false` | run.sh `start` |
 | NFR-PERF-IDX-02 | Index build, 20k folder | median 4.96 s (3.9-6.0), ±20% | same | run.sh `start` |
 | NFR-PERF-IDX-03 | Index ready on restart, repo / 20k | 364 / 491 ms, ±15% | same data dir reused | run.sh `start` |
@@ -89,20 +89,20 @@ Tolerance "+5 ms" is absolute on the median.
 | ID | Requirement | Value/baseline (first / median, size) | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-PERF-API-01 | `/api/config` | 1.6 / 1.2 ms, 937 B; +5 ms | harness/lat.py | run.sh `lat` |
-| NFR-PERF-API-02 | `/api/tree`, repo | 35.7 / 35.2 ms, 922 KB; ±15% | lat.py | run.sh `lat` |
-| NFR-PERF-API-03 | `/api/tree`, 20k folder | 141.8 / 140.5 ms, 2.36 MB; ±15% | lat.py | run.sh `lat` |
-| NFR-PERF-API-04 | `/api/file`, hiding.py (fixture path; label `file-hiding.py`) | 1.8 / 1.3 ms, 141 B; +5 ms | lat.py | run.sh `lat` |
-| NFR-PERF-API-05 | `/api/content`, app-shell.tsx / README.md / package-lock.json | 2.0 / 1.4 / 3.3 first, 1.7 / 1.3 / 3.2 ms median; 45 / 10.6 / 580 KB; +5 ms | lat.py | run.sh `lat` |
-| NFR-PERF-API-06 | `/api/csv`, orders-25k page 1 | 27.6 / 27.2 ms, 198 KB; ±15% | lat.py | run.sh `lat` |
-| NFR-PERF-API-07 | `/api/csv`, offset 24000, cold (single call) | 21.5 ms, 41 KB; ±20% (run 2 only) | lat.py | run.sh `lat` |
-| NFR-PERF-API-08 | `/api/csv`, offset 24000, warm (checkpoints) | 10.2 / 9.7 ms; ±15% | lat.py | run.sh `lat` |
-| NFR-PERF-API-09 | `/api/csv`, small.csv | 2.9 / 2.8 ms, 7.8 KB; +5 ms | lat.py | run.sh `lat` |
-| NFR-PERF-API-10 | `/api/xlsx`, sheet 0 page 1 | 75-99 / 16.3 ms, 17 KB; median ±15%, first ±30% | lat.py | run.sh `lat` |
-| NFR-PERF-API-11 | `/api/xlsx`, offset 3000 | 37.3 / 36.8 ms, 9.2 KB; ±15% | lat.py | run.sh `lat` |
-| NFR-PERF-API-12 | `/api/docx` html (first converts, then cached) | 167 / 2.7 ms, 279 KB; ±15% / +5 ms | lat.py | run.sh `lat` |
-| NFR-PERF-API-13 | `/api/docx` markdown after html (one shared conversion) | 2.4 / 2.2 ms, 126 KB; stays <10 ms | lat.py | run.sh `lat`; documents/test_docx_cache.py::test_markdown_and_html_requests_share_one_conversion |
-| NFR-PERF-API-14 | `/api/search` "render" repo / "hid" repo / "memory" 20k | 32.0 / 23.8 / 31.2 ms median; ±15% | lat.py | run.sh `lat` |
-| NFR-PERF-API-15 | `/api/git/status`, repo / root2 | 52 / 80 ms first, 1.0 ms cached; first ±20% | lat.py | run.sh `lat` |
+| NFR-PERF-API-02 | `/api/tree`, repo | 35.7 / 35.2 ms, 922 KB; ±15% | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-03 | `/api/tree`, 20k folder | 141.8 / 140.5 ms, 2.36 MB; ±15% | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-04 | `/api/file`, hiding.py (fixture path; label `file-hiding.py`) | 1.8 / 1.3 ms, 141 B; +5 ms | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-05 | `/api/content`, app-shell.tsx / README.md / package-lock.json | 2.0 / 1.4 / 3.3 first, 1.7 / 1.3 / 3.2 ms median; 45 / 10.6 / 580 KB; +5 ms | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-06 | `/api/csv`, orders-25k page 1 | 27.6 / 27.2 ms, 198 KB; ±15% | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-07 | `/api/csv`, offset 24000, cold (single call) | 21.5 ms, 41 KB; ±20% (run 2 only) | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-08 | `/api/csv`, offset 24000, warm (checkpoints) | 10.2 / 9.7 ms; ±15% | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-09 | `/api/csv`, small.csv | 2.9 / 2.8 ms, 7.8 KB; +5 ms | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-10 | `/api/xlsx`, sheet 0 page 1 | 75-99 / 16.3 ms, 17 KB; median ±15%, first ±30% | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-11 | `/api/xlsx`, offset 3000 | 37.3 / 36.8 ms, 9.2 KB; ±15% | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-12 | `/api/docx` html (first converts, then cached) | 167 / 2.7 ms, 279 KB; ±15% / +5 ms | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-13 | `/api/docx` markdown after html (one shared conversion) | 2.4 / 2.2 ms, 126 KB; stays <10 ms | harness/lat.py | run.sh `lat`; documents/test_docx_cache.py::test_markdown_and_html_requests_share_one_conversion |
+| NFR-PERF-API-14 | `/api/search` "render" repo / "hid" repo / "memory" 20k | 32.0 / 23.8 / 31.2 ms median; ±15% | harness/lat.py | run.sh `lat` |
+| NFR-PERF-API-15 | `/api/git/status`, repo / root2 | 52 / 80 ms first, 1.0 ms cached; first ±20% | harness/lat.py | run.sh `lat` |
 
 ### Click to open (real UI)
 
@@ -113,30 +113,30 @@ or +15 ms under 60 ms. Request counts must not grow.
 | ID | Requirement | Value/baseline: cold text / colour / settled, req · warm text / settled, req · Back text / settled (ms) | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-PERF-OPEN-01 | app-shell.tsx | 49 / 171 / 417, 4 · 56 / 62, 3 · 54 / 53 | harness/open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-02 | viewers/code-viewer.tsx (fixture path) | 37-55 / 94-109 / 79-104, 3 · 52 / 52, 3 · 45-59 / 44-59 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-03 | names.py (fixture path) | 49 / 63 / 83, 3 · 48 / 54, 3 · 37-46 / 43-46 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-04 | hiding.py (fixture path) | 47 / 79 / 91, 4 · 53 / 61, 3 · 57 / 66 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-05 | README.md | 66 / 145 / 135, 5 · 47 / 66, 4 · 53 / 72 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-06 | docs/configuration.md | 61 / 110 / 112, 4 · 53 / 93, 3 · 58 / 96 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-07 | readers.py (root2 fixture copy) | 33 / 76 / 117, 4 · 35 / 35, 3 · n/a | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-08 | small.csv | 87 / – / 86, 4 · 35 / 34, 3 · 35-48 / 34-47 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-09 | orders-25k.csv | 82 / – / 103, 5 · 34 / 41, 3 · 38 / 51 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-10 | sales-3500.xlsx | 56 / – / 55, 4 · 47 / 47, 3 · 35 / 35 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-11 | report.docx | 107 / – / 135, 4 · 51 / 113, 3 · 89 / 106 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-12 | diagram.md (mermaid) | 38 / 63 / 250, 5 (+18 static chunks first time) · 32 / 38, 4 · 39 / 41 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-13 | 10 rapid clicks, 120 ms apart | last file's text at 40 ms; quiet 1,796 ms after click 1; 40 API requests | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-14 | Requests per open | exactly 3 warm, 3-5 cold; must not grow | open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-02 | viewers/code-viewer.tsx (fixture path) | 37-55 / 94-109 / 79-104, 3 · 52 / 52, 3 · 45-59 / 44-59 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-03 | names.py (fixture path) | 49 / 63 / 83, 3 · 48 / 54, 3 · 37-46 / 43-46 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-04 | hiding.py (fixture path) | 47 / 79 / 91, 4 · 53 / 61, 3 · 57 / 66 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-05 | README.md | 66 / 145 / 135, 5 · 47 / 66, 4 · 53 / 72 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-06 | docs/configuration.md | 61 / 110 / 112, 4 · 53 / 93, 3 · 58 / 96 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-07 | readers.py (root2 fixture copy) | 33 / 76 / 117, 4 · 35 / 35, 3 · n/a | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-08 | small.csv | 87 / – / 86, 4 · 35 / 34, 3 · 35-48 / 34-47 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-09 | orders-25k.csv | 82 / – / 103, 5 · 34 / 41, 3 · 38 / 51 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-10 | sales-3500.xlsx | 56 / – / 55, 4 · 47 / 47, 3 · 35 / 35 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-11 | report.docx | 107 / – / 135, 4 · 51 / 113, 3 · 89 / 106 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-12 | diagram.md (mermaid) | 38 / 63 / 250, 5 (+18 static chunks first time) · 32 / 38, 4 · 39 / 41 | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-13 | 10 rapid clicks, 120 ms apart | last file's text at 40 ms; quiet 1,796 ms after click 1; 40 API requests | harness/open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-14 | Requests per open | exactly 3 warm, 3-5 cold; must not grow | harness/open.mjs | run.sh `open` |
 
 ### Bundle size
 
 | ID | Requirement | Value/baseline | Defined at | Verified by |
 |---|---|---|---|---|
-| NFR-SIZE-01 | `web/out/_next/static` total | 9,271,005 B in 167 files (JS 9,109,767, CSS 158,047); +5% | run.sh (`bundle-disk.json`) | run.sh `bundle` |
+| NFR-SIZE-01 | `web/out/_next/static` total | 9,271,005 B in 167 files (JS 9,109,767, CSS 158,047); +5% | baseline/bundle-disk.json (written by run.sh) | run.sh `bundle` |
 | NFR-SIZE-02 | All of `web/out` | 9,350,056 B; +5% | same | run.sh `bundle` |
 | NFR-SIZE-03 | JS on first page load | 2,145,467 B in 22 files; +5%, file count must not grow | harness/bundle.mjs | run.sh `bundle` |
-| NFR-SIZE-04 | CSS on first page load | 158,047 B, 1 file; +5% | bundle.mjs | run.sh `bundle` |
-| NFR-SIZE-05 | Extra JS on first code open | 0 B (viewer and highlighter load at start); stays 0 or the change is explained | open.mjs | run.sh `open` |
-| NFR-SIZE-06 | Extra static chunks on first mermaid diagram | 18, ±2 | open.mjs | run.sh `open` |
+| NFR-SIZE-04 | CSS on first page load | 158,047 B, 1 file; +5% | harness/bundle.mjs | run.sh `bundle` |
+| NFR-SIZE-05 | Extra JS on first code open | 0 B (viewer and highlighter load at start); stays 0 or the change is explained | harness/open.mjs | run.sh `open` |
+| NFR-SIZE-06 | Extra static chunks on first mermaid diagram | 18, ±2 | harness/open.mjs | run.sh `open` |
 
 ## Memory
 
@@ -146,19 +146,19 @@ Tolerance ±10% unless noted.
 |---|---|---|---|---|
 | NFR-MEM-SRV-01 | Server idle after indexing, repo / 20k / root2 | server 82 / 75 / 58 MB | harness/mem.py | run.sh `mem` |
 | NFR-MEM-TAB-01 | Idle on README, repo (after GC) | 111 MB / 17.3 MB / 752 / 72 MB | harness/driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-02 | Idle, coderoot (after GC) | 102 MB / 14.8 MB / 301 | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-03 | hiding.py viewer (`code.mjs`: coderoot's frozen copy / `driver.mjs`: the repo fixture's) | 145 / 173 MB; 18.6 / 32.8 MB; 2,788 / 6,780; 73 MB | code.mjs, driver.mjs | run.sh `code`, `mem` |
-| NFR-MEM-TAB-04 | hiding.py (repo fixture) in the editor | 150 MB / 25.7 MB / 1,924 / 73 MB | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-05 | 5k-line big5000.py (fresh tab, after GC) | 186 MB / 20.8 MB / 45,923 | code.mjs | run.sh `code` |
-| NFR-MEM-TAB-06 | package-lock.json Source (`code.mjs`) / viewer / editor (`driver.mjs`) | 186 / 133 / 156 MB; 20.6 / 21.3 / 27.0 MB; 33,877 / 2,635 / 3,353 | code.mjs, driver.mjs | run.sh `code`, `mem` |
-| NFR-MEM-TAB-07 | 20k folder idle (after GC) / after one open | 115 / 138 MB; 18.6 / 25.7 MB; 994 / 1,352; 87 / 82 MB | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-08 | orders-25k.csv first page | 175 MB / 38.3 MB / 2,117 / 83 MB | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-09 | orders-25k.csv deep page (row 24,900) | 166 MB / 38.4 MB / 3,687-4,996 / 78 MB | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-10 | sales-3500.xlsx | 179 MB / 31.6 MB / 2,781 / 80 MB | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-11 | After leaving the tables (no GC / GC) | 199 / 140 MB; 42.4 / 29.6 MB; 3,603 / 2,979 | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-12 | Mid-way through 2 min navigation (77 opens, edits, searches) | 225 MB / 46.8 MB / 3,221 / 68 MB; ±15% | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-13 | After the 2 min, back on README (after GC) | 198 MB / 47.2 MB / 3,221 / 63 MB; ±15% | driver.mjs | run.sh `mem` |
-| NFR-MEM-TOT-01 | Headless Chrome + server, idle / after 2 min | 308 / 392 MB total fp | driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-02 | Idle, coderoot (after GC) | 102 MB / 14.8 MB / 301 | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-03 | hiding.py viewer (`code.mjs`: coderoot's frozen copy / `driver.mjs`: the repo fixture's) | 145 / 173 MB; 18.6 / 32.8 MB; 2,788 / 6,780; 73 MB | harness/code.mjs, harness/driver.mjs | run.sh `code`, `mem` |
+| NFR-MEM-TAB-04 | hiding.py (repo fixture) in the editor | 150 MB / 25.7 MB / 1,924 / 73 MB | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-05 | 5k-line big5000.py (fresh tab, after GC) | 186 MB / 20.8 MB / 45,923 | harness/code.mjs | run.sh `code` |
+| NFR-MEM-TAB-06 | package-lock.json Source (`code.mjs`) / viewer / editor (`driver.mjs`) | 186 / 133 / 156 MB; 20.6 / 21.3 / 27.0 MB; 33,877 / 2,635 / 3,353 | harness/code.mjs, harness/driver.mjs | run.sh `code`, `mem` |
+| NFR-MEM-TAB-07 | 20k folder idle (after GC) / after one open | 115 / 138 MB; 18.6 / 25.7 MB; 994 / 1,352; 87 / 82 MB | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-08 | orders-25k.csv first page | 175 MB / 38.3 MB / 2,117 / 83 MB | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-09 | orders-25k.csv deep page (row 24,900) | 166 MB / 38.4 MB / 3,687-4,996 / 78 MB | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-10 | sales-3500.xlsx | 179 MB / 31.6 MB / 2,781 / 80 MB | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-11 | After leaving the tables (no GC / GC) | 199 / 140 MB; 42.4 / 29.6 MB; 3,603 / 2,979 | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-12 | Mid-way through 2 min navigation (77 opens, edits, searches) | 225 MB / 46.8 MB / 3,221 / 68 MB; ±15% | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-13 | After the 2 min, back on README (after GC) | 198 MB / 47.2 MB / 3,221 / 63 MB; ±15% | harness/driver.mjs | run.sh `mem` |
+| NFR-MEM-TOT-01 | Headless Chrome + server, idle / after 2 min | 308 / 392 MB total fp | harness/driver.mjs | run.sh `mem` |
 
 Memory bounds set in code (they keep the numbers above from growing with use):
 
@@ -167,7 +167,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-MEM-CAP-01 | Open-file cache | 40 files / 30 MB / 4 MB per item | web/src/lib/files/cache/constants.ts (FILE_CACHE_MAX_ENTRIES, FILE_CACHE_MAX_BYTES, FILE_CACHE_ENTRY_MAX_BYTES); web/src/lib/files/file-cache.ts (store) | files/cache/file-store.test.ts::FileStore drops the least recently used paths beyond its limits |
 | NFR-MEM-CAP-02 | File info entries cached | 200 | web/src/lib/files/cache/constants.ts (FILE_INFO_MAX) | UNTESTED |
 | NFR-MEM-CAP-03 | Render caches: fenced code / highlighted texts / mermaid SVG | 300 entries 4 M chars / 12 entries 24 M / 40 entries 8 M | web/src/lib/highlight/constants.ts (BLOCK_CACHE_MAX_ENTRIES, BLOCK_CACHE_MAX_BYTES, LINES_CACHE_MAX_ENTRIES, LINES_CACHE_MAX_BYTES); web/src/lib/highlight/render.ts (blockCache, linesCache); web/src/lib/diagrams/mermaid-render.ts (rendered); web/src/lib/diagrams/constants.ts (MERMAID_CACHE_ENTRIES, MERMAID_CACHE_CHARS) | files/cache/lru-cache.test.ts (LruCache) |
-| NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/cache.ts (LruCache); outline/constants.ts OUTLINE_CACHE_MAX | outline/cache.test.ts::cache… |
+| NFR-MEM-CAP-04 | Outline cache | 24 files | web/src/lib/outline/cache.ts (LruCache); web/src/lib/outline/constants.ts (OUTLINE_CACHE_MAX) | outline/cache.test.ts::cache… |
 | NFR-MEM-CAP-05 | Docx conversion cache | 16 entries / 96 MB | docx/limits.py (CACHE_ENTRIES, CACHE_BYTES) | documents/test_docx_cache.py::test_cache_is_bounded |
 | NFR-MEM-CAP-06 | CSV offset index | 8 files, 50,000 checkpoints each | readers/delimited.py (CSV_CHECKPOINTS_MAX); readers/table.py (CSV_INDEX_FILES) | UNTESTED |
 | NFR-MEM-CAP-07 | SQLite page cache (search) | 8 MiB | search/constants.py (CACHE_KIB) | UNTESTED |
@@ -338,7 +338,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-09 | afterPaint idle timeout / fallback | 300 / 16 ms | web/src/lib/util/scheduling.ts (AFTER_PAINT_TIMEOUT_MS) (FRAME_MS in lib/constants/layout.ts) | UNTESTED |
 | NFR-LIMIT-WEB-10 | Text viewer chunk / max / auto-loads on change / find reads | 256 KB / 1 MB / 4 / 32 MB | web/src/components/viewers/text/constants.ts (CHUNK, AUTO_CHANGE_LOADS, FIND_TEXT_MAX); web/src/lib/markdown/text-segments.ts (MAX_CHUNK) | markdown/text-segments.test.ts::text segments: gaps… (MAX_CHUNK only) |
 | NFR-LIMIT-WEB-11 | Find: max matches / budget / worker timeout / main-thread max / worker idle | 5000 / 400 ms / 2000 ms / 1 MB / 30 s | web/src/lib/find/constants.ts (FIND_MAX_MATCHES, FIND_BUDGET_MS, FIND_HARD_TIMEOUT_MS, MAIN_THREAD_MAX); web/src/lib/workers/constants.ts (WORKER_IDLE_MS) | find/core.test.ts::cap…, ::budget…; find/run.test.ts::runFind… |
-| NFR-LIMIT-WEB-12 | Find debounce typing / change; wrap cue / SR announce; early-open window | 120 / 60 ms; 1200 / 500 ms; 3000 ms | web/src/components/find/use-find.ts (TYPE_DELAY_MS, CHANGE_DELAY_MS); find-bar.tsx (WRAP_CUE_MS, ANNOUNCE_MS); find-controller.tsx (EARLY_MS) | UNTESTED |
+| NFR-LIMIT-WEB-12 | Find debounce typing / change; wrap cue / SR announce; early-open window | 120 / 60 ms; 1200 / 500 ms; 3000 ms | web/src/components/find/use-find.ts (TYPE_DELAY_MS, CHANGE_DELAY_MS); web/src/components/find/find-bar.tsx (WRAP_CUE_MS, ANNOUNCE_MS); web/src/components/find/find-controller.tsx (EARLY_MS) | UNTESTED |
 | NFR-LIMIT-WEB-13 | Menu echo window | 400 ms | web/src/lib/find/constants.ts (MENU_ECHO_MS) | find/keys.test.ts::menu echo… |
 | NFR-LIMIT-WEB-14 | Find seed length | 200 | web/src/lib/find/constants.ts (SEED_MAX) | find/keys.test.ts::seedFromSelection… |
 | NFR-LIMIT-WEB-15 | Diff timeout / sync max / sync timeout / word-diff max / block-diff max | 1000 ms / 256K chars / 40 ms / 4000 / 2M | web/src/lib/diff/constants.ts (DIFF_TIMEOUT_MS, SYNC_MAX_CHARS, SYNC_TIMEOUT_MS, WORD_DIFF_MAX_CHARS, BLOCK_DIFF_MAX_CHARS) | diff/line-diff.test.ts::maxEditLength gives up; diff/line-marks.test.ts::huge diffs… |
@@ -356,7 +356,7 @@ Memory bounds set in code (they keep the numbers above from growing with use):
 | NFR-LIMIT-WEB-27 | Hidden dialog page / reload debounce / count retry | 200 / 300 ms / 500 ms × 5 | web/src/lib/hiding/constants.ts (HIDDEN_PAGE, RELOAD_DEBOUNCE_MS, COUNT_RETRY_MS, COUNT_TRIES) | UNTESTED |
 | NFR-LIMIT-WEB-28 | Hiding API path batch / own-echo / optimistic max | 200 / 3000 ms / 15 s | web/src/lib/hiding/constants.ts (PATH_BATCH, OWN_ECHO_MS, OPTIMISTIC_MAX_MS) | UNTESTED |
 | NFR-LIMIT-WEB-29 | Data table overscan / row height / column width | 20 / 37 px / 40-512 px | web/src/lib/layout/table-layout.ts (OVERSCAN, ROW_HEIGHT, MAX_COL, MIN_COL) | layout/virtual-rows.test.ts |
-| NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json/json-node.tsx (PAGE); web/src/lib/outline/toc.ts (TOC_ROWS_STEP); diff/diff-view.tsx (CONTEXT); web/src/lib/diff/constants.ts (CONTEXT_LINES) | diff/line-diff.test.ts::collapseContext keeps context around changes |
+| NFR-LIMIT-WEB-30 | JSON tree page / TOC row step / diff context | 100 / 500 / 3 lines | web/src/components/viewers/json/json-node.tsx (PAGE); web/src/lib/outline/toc.ts (TOC_ROWS_STEP); web/src/components/diff/diff-view.tsx (CONTEXT); web/src/lib/diff/constants.ts (CONTEXT_LINES) | diff/line-diff.test.ts::collapseContext keeps context around changes |
 | NFR-LIMIT-WEB-31 | Panel widths | sidebar 320 (192-640, ≤50%); TOC 240 (160-448, ≤35%); content ≥480; step 16 (Shift 64) | web/src/lib/layout/panel-size.ts (PanelSpec … KEY_STEP_BIG) | layout/panel-size.test.ts |
 | NFR-LIMIT-WEB-32 | Pan-zoom min / max / step | 0.1 / 8 / 1.25 | web/src/hooks/use-pan-zoom.ts (MIN_ZOOM, MAX_ZOOM, ZOOM_STEP) | UNTESTED |
 | NFR-LIMIT-WEB-33 | Sticky scroll quiet / max; highlight ranges / debounce | 2500 / 15000 ms; 2000 / 120 ms | web/src/lib/layout/constants.ts (STICKY_QUIET_MS, STICKY_MAX_MS); web/src/lib/layout/sticky-scroll.ts (stickyScroll); web/src/hooks/use-highlight.ts (MAX_HIGHLIGHT_RANGES, HIGHLIGHT_APPLY_DEBOUNCE_MS, collectRanges.tryTerms, useHighlight.obs) | UNTESTED |
@@ -380,7 +380,7 @@ No shared source and no test that the copies agree. Change both sides together.
 | NFR-LIMIT-DUP-09 | `COUNT_PATHS_MAX` | 50 | hiding/limits.py (COUNT_PATHS_MAX); web/src/lib/hiding/constants.ts (COUNT_BATCH) | UNTESTED |
 | NFR-LIMIT-DUP-10 | Chunk cap | 1 MB | readers/text.py (CHUNK_MAX); web/src/lib/markdown/text-segments.ts (MAX_CHUNK) | markdown/text-segments.test.ts::text segments: gaps… (web value only) |
 | NFR-LIMIT-DUP-11 | Blame chunk | 2000 | git/constants.py (BLAME_CHUNK); web/src/components/git/blame-view.tsx (CHUNK) | UNTESTED |
-| NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/shared/contract.ts = web/src/lib/desktop/contract.ts (byte-identical); web listeners (FR-DESK-NAV-02) | contract.test.js::FR-DESK-NAV-02; desktop-contract.test.ts::FR-DESK-NAV-02; shared/page-events.test.js |
+| NFR-LIMIT-DUP-12 | Desktop event names and details | pick-folder, find, command | desktop/src/shared/contract.ts; web/src/lib/desktop/contract.ts (byte-identical copy); web listeners (FR-DESK-NAV-02) | contract.test.js::FR-DESK-NAV-02; desktop-contract.test.ts::FR-DESK-NAV-02; shared/page-events.test.js |
 
 ## Security
 
@@ -393,8 +393,8 @@ not weaken.
 | NFR-SEC-01 | Loopback bind only, no host option | 127.0.0.1 | config/defaults.py (HOST); cli.py (main, _run_desktop) | api/test_security_and_api.py::test_headers_hosts_methods |
 | NFR-SEC-02 | Loopback Host and forwarded hosts only | 127.0.0.1, localhost | api/constants.py (ALLOWED_HOSTS); api/security.py (forwarded_hosts_ok); api/app.py (create_app) | api/test_security_and_api.py::test_headers_hosts_methods; fs/test_path_edge_cases.py::test_forwarded_host_checked |
 | NFR-SEC-03 | GET/HEAD only outside the four gated prefixes | 405 otherwise | api/constants.py (READ_METHODS); api/security.py (SecurityMiddleware) | api/test_security_and_api.py::test_headers_hosts_methods; git/test_status.py::test_cross_site_and_methods |
-| NFR-SEC-04 | CSP, no-referrer, nosniff on every response | api/constants.py (CSP, SECURITY_HEADERS) | api/security.py (SecurityMiddleware.__call__) | api/test_security_and_api.py::test_headers_hosts_methods, ::test_static_ui_mounted_after_api |
-| NFR-SEC-05 | SVG sandboxed, PDF locked-down CSP | api/constants.py (SVG_CSP, PDF_CSP) | api/file_routes.py (GET /api/raw) | api/test_security_and_api.py::test_kinds_and_raw |
+| NFR-SEC-04 | CSP, no-referrer, nosniff on every response | | api/constants.py (CSP, SECURITY_HEADERS); api/security.py (SecurityMiddleware.__call__) | api/test_security_and_api.py::test_headers_hosts_methods, ::test_static_ui_mounted_after_api |
+| NFR-SEC-05 | SVG sandboxed, PDF locked-down CSP | | api/constants.py (SVG_CSP, PDF_CSP); api/file_routes.py (GET /api/raw) | api/test_security_and_api.py::test_kinds_and_raw |
 | NFR-SEC-06 | Edit token 32 random bytes per root app, constant-time compare; root token per launch | | edit/editor.py (Editor.__init__); api/gates.py (TokenGate.caller_refusal, EditGate._refusal, RootGate) | api/test_edit_disabled_and_auth.py::test_auth; roots/test_gate.py::test_gate |
 | NFR-SEC-07 | Same-site check for tokens, reveal, pdf, git, hiding | Sec-Fetch-Site + Origin | api/security.py (same_site_request); api/deps.py (require_same_site) | documents/test_pdf.py::test_pdf_refuses_cross_site_requests; documents/test_docx_cache.py::test_pdf_export_accepts_docx_only_same_site |
 | NFR-SEC-08 | Editing default: on from the CLI, off in `Settings` unless set (tests and embedders start read-only) | `allow_edit: bool = False` | config/settings.py (Settings.allow_edit); config/cli_args.py (build_parser) | api/test_edit_disabled_and_auth.py::test_disabled_by_default, ::test_cli_edit_default_and_read_only |
@@ -412,7 +412,7 @@ not weaken.
 | NFR-SEC-20 | Electron renderer lockdown | sandbox, contextIsolation, no node, webSecurity, loopback DNS, no remote debugging, guarded navigation/popups/permissions | desktop/src/security/hardening.ts | E2E-dev (webPreferences only) |
 | NFR-SEC-21 | Electron fuses | RunAsNode, NODE_OPTIONS, inspect off; asar integrity; asar only | desktop/scripts/after-pack.js (FUSES) | UNTESTED |
 | NFR-SEC-22 | Desktop page events and bridge accept only known values | closed lists; bridge token 64 hex, no Origin | desktop/src/shared/page-events.ts, shared/contract.ts; desktop/src/bridge/http.ts | shared/page-events.test.js; bridge/http.test.js::bridge refuses bad requests |
-| NFR-SEC-23 | Desktop server exits without bridge env; never imports Playwright | | desktop/ (package); cli.py (main) | desktop/test_ready_and_shutdown.py::test_desktop_without_bridge_env_exits, ::test_desktop_never_imports_playwright |
+| NFR-SEC-23 | Desktop server exits without bridge env; never imports Playwright | | desktop/__init__.py; cli.py (main) | desktop/test_ready_and_shutdown.py::test_desktop_without_bridge_env_exits, ::test_desktop_never_imports_playwright |
 | NFR-SEC-24 | Installer verifies sha256 before installing | SHA256SUMS.txt | install.sh (asset_suffix … fetch_release) | UNTESTED |
 
 ## Reliability
@@ -440,9 +440,9 @@ not weaken.
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-A11Y-01 | Find results announced | `role=status aria-live=polite` (sr-only) | web/src/components/find/find-bar.tsx (FindBar) | UNTESTED |
-| NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/editor/editor-toolbar.tsx (EditorToolbar); editor/file-ops/name-dialog.tsx (NameDialog); viewers/table/table-pager.tsx | UNTESTED |
+| NFR-A11Y-02 | Live regions for editor status, file operations, table pager | aria-live | web/src/components/editor/editor-toolbar.tsx (EditorToolbar); web/src/components/editor/file-ops/name-dialog.tsx (NameDialog); web/src/components/viewers/table/table-pager.tsx | UNTESTED |
 | NFR-A11Y-03 | Hidden files dialog is a keyboard ARIA tree | tree / treeitem, roving tabindex | web/src/components/hiding/row-tree.tsx (RowTree); web/src/lib/hiding/hidden-tree.ts (keysOf, findNode) | UNTESTED |
-| NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx (ChangeBanner); ui/alert.tsx (Alert); editor/editor-banners.tsx (ConflictAlert) | UNTESTED |
+| NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx (ChangeBanner); web/src/components/ui/alert.tsx (Alert); web/src/components/editor/editor-banners.tsx (ConflictAlert) | UNTESTED |
 | NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/layout/return-focus.ts (OVERLAY) | UNTESTED |
 | NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/layout/panel-size.ts (KEY_STEP); components/resize-handle.tsx | layout/panel-size.test.ts::keyboard… |
 | NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/styles/viewer.css (.outline-flash reduced-motion rule) | UNTESTED |
@@ -455,7 +455,7 @@ not weaken.
 | ID | Requirement | Value | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-COMPAT-01 | Python | ≥3.13 | pyproject.toml ([project] requires-python, classifiers) | CI `uv run pytest` |
-| NFR-COMPAT-02 | Operating systems | macOS and Linux (no Windows build; installer refuses Windows) | pyproject.toml ([project] classifiers); .github/workflows/desktop-release.yml (build job matrix); install.sh (detect_platform) | CI matrix |
+| NFR-COMPAT-02 | Operating systems | macOS and Linux (no Windows build; installer refuses Windows) | pyproject.toml ([project] classifiers); .github/workflows/desktop-release.yml (build, matrix); install.sh (detect_platform) | CI matrix |
 | NFR-COMPAT-03 | Server dependencies | fastapi ≥0.115, uvicorn ≥0.30, sse-starlette ≥2.1, watchfiles ≥0.24, openpyxl ≥3.1, playwright ≥1.64.0, python-multipart ≥0.0.32, mammoth ≥1.8 | pyproject.toml ([project] dependencies) | CI |
 | NFR-COMPAT-04 | Node | ≥23.6 (CI 24) | web/package.json (engines); workflows | CI |
 | NFR-COMPAT-05 | Next / React | 16.5.3 / 19.3.0, static export to web/out | web/package.json (dependencies: next, react) | packaging/test_packaging.py::test_ui_bundled_in_package_wins |

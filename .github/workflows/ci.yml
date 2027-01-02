@@ -1,5 +1,5 @@
 # Every push and pull request: server tests + ruff ratchet, web tests/lint/types/build, desktop
-# tests/types, site lint, and the size / test-import guards. Ubuntu only; jobs run in parallel.
+# tests/types, site lint, and the size / test-import / requirements guards. Ubuntu only; jobs run in parallel.
 # Release builds stay in desktop-release.yml and pypi-release.yml (no caches there; caches are fine
 # here because nothing from this workflow ships).
 # Known timing-sensitive tests (docs/development.md "Tests"):
@@ -27,7 +27,7 @@ env:
 
 jobs:
   guards:
-    name: size + test-import guards
+    name: size, test-import and requirements guards
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -42,6 +42,8 @@ jobs:
         run: node scripts/check-sizes.mjs
       - name: Modules reached from web/test use relative imports
         run: node scripts/check-test-imports.mjs
+      - name: Requirements docs reference existing code and tests
+        run: node scripts/check-requirements.mjs
 
   server:
     runs-on: ubuntu-24.04

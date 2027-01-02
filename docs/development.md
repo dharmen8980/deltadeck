@@ -294,13 +294,14 @@ in `ci.yml` and the desktop-release workflow (`package.json` declares `engines.n
 `.github/workflows/ci.yml` runs on every push and pull request (Ubuntu, jobs in
 parallel): `uv sync --locked`, the ruff ratchet and `pytest`; web `npm ci`,
 `npm test`, `npm run lint`, `tsc --noEmit` and `npm run build`; desktop
-`npm ci`, `npm test` and `npm run typecheck`; site `npm run lint`; and the two
+`npm ci`, `npm test` and `npm run typecheck`; site `npm run lint`; and the three
 guards below. These need only Node (no `npm ci`, no uv):
 
 ```sh
 node scripts/check-sizes.mjs            # code lines per file; --verbose lists warnings
 node scripts/check-sizes.mjs --update   # shrink scripts/size-baseline.json after splitting a file
 node scripts/check-test-imports.mjs     # modules reached from web/test import relatively, never "@/"
+node scripts/check-requirements.mjs     # code and test references in docs/requirements still resolve
 ```
 
 - **Sizes:** code lines (not blank, not comment-only) in `server/deltadeck`,
@@ -310,6 +311,13 @@ node scripts/check-test-imports.mjs     # modules reached from web/test import r
   their first 3 lines. A file listed in `scripts/size-baseline.json` fails only
   if it grows. The baseline only shrinks: a smaller or fixed entry fails as
   "stale" until `--update` rewrites it (it never adds entries).
+- **Requirements:** every Code / Defined-at reference in
+  `docs/requirements/functional.md` and `non-functional.md` must name an
+  existing file, and each symbol in it must appear in that file (identifiers,
+  `Class.method` parts, route paths such as `GET /api/csv` including ones built
+  from constants, `[toml]` sections, `@media` text); every `file::test name`
+  must name a test that exists. A rename or move that breaks one fails until the
+  row is updated. `--verbose` lists the free-text notes it skips.
 - **Ruff:** `uv run python scripts/check-ruff.py` runs ruff (pinned in the dev
   group; default rules plus PLR2004 magic values outside tests) and compares
   counts per file and rule with `scripts/ruff-baseline.json`, the same way:
