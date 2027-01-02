@@ -4,9 +4,13 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-// REPO (exported by run.sh) or this file's repo; playwright-core resolves from desktop/ unless PLAYWRIGHT_FROM names another package.json.
-const REPO = process.env.REPO || path.resolve(import.meta.dirname, "../../..");
-const require = createRequire(process.env.PLAYWRIGHT_FROM || path.join(REPO, "desktop/package.json"));
+// playwright-core resolves from this harness's repo (desktop/), not from REPO (the code under test, maybe an old
+// checkout), unless PLAYWRIGHT_FROM names another package.json.
+const HARNESS_REPO = path.resolve(import.meta.dirname, "../../..");
+const require = createRequire(process.env.PLAYWRIGHT_FROM || path.join(HARNESS_REPO, "desktop/package.json"));
+// REPO (exported by run.sh): the code under test, used only by electron mode. ROOT: the folder the "repo" server serves.
+const REPO = process.env.REPO || HARNESS_REPO;
+const ROOT = process.env.BENCH_ROOT_REPO || REPO;
 const { chromium, _electron } = require("playwright-core");
 const M = path.dirname(new URL(import.meta.url).pathname);
 const OUT = process.env.OUT || M;
@@ -114,8 +118,8 @@ if (phase === "repo") {
   await page.getByRole("button", { name: /Done/ }).first().click().catch((e) => log("done btn: " + e.message));
   await settle(2000);
 
-  await go("server/deltadeck/hiding/update.py");
-  await page.waitForFunction(() => document.body.innerText.includes("Hiding.update (HidingUpdater)"), null, { timeout: 30000 });
+  await go("server/deltadeck/hiding.py");
+  await page.waitForFunction(() => document.body.innerText.includes("Per-folder hidden-file"), null, { timeout: 30000 });
   await settle();
   await measure("S2c-hiding.py-viewer");
   await page.getByRole("button", { name: /^Edit$/ }).first().click();
@@ -126,10 +130,10 @@ if (phase === "repo") {
   await settle(2000);
 
   // S5: ~2 minutes of navigation
-  const files = ["README.md", "server/deltadeck/api/app.py", "web/src/components/app-shell.tsx", "web/package-lock.json",
-    "server/deltadeck/search/maintenance.py", "desktop/src/main.ts", "web/src/hooks/use-route.ts", "server/deltadeck/hiding/update.py",
-    "web/package.json", "LICENSE", "web/src/components/file-header.tsx", "server/deltadeck/edit/guard.py"];
-  const docs = execFileSync("bash", ["-c", "git ls-files '*.md' | grep -v node_modules | head -15"], { cwd: REPO, encoding: "utf8" }).split("\n").filter(Boolean);
+  const files = ["README.md", "server/deltadeck/app.py", "web/src/components/app-shell.tsx", "web/package-lock.json",
+    "server/deltadeck/search.py", "desktop/src/main.ts", "web/src/hooks/use-route.ts", "server/deltadeck/hiding.py",
+    "web/package.json", "LICENSE", "web/src/components/file-header.tsx", "server/deltadeck/edit.py"];
+  const docs = execFileSync("bash", ["-c", "git ls-files '*.md' | grep -v node_modules | head -15"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   const all = [...files, ...docs];
   const t0 = Date.now(); let n = 0;
   while (Date.now() - t0 < 120000) {
@@ -150,16 +154,16 @@ if (phase === "repo") {
 } else if (phase === "headed") {
   await settle(10000);
   await measure("S1-idle-headed");
-  await go("server/deltadeck/hiding/update.py");
-  await page.waitForFunction(() => document.body.innerText.includes("Hiding.update (HidingUpdater)"), null, { timeout: 30000 });
+  await go("server/deltadeck/hiding.py");
+  await page.waitForFunction(() => document.body.innerText.includes("Per-folder hidden-file"), null, { timeout: 30000 });
   await settle();
   await measure("S2c-hiding.py-viewer-headed");
 } else if (phase === "leak") {
   await settle(5000);
   await measure("L0-idle-gc", { gc: true });
-  const files = ["README.md", "server/deltadeck/api/app.py", "web/src/components/app-shell.tsx", "web/package-lock.json",
-    "server/deltadeck/search/maintenance.py", "desktop/src/main.ts", "web/src/hooks/use-route.ts", "server/deltadeck/hiding/update.py",
-    "web/package.json", "LICENSE", "web/src/components/file-header.tsx", "server/deltadeck/edit/guard.py", "AGENTS.md", "web/README.md", "server/deltadeck/readers/text.py"];
+  const files = ["README.md", "server/deltadeck/app.py", "web/src/components/app-shell.tsx", "web/package-lock.json",
+    "server/deltadeck/search.py", "desktop/src/main.ts", "web/src/hooks/use-route.ts", "server/deltadeck/hiding.py",
+    "web/package.json", "LICENSE", "web/src/components/file-header.tsx", "server/deltadeck/edit.py", "AGENTS.md", "web/README.md", "server/deltadeck/readers.py"];
   for (let c = 1; c <= 5; c++) {
     for (const f of files) { await go(f); await sleep(1200); }
     for (const f of files.slice(0, 4)) { await go(f); await sleep(800); const b = page.getByRole("button", { name: /^Edit$/ }).first(); if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await sleep(1200); await page.getByRole("button", { name: /Done/ }).first().click().catch(() => {}); await sleep(400); } }

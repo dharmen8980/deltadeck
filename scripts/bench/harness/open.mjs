@@ -4,9 +4,10 @@
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
-// REPO (exported by run.sh) or this file's repo; playwright-core resolves from desktop/ unless PLAYWRIGHT_FROM names another package.json.
-const REPO = process.env.REPO || path.resolve(import.meta.dirname, "../../..");
-const require = createRequire(process.env.PLAYWRIGHT_FROM || path.join(REPO, "desktop/package.json"));
+// playwright-core resolves from this harness's repo (desktop/), not from REPO (the code under test, maybe an old
+// checkout), unless PLAYWRIGHT_FROM names another package.json.
+const HARNESS_REPO = path.resolve(import.meta.dirname, "../../..");
+const require = createRequire(process.env.PLAYWRIGHT_FROM || path.join(HARNESS_REPO, "desktop/package.json"));
 const { chromium } = require("playwright-core");
 const M = path.dirname(new URL(import.meta.url).pathname);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

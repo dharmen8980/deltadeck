@@ -28,6 +28,20 @@ python3 scripts/bench/harness/summarize.py scripts/bench/baseline <results dir> 
 PHASES="start lat bundle open code mem" scripts/bench/run.sh                     # any subset of phases
 ```
 
+Compare before/after a change on the same machine, same session (the
+committed baseline predates the repo fixture, so its repo rows are not
+comparable):
+
+```sh
+git worktree add ../deltadeck-before <before commit>   # then uv sync and cd web && npm ci there
+REPO=../deltadeck-before OUT_DIR=$TMPDIR/bench-before scripts/bench/run.sh
+OUT_DIR=$TMPDIR/bench-after scripts/bench/run.sh        # REPO defaults to this checkout
+python3 scripts/bench/harness/summarize.py $TMPDIR/bench-before $TMPDIR/bench-after
+```
+
+`REPO` is only the code under test (its `.venv` server and `web/out`); the
+harness scripts, plans and fixtures always come from this checkout.
+
 The harness is in `scripts/bench/` (`run.sh`, `harness/`, `fixtures/`, and
 `baseline/`, the raw results of the baseline below); `harness/...` paths in
 the tables are relative to it. Setup (playwright-core, system Chrome) is in
@@ -38,8 +52,12 @@ the tables are relative to it. Setup (playwright-core, system Chrome) is in
   them) and stops them. Never touches 8765/8766 or the desktop app; leaves
   `git status` clean. Fixtures and results go to `BENCH_DIR` (default
   `$TMPDIR/deltadeck-bench`, outside the repo).
-- Folders: the repo itself (3,661 indexed files at 2d7f7d0, incl. `web/out`
-  and `site/`; the count moves with the repo); `root2` (tables, docx,
+- Folders: `repo`, this repo frozen at 969080b (`fixtures/build.sh`
+  (REPO_FIXTURE_COMMIT): `git archive` without `node_modules`, `.venv` or
+  `out`, one local commit; `BENCH_ROOT_REPO` overrides it), so its files stay
+  put however the code moves. The baseline below was taken on the live
+  checkout at 2d7f7d0 (3,661 indexed files, incl. `web/out` and `site/`);
+  repo rows name files by their path in the fixture; `root2` (tables, docx,
   diagrams; git history from `fixtures/root2.bundle`); `coderoot` (5k-line
   `big5000.py`, `package-lock.json`); `big` (20,001 files, rebuilt with a
   fixed seed by `fixtures/gen-big.py`). `fixtures/build.sh` builds them on the
@@ -62,7 +80,7 @@ the tables are relative to it. Setup (playwright-core, system Chrome) is in
 | NFR-PERF-IDX-01 | Index build from empty data dir, repo | 4.38 s, ±15% | launch → `/api/search` `indexing:false` | run.sh `start` |
 | NFR-PERF-IDX-02 | Index build, 20k folder | median 4.96 s (3.9-6.0), ±20% | same | run.sh `start` |
 | NFR-PERF-IDX-03 | Index ready on restart, repo / 20k | 364 / 491 ms, ±15% | same data dir reused | run.sh `start` |
-| NFR-PERF-IDX-04 | Indexed file counts, repo / 20k / root2 / coderoot | 3,661 / 20,001 / 7 / 3, exact | search status | run.sh `start` |
+| NFR-PERF-IDX-04 | Indexed file counts, repo (live checkout; the fixture's count differs) / 20k / root2 / coderoot | 3,661 / 20,001 / 7 / 3, exact | search status | run.sh `start` |
 
 ### Server endpoints
 
@@ -73,7 +91,7 @@ Tolerance "+5 ms" is absolute on the median.
 | NFR-PERF-API-01 | `/api/config` | 1.6 / 1.2 ms, 937 B; +5 ms | harness/lat.py | run.sh `lat` |
 | NFR-PERF-API-02 | `/api/tree`, repo | 35.7 / 35.2 ms, 922 KB; ±15% | lat.py | run.sh `lat` |
 | NFR-PERF-API-03 | `/api/tree`, 20k folder | 141.8 / 140.5 ms, 2.36 MB; ±15% | lat.py | run.sh `lat` |
-| NFR-PERF-API-04 | `/api/file`, hiding/update.py (label `file-hiding.py`) | 1.8 / 1.3 ms, 141 B; +5 ms | lat.py | run.sh `lat` |
+| NFR-PERF-API-04 | `/api/file`, hiding.py (fixture path; label `file-hiding.py`) | 1.8 / 1.3 ms, 141 B; +5 ms | lat.py | run.sh `lat` |
 | NFR-PERF-API-05 | `/api/content`, app-shell.tsx / README.md / package-lock.json | 2.0 / 1.4 / 3.3 first, 1.7 / 1.3 / 3.2 ms median; 45 / 10.6 / 580 KB; +5 ms | lat.py | run.sh `lat` |
 | NFR-PERF-API-06 | `/api/csv`, orders-25k page 1 | 27.6 / 27.2 ms, 198 KB; ±15% | lat.py | run.sh `lat` |
 | NFR-PERF-API-07 | `/api/csv`, offset 24000, cold (single call) | 21.5 ms, 41 KB; ±20% (run 2 only) | lat.py | run.sh `lat` |
@@ -95,9 +113,9 @@ or +15 ms under 60 ms. Request counts must not grow.
 | ID | Requirement | Value/baseline: cold text / colour / settled, req · warm text / settled, req · Back text / settled (ms) | Defined at | Verified by |
 |---|---|---|---|---|
 | NFR-PERF-OPEN-01 | app-shell.tsx | 49 / 171 / 417, 4 · 56 / 62, 3 · 54 / 53 | harness/open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-02 | code-lines.tsx (baseline taken on viewers/code-viewer.tsx, which held CodeLines before W4e) | 37-55 / 94-109 / 79-104, 3 · 52 / 52, 3 · 45-59 / 44-59 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-03 | fs/names.py | 49 / 63 / 83, 3 · 48 / 54, 3 · 37-46 / 43-46 | open.mjs | run.sh `open` |
-| NFR-PERF-OPEN-04 | hiding/update.py | 47 / 79 / 91, 4 · 53 / 61, 3 · 57 / 66 | open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-02 | viewers/code-viewer.tsx (fixture path) | 37-55 / 94-109 / 79-104, 3 · 52 / 52, 3 · 45-59 / 44-59 | open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-03 | names.py (fixture path) | 49 / 63 / 83, 3 · 48 / 54, 3 · 37-46 / 43-46 | open.mjs | run.sh `open` |
+| NFR-PERF-OPEN-04 | hiding.py (fixture path) | 47 / 79 / 91, 4 · 53 / 61, 3 · 57 / 66 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-05 | README.md | 66 / 145 / 135, 5 · 47 / 66, 4 · 53 / 72 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-06 | docs/configuration.md | 61 / 110 / 112, 4 · 53 / 93, 3 · 58 / 96 | open.mjs | run.sh `open` |
 | NFR-PERF-OPEN-07 | readers.py (root2 fixture copy) | 33 / 76 / 117, 4 · 35 / 35, 3 · n/a | open.mjs | run.sh `open` |
@@ -129,8 +147,8 @@ Tolerance ±10% unless noted.
 | NFR-MEM-SRV-01 | Server idle after indexing, repo / 20k / root2 | server 82 / 75 / 58 MB | harness/mem.py | run.sh `mem` |
 | NFR-MEM-TAB-01 | Idle on README, repo (after GC) | 111 MB / 17.3 MB / 752 / 72 MB | harness/driver.mjs | run.sh `mem` |
 | NFR-MEM-TAB-02 | Idle, coderoot (after GC) | 102 MB / 14.8 MB / 301 | driver.mjs | run.sh `mem` |
-| NFR-MEM-TAB-03 | hiding.py viewer (`code.mjs`: coderoot's frozen copy / `driver.mjs`: hiding/update.py) | 145 / 173 MB; 18.6 / 32.8 MB; 2,788 / 6,780; 73 MB | code.mjs, driver.mjs | run.sh `code`, `mem` |
-| NFR-MEM-TAB-04 | hiding/update.py in the editor | 150 MB / 25.7 MB / 1,924 / 73 MB | driver.mjs | run.sh `mem` |
+| NFR-MEM-TAB-03 | hiding.py viewer (`code.mjs`: coderoot's frozen copy / `driver.mjs`: the repo fixture's) | 145 / 173 MB; 18.6 / 32.8 MB; 2,788 / 6,780; 73 MB | code.mjs, driver.mjs | run.sh `code`, `mem` |
+| NFR-MEM-TAB-04 | hiding.py (repo fixture) in the editor | 150 MB / 25.7 MB / 1,924 / 73 MB | driver.mjs | run.sh `mem` |
 | NFR-MEM-TAB-05 | 5k-line big5000.py (fresh tab, after GC) | 186 MB / 20.8 MB / 45,923 | code.mjs | run.sh `code` |
 | NFR-MEM-TAB-06 | package-lock.json Source (`code.mjs`) / viewer / editor (`driver.mjs`) | 186 / 133 / 156 MB; 20.6 / 21.3 / 27.0 MB; 33,877 / 2,635 / 3,353 | code.mjs, driver.mjs | run.sh `code`, `mem` |
 | NFR-MEM-TAB-07 | 20k folder idle (after GC) / after one open | 115 / 138 MB; 18.6 / 25.7 MB; 994 / 1,352; 87 / 82 MB | driver.mjs | run.sh `mem` |

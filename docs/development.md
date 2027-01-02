@@ -346,13 +346,30 @@ PHASES="lat bundle" scripts/bench/run.sh   # any of: start lat bundle open code 
 python3 scripts/bench/harness/summarize.py scripts/bench/baseline <results dir>   # REGRESSION? over TOL=0.15
 ```
 
-Fixtures and results go to `BENCH_DIR` (default `$TMPDIR/deltadeck-bench`;
-keep it outside the repo, which is itself a benchmark folder). The first run
-builds the fixtures from `scripts/bench/fixtures/` (`build.sh`: root2 with its
-git history from `root2.bundle`, coderoot, and the 20,000-file folder from a
-fixed seed). Servers run from source on ports 8780-8783
-(`BENCH_PORT_BASE` moves them) and are stopped at the end.
-`scripts/bench/baseline/` holds the raw results of the recorded baseline.
+Fixtures and results go to `BENCH_DIR` (default `$TMPDIR/deltadeck-bench`,
+outside the repo). The first run builds the fixtures from
+`scripts/bench/fixtures/` (`build.sh`: root2 with its git history from
+`root2.bundle`, coderoot, the 20,000-file folder from a fixed seed, and
+`repo`). Servers run from source on ports 8780-8783 (`BENCH_PORT_BASE` moves
+them) and are stopped at the end. `scripts/bench/baseline/` holds the raw
+results of the recorded baseline.
+
+The "repo" folder is not this checkout but a frozen copy of it at commit
+969080b (`build.sh` (REPO_FIXTURE_COMMIT): `git archive` without
+`node_modules`, `.venv` or `out`, committed once with fixed dates), so plan,
+driver and latency paths such as `web/src/components/app-shell.tsx` or
+`server/deltadeck/paths.py` stay valid and before/after runs open the same
+files. `BENCH_ROOT_REPO=<dir>` serves another folder instead. `REPO=<checkout>`
+picks the code under test: only its `.venv` (`python -m deltadeck`) and `web/`
+(build, `web/out`) are used; `run.sh`, the harness scripts, plans, fixtures and
+`playwright-core` always come from this checkout. To compare before/after:
+
+```sh
+git worktree add ../deltadeck-before <before commit>   # uv sync; cd web && npm ci
+REPO=../deltadeck-before OUT_DIR=$TMPDIR/bench-before scripts/bench/run.sh
+OUT_DIR=$TMPDIR/bench-after scripts/bench/run.sh        # REPO defaults to this checkout
+python3 scripts/bench/harness/summarize.py $TMPDIR/bench-before $TMPDIR/bench-after
+```
 
 ## Viewer memory and open time
 
