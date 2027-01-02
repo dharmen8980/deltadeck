@@ -11,6 +11,9 @@ import {
 } from "../constants/time.ts";
 import { plural, pluralSuffix } from "../files/format.ts";
 
+/** What the open file shows instead of its plain view: the diff against the last commit, or blame. */
+export type GitViewMode = "compare" | "blame";
+
 export type GitCode = "M" | "A" | "D" | "R" | "??" | "U";
 
 /** The fields of a /api/git/status entry used here. */

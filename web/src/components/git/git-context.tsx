@@ -8,8 +8,8 @@ import { normalizeText } from "@/lib/diff";
 import type { FileChangeState } from "@/hooks/changes/use-file-changes";
 import { useVersionDiffs } from "@/hooks/changes/use-version-diffs";
 
-/** What the open file shows instead of its plain view: the diff against the last commit, or blame. */
-export type GitViewMode = "compare" | "blame";
+import type { GitViewMode } from "@/lib/git/git";
+export type { GitViewMode };
 
 export interface GitState {
   /** null until the first status arrived (or when it failed) */

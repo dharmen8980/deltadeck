@@ -1,5 +1,5 @@
 // App-wide shortcuts (edit, back / forward) and the desktop menu's commands for them: the keyboard
-// side, pure (tested in test/keys/app-keys.test.ts). The page acts on them in components/app-shell.tsx.
+// side, pure (tested in test/keys/app-keys.test.ts). The page acts on them in hooks/shell/use-shortcuts.ts.
 
 import { COMMANDS, type Command as AppCommand } from "../desktop/contract.ts";
 import type { KeyLike } from "./keys.ts";
