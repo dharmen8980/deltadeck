@@ -21,7 +21,7 @@
   }
 }
 
-/* Theme tokens and fonts: the same as web/src/app/globals.css. */
+/* Theme tokens and fonts: the same as web/src/styles/theme.css. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

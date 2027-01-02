@@ -403,7 +403,7 @@ measurable side (speed, memory, limits, security rules) is in
 
 | ID | Feature | Behaviour | Code | Tests |
 |---|---|---|---|---|
-| FR-PRINT-01 | Browser print | md/docx Print → `window.print()`; print CSS hides chrome and marks; code coloured in light, plain in dark; all virtual rows render. | components/file-header.tsx (FileHeader); app/globals.css; components/viewers/code/code-lines.tsx (CodeLines.before); components/viewers/table/data-table.tsx (DataTable) | UNTESTED |
+| FR-PRINT-01 | Browser print | md/docx Print → `window.print()`; print CSS hides chrome and marks; code coloured in light, plain in dark; all virtual rows render. | components/file-header.tsx (FileHeader); styles/print.css (@media print); styles/changes.css (@media print); components/viewers/code/code-lines.tsx (CodeLines.before); components/viewers/table/data-table.tsx (DataTable) | UNTESTED |
 | FR-PRINT-02 | PDF menu | md/mmd/docx (not protected): Download PDF, A4/Letter, Auto/Portrait/Landscape, TOC; saved as `ldv.pdf-options`; warnings from headers. | components/pdf-menu.tsx; lib/constants/storage-keys.ts (pdfOptions) | documents/test_pdf.py::test_pdf_head_and_auto_orientation (server side); bridge/http.test.js::parsePdfRequest accepts the viewer's print page |
 | FR-PRINT-03 | Print page | `/print?p=&paper=&orientation=&toc=`: light theme, cover, optional TOC, orientation for diagrams; sets `__PDF_READY__/__PDF_ERRORS__/__PDF_TITLE__/__PDF_ORIENTATION__`. | components/print/print-document.tsx (PrintDocument); lib/print/layout.ts (pageCss, prefersLandscape, firstHeading, fitFiguresAfterHeadings); app/print/page.tsx | bridge/within.test.js::within…; documents/test_pdf.py::test_pdf_end_to_end; print/layout.test.ts (all 4) |
 

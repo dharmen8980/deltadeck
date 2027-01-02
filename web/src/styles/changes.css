@@ -1,0 +1,187 @@
+/* "Changed since you last viewed it": top-level markdown blocks (see lib/diff/rehype-change-marks.ts). */
+.markdown-body > [data-change] {
+  position: relative;
+  border-radius: 0.25rem;
+  background: color-mix(in oklch, var(--change) 8%, transparent);
+  box-shadow: 0 0 0 0.375rem color-mix(in oklch, var(--change) 8%, transparent);
+}
+.markdown-body > [data-change="modified"] { --change: var(--color-amber-500); }
+.markdown-body > [data-change="added"] { --change: var(--color-emerald-500); }
+.dark .markdown-body > [data-change] {
+  background: color-mix(in oklch, var(--change) 12%, transparent);
+  box-shadow: 0 0 0 0.375rem color-mix(in oklch, var(--change) 12%, transparent);
+}
+.markdown-body > [data-change]::before {
+  content: "";
+  position: absolute;
+  top: -0.375rem;
+  bottom: -0.375rem;
+  left: -0.875rem;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--change);
+}
+/* Removed blocks: a zero-height marker element (its own element, so no overflow of the
+   next block clips it) with a labelled dashed line in the gap above the next block. */
+.markdown-body > .md-removed,
+.markdown-body > .md-removed-end { position: relative; height: 0; margin: 0; scroll-margin-top: 6rem; }
+.markdown-body > .md-removed-end { margin-top: 2.25rem; }
+.markdown-body > .md-removed:first-child { margin-top: 1.25rem; }
+.markdown-body > .md-removed::after,
+.markdown-body > .md-removed-end::after {
+  content: attr(data-removed-label);
+  position: absolute;
+  left: -0.875rem;
+  right: 0;
+  bottom: 0.2rem;
+  padding-bottom: 1px;
+  border-bottom: 2px dashed color-mix(in oklch, var(--color-red-500) 60%, transparent);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--color-red-600);
+  text-indent: 0.875rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dark .markdown-body > .md-removed::after,
+.dark .markdown-body > .md-removed-end::after { color: var(--color-red-400); }
+/* A hover zone over the dashed line (the review basket's button shows on hover). */
+.markdown-body > .md-removed::before,
+.markdown-body > .md-removed-end::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1rem; }
+.markdown-body > [data-change] { scroll-margin-top: 6rem; }
+@media print {
+  .markdown-body > [data-change] { background: none !important; box-shadow: none !important; }
+  .markdown-body > [data-change]::before,
+  .markdown-body > .md-removed,
+  .markdown-body > .md-removed-end { display: none !important; }
+}
+
+/* The same for code and text, line by line (lib/diff/line-marks.ts; applied by lib/diff/code-marks-dom.ts on the
+   highlighted view, rendered by the text viewer): a bar at the left edge and a tint per changed line,
+   the changed words as a custom highlight, and a dashed line where lines were removed. Large files
+   (.code-marks-bars) get the bars only. Nothing here changes the height of a line. */
+.code-lines .line[data-change],
+.text-line[data-change] { --change: var(--color-amber-500); }
+.code-lines .line[data-change="added"],
+.text-line[data-change="added"] { --change: var(--color-emerald-500); }
+.code-lines .line[data-change]:not(.is-target),
+.text-lines .text-line[data-change]:not(.is-target) {
+  background: color-mix(in oklch, var(--change) 8%, transparent);
+}
+.dark .code-lines .line[data-change]:not(.is-target),
+.dark .text-lines .text-line[data-change]:not(.is-target) {
+  background: color-mix(in oklch, var(--change) 12%, transparent);
+}
+.code-marks-bars .line[data-change]:not(.is-target),
+.code-marks-bars .text-line[data-change]:not(.is-target) { background: none; }
+.code-lines .line[data-change] { box-shadow: inset 3px 0 0 var(--change); }
+.text-line[data-change] > .text-line-no { box-shadow: inset 3px 0 0 var(--change); }
+.code-lines .line[data-change-hunk],
+.text-line[data-change-hunk],
+.text-gap[data-change-hunk],
+.code-removed { scroll-margin-top: 6rem; }
+/* In the review basket (components/review/basket-targets.tsx): a bar at the right edge. */
+.markdown-body > [data-change][data-in-basket]::after {
+  content: "";
+  position: absolute;
+  top: -0.375rem;
+  bottom: -0.375rem;
+  right: -0.875rem;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-sky-500);
+}
+.code-lines .line[data-change][data-in-basket] { box-shadow: inset 3px 0 0 var(--change), inset -3px 0 0 var(--color-sky-500); }
+.code-lines .line[data-in-basket]:not([data-change]),
+.text-line[data-in-basket] { box-shadow: inset -3px 0 0 var(--color-sky-500); }
+.markdown-body > .md-removed[data-in-basket]::after,
+.markdown-body > .md-removed-end[data-in-basket]::after,
+.code-removed[data-in-basket] { border-color: var(--color-sky-500); }
+@media print {
+  .markdown-body > [data-in-basket]::after { display: none !important; }
+}
+::highlight(change-word) {
+  background-color: color-mix(in oklch, var(--color-amber-500) 32%, transparent);
+}
+.dark ::highlight(change-word) {
+  background-color: color-mix(in oklch, var(--color-amber-400) 30%, transparent);
+}
+/* Removed lines: a zero-height block between two lines (a dashed line on the boundary, a small
+   button over the line numbers); opened, the removed text in place, not selectable. */
+.code-removed {
+  display: block;
+  position: relative;
+  height: 0;
+  border-top: 2px dashed color-mix(in oklch, var(--color-red-500) 60%, transparent);
+  margin-top: -1px;
+  margin-bottom: -1px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  white-space: pre;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.code-removed.is-open { height: auto; border-bottom: 2px dashed color-mix(in oklch, var(--color-red-500) 60%, transparent); }
+.code-removed-end { margin-top: 0.25rem; }
+.code-removed-toggle {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: -0.5rem;
+  min-width: calc(var(--gutter, 3.5ch) - 0.25ch);
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklch, var(--color-red-500) 55%, transparent);
+  background: color-mix(in oklch, var(--color-red-500) 12%, var(--background));
+  color: var(--color-red-700);
+  font-size: 10px;
+  line-height: 0.875rem;
+  text-align: center;
+  cursor: pointer;
+}
+.dark .code-removed-toggle { color: var(--color-red-300); }
+.code-removed-toggle:hover { background: color-mix(in oklch, var(--color-red-500) 22%, var(--background)); }
+.code-removed-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.code-removed-end .code-removed-toggle { top: -0.5rem; }
+/* Before the first line of a segment: the scroll container would clip a pill above it. */
+.text-lines .code-removed:first-child .code-removed-toggle { top: 0; }
+.text-lines .code-removed:first-child:not(:has(.code-removed-toggle))::before { top: 0; }
+.code-removed:not(:has(.code-removed-toggle))::before {
+  /* large files: a tick in the gutter instead of the button */
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -0.25rem;
+  width: 3px;
+  height: 0.5rem;
+  border-radius: 1px;
+  background: var(--color-red-500);
+}
+.code-removed-lines { display: block; padding: 0.125rem 0; }
+.code-removed-line,
+.code-removed-more {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+  background: color-mix(in oklch, var(--color-red-500) 9%, transparent);
+  box-shadow: inset 3px 0 0 var(--color-red-500);
+  color: color-mix(in oklch, var(--foreground) 75%, var(--color-red-600));
+}
+.dark .code-removed-line { background: color-mix(in oklch, var(--color-red-500) 14%, transparent); color: color-mix(in oklch, var(--foreground) 75%, var(--color-red-300)); }
+.code-removed-line::before {
+  content: attr(data-old-line);
+  display: inline-block;
+  width: var(--gutter, 3.5ch);
+  margin-right: 1.25ch;
+  text-align: right;
+  color: var(--color-red-500);
+  opacity: 0.8;
+}
+.text-lines .code-removed-line::before { width: calc(var(--gutter) - 0.75rem); margin-right: 0.75rem; }
+.code-removed-more { font-family: var(--font-sans, sans-serif); font-size: 11px; padding-left: calc(var(--gutter, 3.5ch) + 1.25ch); color: var(--muted-foreground); }
+@media print {
+  .code-lines .line[data-change],
+  .text-line[data-change],
+  .text-line[data-change] > .text-line-no { background: none !important; box-shadow: none !important; }
+  .code-removed { display: none !important; }
+}

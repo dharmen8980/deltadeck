@@ -1,0 +1,100 @@
+/* ---------- viewer specific ---------- */
+
+/* shiki: code is highlighted for the scheme shown, its colours in --shiki-light or --shiki-dark
+   (lib/highlight/render.ts); code highlighted for the other scheme shows in the plain text colour until it
+   is highlighted again. The themes' own backgrounds are not used (code sits on --code-bg); a
+   background on every span would also stop at the visible width of a horizontally scrolled block. */
+:root:not(.dark) .shiki,
+:root:not(.dark) .shiki span {
+  color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style);
+  font-weight: var(--shiki-light-font-weight);
+  text-decoration: var(--shiki-light-text-decoration);
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark) !important;
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+  text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+/* Dark+ draws code like VS Code on macOS: its default font and stroke weight. The app-wide
+   `antialiased` smoothing thins light-on-dark strokes, which washes out Dark+'s dimmer palette. */
+[data-code-theme="dark-plus"] :is(.code-block, .markdown-body pre, .cm-editor),
+[data-code-theme="dark-plus"] :is(.code-block, .markdown-body pre) code,
+[data-code-theme="dark-plus"] .cm-editor .cm-scroller {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  font-family: Menlo, Monaco, "Courier New", var(--font-mono), monospace;
+}
+
+.code-block pre.shiki {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  border-radius: 0;
+  background: transparent !important;
+}
+
+/* Line-numbered code view. Unwrapped, the code is as wide as its longest line, so full-width
+   line highlights (target, changes) reach across the horizontal overflow too. */
+.code-lines:not(.code-wrap) pre.shiki > code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+.code-lines .line {
+  display: inline-block;
+  min-width: 100%;
+}
+.code-lines .line::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: var(--gutter, 3.5ch);
+  margin-right: 1.25ch;
+  text-align: right;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+  user-select: none;
+  cursor: pointer;
+}
+/* A line far from the screen has no text yet (components/viewers/code/code-lines.tsx): no number
+   either, as a generated number per line costs more memory than the rest of the line. It keeps
+   the box of a line, so scrolling to it (anchors, n / p) lands where the filled line will be. */
+.code-lines .line:not([data-filled]) {
+  height: 1lh;
+  vertical-align: top;
+}
+.code-lines .line:not([data-filled])::before {
+  content: none;
+}
+.code-lines .line.is-target {
+  background: color-mix(in oklch, var(--color-yellow-300) 35%, transparent);
+}
+.dark .code-lines .line.is-target {
+  background-color: color-mix(in oklch, var(--color-yellow-500) 25%, transparent);
+}
+
+/* A line jumped to from the code outline: a short pulse on top of the target highlight. */
+@keyframes outline-flash {
+  from { box-shadow: inset 0 0 0 100vmax color-mix(in oklch, var(--color-yellow-400) 55%, transparent); }
+  to { box-shadow: inset 0 0 0 100vmax transparent; }
+}
+.outline-flash { animation: outline-flash 1.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .outline-flash { animation: none; } }
+
+mark.hl {
+  background: color-mix(in oklch, var(--color-yellow-300) 75%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.dark mark.hl {
+  background: color-mix(in oklch, var(--color-yellow-500) 45%, transparent);
+}
+mark.hl.hl-active {
+  outline: 2px solid var(--color-orange-500);
+}

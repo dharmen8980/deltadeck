@@ -1,0 +1,117 @@
+/* ---------- PDF print layout (/print, rendered by headless Chrome for /api/pdf) ---------- */
+/* @page size/margins, --pdf-content-w/-h and the html/body reset are written by the page
+   (components/print/print-document.tsx). Never `html:has(...)` here: it makes Chrome restyle the whole
+   app on every DOM change, and mermaid's text measuring then freezes large documents. */
+.pdf-doc {
+  --pdf-figure-max-h: calc(var(--pdf-content-h, 260mm) - 22mm);
+  max-width: var(--pdf-content-w, 180mm);
+  margin: 0 auto;
+  color: #111;
+  font-size: 10.5pt;
+  line-height: 1.55;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.pdf-cover {
+  border-bottom: 1px solid #d4d4d4;
+  padding-bottom: 5mm;
+  margin-bottom: 7mm;
+  break-inside: avoid;
+}
+.pdf-cover .pdf-title {
+  font-size: 22pt;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 3mm;
+  color: #000;
+}
+.pdf-cover dl { display: grid; gap: 0.8mm; margin: 0; font-size: 8.5pt; color: #525252; }
+.pdf-cover dl > div { display: flex; gap: 3mm; }
+.pdf-cover dt { font-weight: 600; min-width: 16mm; }
+.pdf-cover dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pdf-cover code { font-family: var(--font-mono); font-size: 8pt; }
+/* standalone diagrams: a small cover leaves the page to the diagram */
+.pdf-cover-compact { padding-bottom: 2.5mm; margin-bottom: 4mm; }
+.pdf-cover-compact .pdf-title { font-size: 13pt; margin-bottom: 1.5mm; }
+.pdf-cover-compact dl { display: flex; flex-wrap: wrap; column-gap: 6mm; font-size: 7.5pt; }
+.pdf-cover-compact dt { min-width: 0; }
+.pdf-toc { break-after: page; }
+.pdf-toc h2 { font-size: 13pt; font-weight: 700; margin: 0 0 3mm; }
+.pdf-toc ol { list-style: none; margin: 0; padding: 0; font-size: 9.5pt; }
+.pdf-toc li { margin: 0.6mm 0; break-inside: avoid; }
+.pdf-toc .pdf-toc-l0 { font-weight: 600; }
+.pdf-toc .pdf-toc-l1 { padding-left: 5mm; }
+.pdf-toc .pdf-toc-l2 { padding-left: 10mm; color: #404040; }
+.pdf-doc .pdf-toc a { text-decoration: none; }
+.pdf-fatal { padding: 10mm 0; }
+.pdf-fatal h1 { font-size: 16pt; font-weight: 700; }
+
+.pdf-doc .pdf-article { font-size: 10.5pt; }
+.pdf-hide-first-h1 > h1:first-child { display: none; }
+
+/* pagination: never split figures, keep headings with what follows */
+.pdf-doc :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; break-inside: avoid; }
+.pdf-doc :is(p, li, dd, blockquote p) { orphans: 3; widows: 3; }
+.pdf-doc :is(img, figure, .mermaid-figure, .mermaid-diagram, .mermaid-error, blockquote, tr, .md-image-missing) {
+  break-inside: avoid;
+}
+.pdf-doc .code-block { break-inside: avoid; overflow: visible; }
+.pdf-doc .code-block.code-long,
+.pdf-doc .code-block.code-long pre { break-inside: auto; }
+.pdf-doc pre,
+.pdf-doc pre code {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere;
+  overflow: visible !important;
+}
+/* Wide code (ASCII diagrams, tables) shrinks to fit the line width, down to 5.5pt; only
+   lines that still do not fit wrap. Monospace advance is about 0.6em. */
+.pdf-doc .code-block pre.shiki {
+  font-size: clamp(5.5pt, calc((var(--pdf-content-w, 178mm) - 9mm) / (var(--code-cols, 80) * 0.61)), 8pt);
+  line-height: 1.5;
+  padding: 2.5mm 3.5mm;
+}
+/* one line never splits across pages (shiki wraps each line in .line) */
+.pdf-doc pre .line { display: inline-block; width: 100%; break-inside: avoid; }
+.pdf-doc .mermaid-error pre { font-size: 7.5pt; }
+
+/* figures are scaled into the printable page box, keeping their aspect ratio */
+.pdf-doc img {
+  max-width: 100% !important;
+  max-height: var(--pdf-figure-max-h);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.pdf-doc .mermaid-figure { min-height: 0; margin: 4mm 0; }
+.pdf-doc .mermaid-diagram {
+  overflow: visible !important;
+  padding: 3mm;
+  background: #fff !important;
+  border-color: #e5e5e5;
+}
+.pdf-doc .mermaid-diagram svg {
+  display: block;
+  max-width: 100% !important;
+  max-height: var(--pdf-figure-max-h);
+  height: auto;
+  margin: 0 auto;
+}
+.pdf-doc .pdf-mermaid-file .mermaid-diagram { border: 0; padding: 0; }
+.pdf-doc .pdf-mermaid-file .mermaid-figure { margin: 0; }
+.pdf-doc .pdf-mermaid-file .mermaid-diagram svg {
+  max-height: calc(var(--pdf-content-h, 260mm) - var(--pdf-cover-h, 40mm) - 4mm);
+}
+
+/* tables: shrink/wrap to the page width, repeat the header row */
+.pdf-doc div:has(> table) { overflow: visible !important; }
+.pdf-doc .markdown-body table { width: 100%; table-layout: auto; font-size: 8.5pt; }
+/* break-word (not anywhere) so a column is never narrower than its longest word */
+.pdf-doc .markdown-body :is(th, td) { overflow-wrap: break-word; hyphens: auto; padding: 1.2mm 2mm; vertical-align: top; }
+.pdf-doc .markdown-body thead { display: table-header-group; }
+
+/* links read as text; in-repo links show their target path */
+.pdf-doc a { color: inherit !important; text-decoration: underline; text-decoration-color: #a3a3a3; }
+.pdf-doc .pdf-link-target { color: #737373; font-size: 0.82em; overflow-wrap: anywhere; }
+/* inline code (long paths, identifiers) may break anywhere, also inside table cells */
+.pdf-doc :not(pre) > code { overflow-wrap: anywhere; }

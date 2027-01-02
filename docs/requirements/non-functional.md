@@ -426,7 +426,7 @@ not weaken.
 | NFR-A11Y-04 | Status and alert roles | change banner `role=status`; alerts `role=alert` | web/src/components/changes/change-banner.tsx (ChangeBanner); ui/alert.tsx (Alert); editor/editor-banners.tsx (ConflictAlert) | UNTESTED |
 | NFR-A11Y-05 | Focus returns to the trigger after overlays | | web/src/lib/layout/return-focus.ts (OVERLAY) | UNTESTED |
 | NFR-A11Y-06 | Resize handles keyboard operable | arrows 16 px, Shift 64, Home/End, Enter resets; `role=separator`, aria-valuenow | web/src/lib/layout/panel-size.ts (KEY_STEP); components/resize-handle.tsx | layout/panel-size.test.ts::keyboard… |
-| NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/app/globals.css (.outline-flash reduced-motion rule) | UNTESTED |
+| NFR-A11Y-07 | Reduced motion | `prefers-reduced-motion` disables the outline flash | web/src/styles/viewer.css (.outline-flash reduced-motion rule) | UNTESTED |
 | NFR-A11Y-08 | Tooltips on keyboard focus | 1000 ms tab-focus window | web/src/components/ui/tooltip.tsx (TAB_FOCUS_MS) | UNTESTED |
 | NFR-A11Y-09 | Changed folders have text, not just a dot | sr-only "N changed files" | web/src/components/tree/dir-item.tsx (DirItem) | UNTESTED |
 | NFR-A11Y-10 | Virtual tables expose full size | aria-rowcount / aria-rowindex | web/src/components/viewers/table/data-table.tsx (DataTable) | UNTESTED |

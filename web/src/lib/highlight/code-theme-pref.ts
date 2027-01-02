@@ -11,7 +11,7 @@ export const codeThemePref = createPref<CodeTheme>(CODE_THEME_KEY, parseCodeThem
 
 export function useCodeTheme(): CodeTheme {
   const theme = usePref(codeThemePref, CODE_THEME_DEFAULT);
-  // <html data-code-theme>: theme-specific CSS for code areas (Dark+ text rendering, globals.css)
+  // <html data-code-theme>: theme-specific CSS for code areas (Dark+ text rendering, styles/viewer.css)
   useEffect(() => {
     document.documentElement.dataset.codeTheme = theme;
   }, [theme]);
