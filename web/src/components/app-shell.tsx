@@ -21,7 +21,7 @@ import { hasDrag, ownMoves, useEditOps } from "@/components/editor/edit-context"
 import { FileOpsProvider } from "@/components/editor/file-ops/file-ops-provider";
 import { BlameView } from "@/components/git/blame-view";
 import { GitContext, useGit, useGitCompare, useGitState, type GitViewMode } from "@/components/git/git-context";
-import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { usePanelWidth, useReadingWidth } from "@/lib/prefs/layout-prefs";
 import { READING_MAX, SIDEBAR_SPEC } from "@/lib/layout/panel-size";
 import { warmHighlighter } from "@/lib/highlight";
@@ -34,13 +34,14 @@ import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed 
 import { FolderView, HomeView } from "@/components/folder-view";
 import { MenuFolderPick, NoRootView, RootSwitcher } from "@/components/root-switcher";
 import { useConfigClients } from "@/hooks/shell/use-config-clients";
-import { SearchDialog, type SearchTarget } from "@/components/search/search-dialog";
+import { SearchDialog } from "@/components/search/search-dialog";
 import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { useAsync, type AsyncState } from "@/hooks/use-async";
 import { useEditSession } from "@/hooks/shell/use-edit-session";
 import { useUnsavedGuard } from "@/hooks/shell/use-unsaved-guard";
 import { useHidingSync, useViewTree } from "@/hooks/shell/use-hiding-sync";
 import { useSidebarState } from "@/hooks/shell/use-sidebar-state";
+import { useShellNavigation } from "@/hooks/shell/use-shell-navigation";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
@@ -53,7 +54,6 @@ import { remapPath } from "@/lib/changes/change-rules";
 import { loadFileInfo } from "@/lib/files/load-file-info";
 import { remappedExpanded, withExpanded } from "@/lib/shell/expanded";
 import { openFileChange, touchedPaths } from "@/lib/shell/live-event";
-import { searchRoute } from "@/lib/shell/search-route";
 import { hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-session";
 import { canBlame, replacedCachedVersion, type ShownVersion } from "@/lib/shell/file-version";
 import { editMaxBytes } from "@/lib/edit/edit-api";
@@ -209,7 +209,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const route = useRoute();
   const { navigate } = route;
   const { tree, loading, error, refresh } = useTree();
-  const { setOpen, setOpenMobile, isMobile } = useSidebar();
   const [config, setConfig] = useState<AppConfig | null>(initialConfig);
   const sidebarState = useSidebarState(route.path);
   const { sort, setFilter, setExpanded } = sidebarState;
@@ -259,46 +258,15 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
 
   const { confirmLeave, onLeave, reloadIntoNewRoot } = useUnsavedGuard(session, route.path, config?.root_name);
 
-  // Scroll to the top when switching files (unless a hash/hl target will scroll for us).
-  const lastPath = useRef(route.path);
-  useEffect(() => {
-    if (lastPath.current !== route.path) {
-      lastPath.current = route.path;
-      if (!hashRef.current && !route.hl) window.scrollTo({ top: 0 });
-    }
-  }, [route.path, route.hl]);
-
-  const onOpen = useCallback(
-    (path: string) => {
-      navigate(path);
-      if (isMobile) setOpenMobile(false);
-    },
-    [navigate, isMobile, setOpenMobile],
-  );
-
   const setGitView = git?.setView;
-  /** Uncommitted feed: open the file showing its changes since the last commit. */
-  const onOpenGit = useCallback(
-    (path: string) => {
-      setGitView?.({ path, mode: "compare" });
-      onOpen(path);
-    },
-    [setGitView, onOpen],
-  );
-
-  const onFolder = useCallback(
-    (path: string) => {
-      setFilter("");
-      if (path) setExpanded((prev) => withExpanded(prev, [...ancestors(path), path]));
-      if (isMobile) setOpenMobile(true);
-      else setOpen(true);
-      navigate(path);
-      requestAnimationFrame(() => {
-        document.querySelector(`[data-dir="${CSS.escape(path)}"]`)?.scrollIntoView({ block: "nearest" });
-      });
-    },
-    [isMobile, setOpen, setOpenMobile, navigate],
-  );
+  const { onOpen, onOpenGit, onFolder, onSearchSelect } = useShellNavigation({
+    routePath: route.path,
+    routeHl: route.hl,
+    hashRef,
+    setGitView,
+    setFilter,
+    setExpanded,
+  });
 
   // Live updates.
   const onChange = useCallback(
@@ -409,13 +377,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
         setSearchOpen(true);
       }
     }, []),
-  );
-
-  const onSearchSelect = useCallback(
-    (t: SearchTarget) => {
-      navigate(t.path, searchRoute(t));
-    },
-    [navigate],
   );
 
   const folders = useMemo(() => (tree ? topLevelDirs(tree.dirs) : []), [tree]);
