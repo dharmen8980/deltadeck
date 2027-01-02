@@ -96,9 +96,9 @@ def test_desktop_never_imports_playwright(tmp_path, root):
     with FakeBridge(ok_pdf) as br:
         code = textwrap.dedent(f"""
             import sys
-            import deltadeck.desktop, deltadeck.app, deltadeck.cli, deltadeck.roots, deltadeck.__main__
+            import deltadeck.desktop, deltadeck.api.app, deltadeck.cli, deltadeck.roots, deltadeck.__main__
             from fastapi.testclient import TestClient
-            from deltadeck.app import create_app
+            from deltadeck.api.app import create_app
             from deltadeck.config import settings_from_args
             s = settings_from_args(["--desktop", "--root", {str(root)!r}, "--ui-dir", {str(ui)!r},
                                     "--data-dir", {str(tmp_path / "data")!r}])

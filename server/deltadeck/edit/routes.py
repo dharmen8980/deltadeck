@@ -14,7 +14,7 @@ from ..api.headers import HISTORY_SHA256, HISTORY_SIZE, HISTORY_TRUNCATED, NO_ST
 from ..api.multipart import LimitedMultiPart, UploadTooLarge
 from ..api.paths import EDIT_PREFIX, EDIT_UPLOAD
 from ..api.routing import read_route
-from ..config import truthy
+from ..config.env import truthy
 from .editor import Editor
 from .errors import EditError
 from .models import (

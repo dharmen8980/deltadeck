@@ -1001,3 +1001,88 @@ between files; W4 splits them).
   2,150,313 → 2,148,139 B (−2,174, 22 files both), CSS 158,047 B both, 167 files both. An earlier
   after-build carried +18 B of CSS: Tailwind scans the tests, and the word "grow" in a new assertion
   message made a `.grow` rule; the message was reworded and the CSS is byte-identical again.
+
+## S6
+
+The last server phase. `config.py` (333 lines), `app.py` (279) and `roots.py` (375, the last server
+size-baseline entry) are packages or split modules now, and every old-path shim is gone. Nothing in the
+server, tests, scripts, desktop, packaging, workflows or docs imports `deltadeck.app`, `deltadeck.paths`,
+`deltadeck.store`, `deltadeck.reconcile`, `deltadeck.hidden`, `deltadeck.recovery`, `deltadeck.http_common`,
+`deltadeck.errors`, `deltadeck.fsops`, `deltadeck.events`, `deltadeck.file_routes` or `deltadeck.config` /
+`deltadeck.roots` as modules (grep over the repo; the only hits left are bench fixture text and the
+`"deltadeck.store"` logger name, which stays). The top level of the package is `__init__`, `__main__` and
+`cli`. `cli.self_check` imports `api.app`; `pyproject.toml` (`deltadeck.cli:main`), `__main__.py`,
+`hatch_build.py` and `build-server.sh` (`--collect-submodules deltadeck`) name no moved module.
+
+- **config/**: `defaults` (HOST, ports, deny / ignore lists, limits), `locations` (PKG_DIR, REPO_DIR,
+  `in_source_checkout`, `find_ui_dir`, `default_data_dir`, DEFAULT_UI_DIR, DEFAULT_DATA_DIR), `env`
+  (prefixes, `env_var`, `split_env`, `truthy`, `float_env`), `settings` (Settings, ConfigError), `cli_args`
+  (`build_parser`, `settings_from_args`) and `state` (`load_state`, `save_state`). `locations.PKG_DIR` is
+  `Path(deltadeck.__file__).resolve().parent`, not the module's own folder, so the UI and data dirs do
+  not move; `test_locations_anchor_on_the_package_root` pins it. The barrel keeps the names the tests
+  import; the server imports the submodules.
+- **api/** (app factory): `services` (`build_services` in dependency order, `Services`, `ChangeFeed`,
+  `make_pdf_renderer`, `search_index_dir`), `lifespan` (`make_lifespan`), `core_routes` (config, tree,
+  hidden, search, complete), `config_payload` (`config_payload`, `find_repo_prefix`), `ui` (`mount_ui`) and
+  `app` (`create_app`: app state, route order and middleware stack unchanged). `events.py` and
+  `file_routes.py` moved into api/; `fsops.py` into fs/.
+- **roots/**: `constants`, `picker` (osascript / zenity, `default_picker`, PickerError), `inner` (Inner),
+  `switcher` (RootSwitcher), `control_routes` (`build_control` and its route groups) and `models` (PathBody).
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| S6 | `http_common.py`, `errors.py` (S3 shims) | removed | No importer left (grep); the names live in api/ and core/errors | — | FR-API-*, NFR-SEC-* |
+| S6 | `fsops.py`, `events.py`, `file_routes.py` | moved to `fs/fsops.py`, `api/events.py`, `api/file_routes.py`; no shim | fsops is the fs layer; events and file routes are a root app's HTTP routes | edit/editor, edit/ops, edit/recovery/trash, edit/recovery_ops, app | FR-API-*, FR-EDIT-*, FR-LIVE-* |
+| S6 | `config.py` (whole module) | split into `config/{defaults,locations,env,settings,cli_args,state}.py`; barrel `config/__init__` | Six concerns in one 333-line file. `_PKG_DIR` / `_REPO_DIR` became `locations.PKG_DIR` / `REPO_DIR`, anchored on the package root (packaging risk row) | cli, app, api.file_routes, edit.editor, edit.routes, fs.guard, git.link, pdf.chrome, search.constants, roots; tests that imported `canonical_path` from config now import it from fs.pathnames, where it is defined | FR-CLI-01…06, NFR-COMPAT-12, -13, NFR-SEC-01, -08, -14 |
+| S6 | `app.py` (whole module) | split into `api/{services,lifespan,core_routes,config_payload,ui,app}.py`; no shim | `create_app` was 160 lines of wiring. Route registration order, app.state keys, middleware order and the lifespan's startup / shutdown order are the same | cli.self_check, roots, 13 test files, bench driver (it opens `server/deltadeck/api/app.py` in the repo scenario) | FR-API-*, FR-CLI-07, FR-DESK-PY-09, NFR-REL-10 |
+| S6 | `create_app` closures `index_pool`, `index_done`, `on_change`, `index_flush` | merged into `api/services.py` (ChangeFeed: `pool`, `on_change`, `flush`; module-level `_index_done`) | Three closures sharing one executor; one class now. Same thread name, same submit order, same shutdown (`cancel_futures=True`) | app.state.on_change / index_flush point at the feed's methods | FR-SEARCH-*, FR-LIVE-* |
+| S6 | the two `FastAPI(title=…, docs_url=None, redoc_url=None, openapi_url=None, telemetry={…})` calls (create_app, RootSwitcher._build_control) | merged into `api/routing.py` (`new_app`) with `api/constants.py` (NO_TELEMETRY) | Identical arguments in two places | api.app, roots.control_routes | FR-API-07 |
+| S6 | `roots.py` (whole module) | split into `roots/{constants,picker,inner,switcher,control_routes,models}.py`; barrel exports PickerError, RootSwitcher | 375 lines, the last server size-baseline entry | cli, desktop.picker (imports `roots.picker`), api.paths comment, tests/roots/test_picker (`_run_dialog` from roots.picker) | FR-UI-* (roots), FR-CLI-06, FR-DESK-PY-05 |
+| S6 | `RootSwitcher._build_control` and its nested handlers | module-level `control_routes.build_control`, `register_roots_routes`, `register_no_root_routes`, `_switch` | Handlers registered in the same order (roots, seen, hiding, roots 404, no-folder config, 409, UI) | — | FR-UI-* (roots), NFR-SEC-* (RootGate) |
+| S6 | `RootSwitcher._save`, `_prune_search`, `_config_extra`, `_picking`; `roots._Inner` | renamed `save`, `prune_search`, `config_extra`, `picking`; `Inner` | The control routes live in another module now and use them; no other caller | control_routes | — |
+| S6 | control app `methods=["GET", "HEAD", "POST", "PUT", "DELETE"]` literal | `api.constants.EDIT_METHODS` | Same five methods, already named | — | FR-API-* |
+| S6 | conftest patch `app_mod.search_index_dir` | `services_mod.search_index_dir` (R1) | build_services reads it at call time; proven live (a raising stub failed search/test_storage) | conftest | NFR-PERF-IDX-* |
+| S6 | ruff baseline `app.py` I001 ×2, `cli.py` I001 ×2, `config.py` UP037 ×2, `file_routes.py` BLE001; size baseline `roots.py` 304 | removed | Files gone or findings fixed (the xlsx catch-all got a `noqa` with its reason) | — | — |
+| S6 | plan item "add `deltadeck.tree`, `watch`, `hiding` imports to self_check" | not added | `api.app` imports all three eagerly (through services and lifespan), so the existing `from .api import app` already fails if one is missing; the frozen build's self-check passed | — | FR-CLI-07 |
+| S6 (review) | `api/file_routes.py` local `get(path)` wrapper around `read_route(app, path)` | removed; the seven routes use `@read_route(app, …)` (plan §3.1 row) | A one-line alias of the shared helper; same paths, methods and route names (route table compared before / after) | — | FR-READ-01…08 |
+| S6 (review) | the `# editing (tier 3, …)` comment copied into `config/locations.py` | removed | It labels the editing defaults, which live in `config/defaults.py` (kept there) | — | — |
+
+**Verification (S6).**
+- **Import cycles:** all 150 `deltadeck` modules import alone in a fresh interpreter; `python -X importtime
+  -c "import deltadeck.api.app"` is clean.
+- **Wheel in a fresh venv** (`uv build --wheel`, Python 3.13 venv in the scratchpad, run outside the repo):
+  18 `__init__.py` (root plus 17 subpackages), `deltadeck/ui/index.html` present, no old module in the
+  wheel. `deltadeck --self-check` ok. DEFAULT_UI_DIR = `<site-packages>/deltadeck/ui`, DEFAULT_DATA_DIR =
+  `~/.local/share/deltadeck` (with and without `XDG_DATA_HOME` unset); with `XDG_DATA_HOME` set, history
+  went to `$XDG_DATA_HOME/deltadeck/roots/<key>`. `/api/config`, `/`, `/print` and search 200; `/docs` and
+  `/api/nope` 404. No-folder mode (no root): `/api/config` no_root and root_switch_enabled true,
+  `/api/tree` 409 "no folder selected", `/api/roots/zz` 404.
+- **Source checkout:** `uv run deltadeck --root <dir>` (no `--data-dir`) serves `/` from `web/out` and puts
+  history under `<worktree>/.data/roots/<key>`, the same as the 421d795 worktree (`<before>/.data/...`).
+  Before and after side by side on the same root and UI dir: headers and bodies of `/api/config`, `/api/tree`,
+  `/api/roots`, search, complete, `/api/file`, `/api/hidden`, `/api/nope`, `/docs`, `/openapi.json`,
+  `/redoc`, `/print`, `/` identical (tokens and dates masked); POST `/api/roots/switch` without a token 403
+  on both.
+- **Frozen build:** `npm run build:server` (PyInstaller) ran `--self-check` on the binary: `DELTADECK_SELF_CHECK
+  ok … frozen`, 31 MB. The binary served a root (`/api/config`, `/`, search, `/api/roots` 200) with history in
+  `$XDG_DATA_HOME/deltadeck/roots/<key>`.
+- **FR/NFR:** FR-CLI-*, FR-API-*, FR-DESK-PY-*, FR-DIST-PYPI-*, NFR-COMPAT-01, -12, -13, -15 (versions agree:
+  0.2.9 in pyproject, `__init__`, desktop/package.json), NFR-SEC-01, -08, -14, NFR-LIMIT-PROC-*, NFR-REL-10:
+  their tests pass, the UNTESTED ones (FR-CLI-07, FR-DIST-PYPI-03, NFR-LIMIT-PROC-04, -05) were checked by
+  hand above or by reading cli.py (port 8765, graceful 3 s). Every Code reference in functional.md and
+  non-functional.md that names a server file was checked by script: the file exists and each symbol is in
+  it (the misses are rows outside S6: test names and bench harness files).
+- **Bench** (`scripts/bench/run.sh`, ports 9500+, before = a worktree at 421d795, alternated). Full
+  `SKIP_BUILD=1` runs B1, A1, A2, B2 under load 14–19, then a clean `start mem` pair (A3, B3, B4, A4) and a
+  clean `lat` pair (B5, A5, A6, B6) under load 4–12. The first full after-runs indexed 3,821 files against
+  900: the PyInstaller output of the frozen-build check (`desktop/build/{pyenv,pyinstaller,server}`,
+  `desktop/dist`, 3,448 files) sat in the benchmarked worktree and fed the repo-scenario tree, index and
+  search numbers. With it deleted the repo indexes 917 files (the 17 new modules). Start: cold repo
+  config 323–339 → 330–366 ms, index 1,447–1,458 → 1,476–1,598 ms; warm repo, cold and warm big within ±13%
+  in the quiet pair (the one +36% cold-big reading ran at load 12 against 7). Latency medians within
+  noise (±17% on 1–3 ms requests); every body size the same except `config-repo` −90 B (the before
+  worktree's root path is 67 characters longer), `tree-repo` +2% (17 files) and `git-status-repo` 78 →
+  259 B (the uncommitted log file). Server idle footprint 71–77 MB both sides. `web/out/_next/static` is
+  byte-identical (S6 touched only two web comments). `S5-after-2min-README` DOM 3,792 → 3,961–3,972: the
+  driver now opens `api/app.py`, so the tree expands api/ (23 entries); `S5-mid-navigation` DOM and heap
+  swing 5.6k–11.3k nodes across runs on both sides and are noise.

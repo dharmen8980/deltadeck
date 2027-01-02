@@ -4,8 +4,9 @@ batch applied to a store."""
 import contextlib
 from pathlib import Path
 
-from deltadeck.config import Settings, canonical_path
+from deltadeck.config import Settings
 from deltadeck.fs.guard import PathGuard
+from deltadeck.fs.pathnames import canonical_path
 from deltadeck.tree import Store
 from deltadeck.watch.watcher import _apply_batch
 

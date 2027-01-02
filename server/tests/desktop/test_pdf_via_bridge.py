@@ -8,7 +8,7 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from deltadeck.app import create_app
+from deltadeck.api.app import create_app
 from deltadeck.config import Settings
 from deltadeck.desktop import BridgeClient, BridgePdfRenderer
 from deltadeck.pdf import MARGINS_MM, NAV_TIMEOUT_MS, READY_TIMEOUT_MS, PdfError, PdfJob

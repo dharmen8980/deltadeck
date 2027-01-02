@@ -9,7 +9,7 @@ import sys
 import tempfile
 import time
 
-from ..config import env_var
+from ..config.env import env_var
 
 CHROME_ARGS = [
     "--disable-background-networking",

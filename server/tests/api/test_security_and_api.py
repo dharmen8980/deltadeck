@@ -3,8 +3,8 @@
 import os
 
 import pytest
+from deltadeck.api.config_payload import find_repo_prefix
 from deltadeck.api.constants import CSP
-from deltadeck.app import find_repo_prefix
 from deltadeck.fs.filetypes import kind_of
 from helpers.fs import write
 from helpers.server import running
@@ -222,7 +222,7 @@ def test_config_repo_prefix(tmp_path):
 
 
 def test_static_ui_mounted_after_api(tmp_path, root):
-    from deltadeck.app import create_app
+    from deltadeck.api.app import create_app
     from deltadeck.config import Settings
     from fastapi.testclient import TestClient
 
@@ -244,7 +244,7 @@ def test_static_ui_mounted_after_api(tmp_path, root):
 def test_no_openapi_or_docs(tmp_path, root):
     """FastAPI's /docs, /redoc and /openapi.json are off on the per-folder app and on the folder
     switcher in front of it (with and without a folder): nothing describes the API to a page."""
-    from deltadeck.app import create_app
+    from deltadeck.api.app import create_app
     from deltadeck.config import Settings
     from deltadeck.roots import RootSwitcher
     from fastapi.testclient import TestClient

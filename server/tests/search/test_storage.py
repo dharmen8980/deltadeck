@@ -7,9 +7,9 @@ import sqlite3
 import tempfile
 
 import pytest
-from deltadeck.config import Settings, canonical_path
+from deltadeck.config import Settings
 from deltadeck.fs.guard import PathGuard
-from deltadeck.fs.pathnames import root_key
+from deltadeck.fs.pathnames import canonical_path, root_key
 from deltadeck.search import SearchIndex, index_file, prune_indexes, storage
 from deltadeck.tree import Store
 from helpers.fs import write
@@ -126,7 +126,7 @@ def test_corruption_while_running_resets(root, idir):
 
 
 def test_data_dir_inside_root_uses_temp_file(root):
-    from deltadeck.app import search_index_dir
+    from deltadeck.api.services import search_index_dir
 
     write(root / "a.md", "zqtemp\n")
     before = sorted(os.listdir(root))

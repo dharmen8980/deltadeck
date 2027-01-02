@@ -16,7 +16,7 @@ import shutil
 import stat as stat_mod
 import sys
 
-from .fs.pathnames import darwin_fd_path
+from .pathnames import darwin_fd_path
 
 O_DIR = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
 O_NOFOLLOW = os.O_NOFOLLOW

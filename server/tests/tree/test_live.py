@@ -6,7 +6,7 @@ import threading
 import time
 
 import httpx
-from deltadeck.app import create_app
+from deltadeck.api.app import create_app
 from deltadeck.config import Settings
 from helpers.fs import write
 from helpers.server import free_port, running, start_server, stop_server, wait_until

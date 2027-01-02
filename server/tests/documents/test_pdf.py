@@ -11,7 +11,7 @@ import zlib
 
 import httpx
 import pytest
-from deltadeck.app import create_app
+from deltadeck.api.app import create_app
 from deltadeck.config import DEFAULT_UI_DIR, Settings
 from deltadeck.pdf import (
     PdfRenderer,

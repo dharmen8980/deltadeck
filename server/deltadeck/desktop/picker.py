@@ -5,7 +5,8 @@ from __future__ import annotations
 import os
 from http import HTTPStatus
 
-from ..roots import PICK_PROMPT, PICK_TIMEOUT, Picker, PickerError
+from ..roots.constants import PICK_PROMPT, PICK_TIMEOUT
+from ..roots.picker import Picker, PickerError
 from .bridge import BridgeClient, BridgeError, bridge_detail
 
 

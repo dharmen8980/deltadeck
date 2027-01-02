@@ -14,7 +14,7 @@ import time
 
 from ...core.atomic import read_json_dict, write_json_atomic
 from ...core.layout import TRASH_DIR
-from ...fsops import fsync_dir, move_any, tree_stats
+from ...fs.fsops import fsync_dir, move_any, tree_stats
 from .ids import ID_RE, RecoveryError, check_id, new_id
 
 

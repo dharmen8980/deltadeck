@@ -11,7 +11,7 @@ import time
 import httpx
 import pytest
 from deltadeck import cli
-from deltadeck.app import config_payload
+from deltadeck.api.config_payload import config_payload
 from deltadeck.config import Settings, load_state, save_state, settings_from_args
 from deltadeck.roots import RootSwitcher
 from helpers.fs import write

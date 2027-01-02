@@ -6,7 +6,7 @@ import os
 import stat as stat_mod
 
 from ..core.hashing import sha256_hex
-from ..fsops import fsync_fd, parent_fd
+from ..fs.fsops import fsync_fd, parent_fd
 from .constants import HISTORY_TEXT_MAX
 from .errors import EditError
 from .recovery import RecoveryError

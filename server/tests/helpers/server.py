@@ -6,7 +6,7 @@ import threading
 import time
 
 import uvicorn
-from deltadeck.app import create_app
+from deltadeck.api.app import create_app
 from deltadeck.config import Settings
 from fastapi.testclient import TestClient
 

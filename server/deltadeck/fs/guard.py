@@ -10,7 +10,8 @@ import re
 import threading
 from collections.abc import Container, Mapping
 
-from ..config import DEFAULT_DENY_EXCEPT, ENV_DENY, Settings
+from ..config.defaults import DEFAULT_DENY_EXCEPT, ENV_DENY
+from ..config.settings import Settings
 from ..hiding.rules import EMPTY_RULES, UserRules
 from .guard_verdicts import GuardVerdicts
 from .pathnames import ancestors, canonical_path, fold, fold_rel, path_within

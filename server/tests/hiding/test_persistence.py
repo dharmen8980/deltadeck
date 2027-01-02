@@ -5,7 +5,7 @@ import json
 import os
 import stat
 
-from deltadeck.app import create_app
+from deltadeck.api.app import create_app
 from deltadeck.config import Settings
 from deltadeck.hiding import (
     HIDING_FILE,

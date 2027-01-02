@@ -3,7 +3,7 @@
 import os
 
 import pytest
-from deltadeck.app import create_app
+from deltadeck.api.app import create_app
 from deltadeck.config import ConfigError, Settings, settings_from_args
 from helpers.fs import snapshot_fs, write
 from helpers.server import running

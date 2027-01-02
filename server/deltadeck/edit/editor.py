@@ -10,12 +10,11 @@ import stat as stat_mod
 import threading
 import time
 
-from ..config import ConfigError, Settings
+from ..config.settings import ConfigError, Settings
 from ..core.atomic import read_json_dict, write_json_atomic
 from ..core.hashing import copy_hashed, sha256_hex, sha256_stream
 from ..core.layout import ROOT_MARKER_FILE, TMP_PREFIX
-from ..fs.guard import PathGuard
-from ..fsops import (
+from ..fs.fsops import (
     SymlinkError,
     fsync_fd,
     lstat_at,
@@ -25,6 +24,7 @@ from ..fsops import (
     parent_fd,
     rename_noreplace,
 )
+from ..fs.guard import PathGuard
 from ..tree import Store
 from .constants import TMP_NAME_TRIES
 from .errors import EditError
