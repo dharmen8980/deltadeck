@@ -33,7 +33,9 @@ import { FileTree } from "@/components/tree/file-tree";
 import { HiddenFilesButton } from "@/components/hiding/hidden-files-button";
 import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed } from "@/components/hiding/protected-file";
 import { FolderView, HomeView } from "@/components/folder-view";
-import { MenuFolderPick, NoRootView, reloadHome, RootSwitcher } from "@/components/root-switcher";
+import { MenuFolderPick, NoRootView, RootSwitcher } from "@/components/root-switcher";
+import { reloadHome } from "@/lib/roots/reload-home";
+import { useConfigClients } from "@/hooks/shell/use-config-clients";
 import { SearchDialog, type SearchTarget } from "@/components/search/search-dialog";
 import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { useAsync, type AsyncState } from "@/hooks/use-async";
@@ -55,7 +57,7 @@ import { openFileChange, touchedPaths } from "@/lib/shell/live-event";
 import { searchRoute } from "@/lib/shell/search-route";
 import { documentTitle, hasUnsavedUnder, movedSession, showsSession, type EditSession } from "@/lib/shell/edit-session";
 import { canBlame, replacedCachedVersion, type ShownVersion } from "@/lib/shell/file-version";
-import { configureEditClient, editMaxBytes } from "@/lib/edit/edit-api";
+import { editMaxBytes } from "@/lib/edit/edit-api";
 import { isEditable } from "@/lib/edit/editor-lang";
 import { isMacPlatform, isTypingTarget, modalOpen } from "@/lib/keys/keys";
 import { APP_COMMAND_EVENT, appKeyAction, isAppCommand, type AppCommand } from "@/lib/keys/app-keys";
@@ -251,31 +253,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // the common grammars load and compile at idle, so the first code opened highlights sooner
   useEffect(() => warmHighlighter(), []);
 
-  useEffect(() => {
-    if (initialConfig) return; // the gate already loaded it; only retry after a failed load
-    const ctrl = new AbortController();
-    api
-      .config(ctrl.signal)
-      .then((c) => {
-        if (c.no_root) reloadHome(); // the server came back with no folder: show the chooser
-        else setConfig(c);
-      })
-      .catch(() => undefined);
-    return () => ctrl.abort();
-  }, [initialConfig]);
-
-  useEffect(() => {
-    configureRootsClient(config?.root_token);
-    if (!config?.edit_enabled || !config.edit_token) return;
-    const rootPath = config.root_path ?? null;
-    configureEditClient(config.edit_token, async () => {
-      // The server may have restarted with a fresh token. Never adopt the token
-      // of another folder: the same relative path would be written there.
-      const c = await api.config();
-      if (c.no_root || (c.root_path ?? null) !== rootPath) return null;
-      return c.edit_enabled ? (c.edit_token ?? null) : null;
-    });
-  }, [config]);
+  useConfigClients(initialConfig, config, setConfig);
 
   // ---------- hidden-file settings (per folder, kept by the server: /api/hiding) ----------
   const hidingRoot = config && !config.no_root ? (config.root_path ?? null) : null;

@@ -17,15 +17,9 @@ import {
 import { TooltipButton } from "@/components/common/tooltip-button";
 import { errorMessage } from "@/lib/api";
 import { PICK_EVENT as PICK_FOLDER_EVENT } from "@/lib/desktop/contract";
+import { reloadHome } from "@/lib/roots/reload-home";
 import { rootsApi, type RootsInfo } from "@/lib/roots/roots-api";
 import { cn } from "@/lib/utils";
-
-/** Full page load of "/": resets tree, SSE, edit token and route state for the new folder. */
-export function reloadHome() {
-  // A client-side navigation would keep the old folder's state alive.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/");
-}
 
 const base = (p: string) => p.replace(/[/\\]+$/, "").split(/[/\\]/).pop() || p;
 
