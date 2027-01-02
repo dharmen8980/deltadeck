@@ -18,7 +18,6 @@ import { BasketProvider, useFileReview } from "@/components/review/basket-contex
 import { BasketAddAll } from "@/components/review/basket-menu";
 import { BasketTargets } from "@/components/review/basket-targets";
 import { hasDrag, ownMoves, useEditOps } from "@/components/editor/edit-context";
-import type { EditorPaneHandle } from "@/components/editor/editor-pane";
 import { FileOpsProvider } from "@/components/editor/file-ops/file-ops-provider";
 import { BlameView } from "@/components/git/blame-view";
 import { GitContext, useGit, useGitCompare, useGitState, type GitViewMode } from "@/components/git/git-context";
@@ -39,6 +38,7 @@ import { useConfigClients } from "@/hooks/shell/use-config-clients";
 import { SearchDialog, type SearchTarget } from "@/components/search/search-dialog";
 import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { useAsync, type AsyncState } from "@/hooks/use-async";
+import { useEditSession } from "@/hooks/shell/use-edit-session";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
@@ -55,7 +55,7 @@ import { loadFileInfo } from "@/lib/files/load-file-info";
 import { missingAny, remappedExpanded, toggledExpanded, withExpanded } from "@/lib/shell/expanded";
 import { openFileChange, touchedPaths } from "@/lib/shell/live-event";
 import { searchRoute } from "@/lib/shell/search-route";
-import { documentTitle, hasUnsavedUnder, movedSession, showsSession, type EditSession } from "@/lib/shell/edit-session";
+import { documentTitle, hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-session";
 import { canBlame, replacedCachedVersion, type ShownVersion } from "@/lib/shell/file-version";
 import { editMaxBytes } from "@/lib/edit/edit-api";
 import { isEditable } from "@/lib/edit/editor-lang";
@@ -220,6 +220,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [searchOpen, setSearchOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const bumpReload = useCallback(() => setReloadKey((k) => k + 1), []);
   const [deletedPath, setDeletedPath] = useState<string | null>(null);
   // ---------- "changed since you last looked" (history kept by the server) ----------
   const changes = useChangeTracker(config?.seen_enabled ? config.root_path : null, tree);
@@ -229,15 +230,9 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // ---------- editing (tier 3, only when the server says so) ----------
   const editEnabled = Boolean(config?.edit_enabled && config.edit_token);
   const editMax = editMaxBytes(config);
-  const [edit, setEdit] = useState<EditSession | null>(null);
-  const [dirty, setDirtyState] = useState(false);
-  const dirtyRef = useRef(false);
-  const editRef = useRef(edit);
-  const editorRef = useRef<EditorPaneHandle>(null);
-  const sessionSeq = useRef(0);
-  const [unsaved, setUnsaved] = useState<{ proceed: () => void; leaving: string } | null>(null);
-  const [savingForExit, setSavingForExit] = useState(false);
-  const [pendingEdit, setPendingEdit] = useState<string | null>(null);
+  const { flushPending, rename: renameChanges, expectOwnWrite, ownSave, onSeenEvent, resync: resyncChanges } = changes;
+  const session = useEditSession({ expectOwnWrite, bumpReload });
+  const { edit, setEdit, dirty, setDirty, begin, dirtyRef, editRef, editorRef, exitEdit, requestExit, unsaved, setUnsaved, savingForExit, pendingEdit, setPendingEdit } = session;
   const pathRef = useRef(route.path);
   const hashRef = useRef(route.hash);
   const configRef = useRef(config);
@@ -246,7 +241,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   useEffect(() => {
     pathRef.current = route.path;
     hashRef.current = route.hash;
-    editRef.current = edit;
     configRef.current = config;
   });
 
@@ -290,7 +284,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const changeChangedOnly = useCallback((on: boolean) => changedOnlyPref.set(on), []);
   // Leaving a file (to another file, a folder or home) records the version that was on screen.
   // A route effect, not an unmount cleanup: StrictMode re-runs cleanups.
-  const { flushPending, rename: renameChanges, expectOwnWrite, ownSave, onSeenEvent, resync: resyncChanges } = changes;
   const onSaved = useCallback(
     (path: string, saved: { mtime: number; size: number; text: string }) => {
       forgetFile(path);
@@ -318,23 +311,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     document.title = documentTitle(route.path, config?.root_name, !!edit && dirty);
   }, [route.path, config?.root_name, edit, dirty]);
 
-  const setDirty = useCallback((d: boolean) => {
-    dirtyRef.current = d;
-    setDirtyState(d);
-  }, []);
-
-  const exitEdit = useCallback(() => {
-    // A save from the editor is the user's own change: no "changed since viewed" for it.
-    const e = editRef.current;
-    if (e) {
-      expectOwnWrite(e.path, e.file.mtime);
-      forgetFile(e.path);
-    }
-    setEdit(null);
-    setDirty(false);
-    setReloadKey((k) => k + 1);
-  }, [setDirty, expectOwnWrite]);
-
   // While editing: guard in-app navigation, and the tab itself when there are unsaved changes.
   const isEditing = edit !== null;
   useEffect(() => {
@@ -360,33 +336,8 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
 
   // If the route moved away from the edited file without the guard (forced), drop the session.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (edit && !showsSession(edit, route.path)) exitEdit();
   }, [edit, route.path, exitEdit]);
-
-  const requestExit = useCallback(() => {
-    if (!editRef.current) return;
-    if (!dirtyRef.current) exitEdit();
-    else setUnsaved({ proceed: () => undefined, leaving: editRef.current.path });
-  }, [exitEdit]);
-
-  const resolveUnsaved = async (choice: "save" | "discard") => {
-    const u = unsaved;
-    if (!u) return;
-    if (choice === "save") {
-      setSavingForExit(true);
-      const ok = (await editorRef.current?.save()) ?? false;
-      setSavingForExit(false);
-      if (!ok) {
-        // The editor shows why (conflict, invalid JSON, ...); stay here.
-        setUnsaved(null);
-        return;
-      }
-    }
-    setUnsaved(null);
-    exitEdit();
-    u.proceed();
-  };
 
   // Auto-expand the folders leading to the open file (adjusting state during render).
   const [autoFor, setAutoFor] = useState<string | null>(null);
@@ -468,7 +419,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
       }
       if (change?.type === "added") {
         setDeletedPath(null);
-        setReloadKey((k) => k + 1);
+        bumpReload();
         editing?.externalChange("added");
         return;
       }
@@ -485,7 +436,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
         // A .gitignore change or a hide rule can hide the open file without deleting it: still there, reload it.
         loadFileInfo(cur, Boolean(configRef.current?.reveal_enabled)).then(
           () => {
-            if (pathRef.current === cur && !editing) setReloadKey((k) => k + 1);
+            if (pathRef.current === cur && !editing) bumpReload();
           },
           (e: unknown) => {
             if (hasStatus(e, HTTP.NOT_FOUND)) gone();
@@ -494,7 +445,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
         return;
       }
       if (change?.type === "modified") {
-        setReloadKey((k) => k + 1);
+        bumpReload();
         editing?.externalChange("modified");
       }
     },
@@ -526,7 +477,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const onReconnect = useCallback(() => {
     forgetAllFiles();
     refresh();
-    setReloadKey((k) => k + 1);
+    bumpReload();
     // Changes may have been missed while disconnected: let the editor compare with the disk.
     if (editRef.current) editorRef.current?.externalChange("modified");
     resyncChanges();
@@ -616,10 +567,8 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     const f = fileState.data;
     if (!editEnabled || !f || !isEditable(f, editMax) || f.path !== pathRef.current) return;
     if (f.hidden === "deny" && !isRevealConfirmed(f.path)) return;
-    sessionSeq.current += 1;
-    setDirty(false);
-    setEdit({ path: f.path, session: sessionSeq.current, file: f });
-  }, [editEnabled, editMax, fileState.data, setDirty]);
+    begin(f);
+  }, [editEnabled, editMax, fileState.data, begin]);
 
   // The header's Edit, and Cmd/Ctrl+I: only when Edit is offered (a protected .env after "Show contents").
   const editAction =
@@ -852,16 +801,16 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
           {editEnabled ? (
             <ConfirmDialog
               open={!!unsaved}
-              onOpenChange={(o) => !o && !savingForExit && (setUnsaved(null), setPendingEdit(null))}
+              onOpenChange={(o) => !o && session.dismissUnsaved()}
               title={<>Save changes to {basename(unsaved?.leaving ?? "") || "this file"}?</>}
               description="Your edits are not saved yet. If you discard them they are lost."
               extra={
-                <Button variant="destructive" disabled={savingForExit} onClick={() => void resolveUnsaved("discard")}>
+                <Button variant="destructive" disabled={savingForExit} onClick={() => void session.resolveUnsaved("discard")}>
                   Discard
                 </Button>
               }
               action={savingForExit ? COMMON_MESSAGES.saving : "Save"}
-              onAction={() => void resolveUnsaved("save")}
+              onAction={() => void session.resolveUnsaved("save")}
               keepOpen
               busy={savingForExit}
             />
