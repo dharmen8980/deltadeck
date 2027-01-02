@@ -1298,3 +1298,50 @@ from 920 to 897.
   alone against root2 three times each way: quiet 100 / 100 / 121 ms before, 102 / 106 / 99 ms after,
   colour 71–74 ms both: noise. The open plan's code file is now code-lines.tsx (the file CodeLines
   moved to), so the repo code-file rows compare different files.
+
+## W4F
+
+Track (f) of W4: changes, TOC, print, review basket and search. Components moved into feature folders
+(`components/{changes,outline,print,review,search}`), hook-only code into `hooks/` and
+`hooks/changes/`, and the React-free rules into tested `lib/` modules. No user-visible text, aria
+attribute, key binding or DOM structure changed; hook calls keep their original order, so effects
+run as before (R7).
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| W4f | components/search-dialog.tsx (file) | moved to components/search/search-dialog.tsx; Highlighted → search/highlighted.tsx; debounce, retry, result limit, type chips → search/constants.ts (SEARCH_DEBOUNCE_MS, SEARCH_RETRY_MS, SEARCH_RESULT_LIMIT, TYPE_CHIPS) | Feature folder and named constants; values unchanged. No shim: one importer | app-shell | FR-FIND-09, FR-TREE-09 |
+| W4f | components/print-document.tsx (file) | moved to components/print/print-document.tsx; paper sizes, margins, the @page sheet, auto orientation, first-heading scan and figure fit → lib/print/layout.ts (pageCss, prefersLandscape, firstHeading, fitFiguresAfterHeadings) | The geometry needs no React, so it is now unit tested (print/layout.test.ts); the inline mm numbers are named | app/print/page.tsx; comments in globals.css and desktop constants/pdf.ts | FR-PRINT-03, NFR-LIMIT-PDF-03, NFR-LIMIT-DUP-06 |
+| W4f | components/toc.tsx (file, 354 lines, baselined) | split into components/outline/{toc,toc-list,filter-box}.tsx (TocPanel, TocInline, TocList, FilterBox), hooks/use-active-heading.ts (useActiveHeading) and lib/outline/toc.ts (TOC_ROWS_STEP, parentsOf, shownRows, activeShownId) | Plan target. The fold / filter / active-row rules are pure and now tested (outline/toc.test.ts); toc.tsx leaves the size baseline | code-outline, markdown-viewer, docx-viewer, print-document | FR-VIEW-TOC-01, FR-VIEW-MD-07, FR-VIEW-OUT-03, NFR-A11Y-* |
+| W4f | basket-targets.tsx: targetOf, inView, the button spot (computed twice, in the hover and the scroll paths) | moved to lib/review/targets.ts (targetOf, buttonSpot, inView); the two spot computations merged into buttonSpot; the hide delay and offsets named (HOVER_HIDE_MS, …) | Duplicate code; a tested module (review/targets.test.ts). The W2b note left targets.ts for this track | basket-targets | FR-REVIEW-01 |
+| W4f | hooks/use-line-marks.ts, hooks/use-version-diffs.ts, hooks/use-change-tracker.ts | moved to hooks/changes/ as they are | Feature folder for the change hooks | the viewers, app-shell, file-tree, git-context, basket-context, change-banner | FR-CHANGES-*, FR-EDITOR-14 |
+| W4f | components/changes/changes-context.tsx (file: useFileChanges plus ChangesContext and FileChangeContext) | removed: useFileChanges → hooks/changes/use-file-changes.ts with FileChangeContext / useFileChange; ChangesContext / useChanges → hooks/changes/use-change-tracker.ts | Each context sits with the hook that makes its value; the file held nothing else. The refetch gap and retry delay join lib/changes/constants.ts (CHANGES_REFETCH_GAP_MS, CHANGES_RETRY_MS), the 0.001 s mtime tolerance uses MTIME_EPSILON_S, the four hand-written base objects share baseOf | all importers of the contexts | FR-CHANGES-01…05, -08, -10 |
+| W4f | hooks/use-change-tracker.ts (342 lines, baselined) | split into hooks/changes/seen-sync.ts (useSeenSync: records, server load, `seen` events, resync), pending-viewed.ts (usePendingViewed: version on screen, digest, pagehide / hidden persist, ownSave) and own-writes.ts (useOwnWrites); useChangeTracker composes them | Plan target. Hooks are called in the original order, so the four effects (seenRef sync, root load, pagehide listener, latest ref) keep their order; rename still remaps pending → own writes → records → store. OWN_WRITE_TTL_MS, IN_FLIGHT_MS and ROOT_LENGTH_FALLBACK (4096) move to lib/changes/constants.ts. Leaves the size baseline | — (public ChangeTracker unchanged) | FR-CHANGES-01, -10, FR-EDITOR-14 |
+| W4f | components/changes/whats-new.tsx (393 lines, baselined) | split into whats-new-panel.tsx (WhatsNewPanel), feed-row.tsx (FeedRow), hooks/changes/use-changes-source.ts (FeedSource, useChangesSource), hooks/use-visible-rows.ts (useVisibleRows) | Plan target; leaves the size baseline | file-tree, git/uncommitted-source | FR-CHANGES-07, FR-REVIEW-02, NFR-LIMIT-WEB-22 |
+| W4f | whats-new.tsx: `CONCURRENCY = 3` | removed; the loader's default FEED_CONCURRENCY (3) applies | Duplicate of the default; FEED_DIFF_TIMEOUT_MS joins lib/changes/constants.ts | use-changes-source | NFR-LIMIT-WEB-22 |
+| W4f | change-summary.tsx: summaryDetail, SummaryDetail, lineParts | moved to lib/changes/summary-detail.ts; the "blocks" case reuses the kind-parts builder instead of its own copy of the three parts | Duplicate list (same labels, colours, filter); tested (changes/summary-detail.test.ts). change-summary.tsx keeps SummaryText | change-banner, feed-row | FR-CHANGES-02, -07 |
+| W4f | change-banner.tsx: ModeSwitch / BannerMode, jumpToChange | ModeSwitch → components/changes/mode-switch.tsx; jumpToChange → lib/diff/change-nav.ts (the W2b note deferred it here); ms → s uses MS_PER_SECOND | The banner was the only holder; ChangesDiff stays with the banner that opens it | change-banner | FR-CHANGES-02, -03, -12 |
+| W4f | basket-context.tsx: basketKind, reviewHunksOf, itemsFor, the item maker | moved to lib/review/file-items.ts | No React; tested (review/file-items.test.ts). The provider, outline lookups and toast stay | basket-context, use-changes-source | FR-REVIEW-02, -05 |
+| W4f | not done here: flat.ts SymbolRange / effectiveEnd merge (W2e note) | left in diff/changed-symbols.ts and review/location.ts | Still a behaviour difference: review caps a member's end at its parent's end, changedSymbols does not. Merging needs a product decision, not a refactor | — | — |
+
+**Verification (W4F).**
+- **Behaviour parity:** a headless Chrome script (playwright-core, scratchpad `w4f/qa.mjs`) drove the
+  before (421d795) and after builds on the same git fixture folder with fresh data dirs, edited three
+  files on disk and compared normalized outerHTML / values of: What's new (`w`, summaries), the change
+  banner, n / p scroll positions (5 steps), the Since last commit / Since last viewed switch and back,
+  Show / Hide changes (hunk count), the TOC panel and a TOC link (scroll, hash, aria-current), the code
+  outline (filter, Escape, ArrowLeft fold, arrow-key focus), the basket (`c` copy one, `b`, Add all,
+  the Review basket label, panel markup, Copy for AI text), the search dialog (`/`, query, results)
+  and three print previews (TOC; letter landscape; plain text: markup and the `__PDF_*` globals). All
+  identical apart from the fixture's modified time and commit hash; no console errors on either side.
+- **Bundle:** no CodeMirror or mermaid module in the first-load chunks (the only `cm-editor` hit is the
+  app's own `closest(".cm-editor")` key guard, present before too). First-load JS 2,148,139 →
+  2,148,829 B (+690, 22 files both), static JS +884 B (module wrappers of the new files), CSS
+  byte-identical, 167 files both.
+- **Open timings** (`PHASES="bundle open"`, ports 9760–9763, before / after alternating, then three
+  more open-only pairs): sum of medians 8,719 ms before, 8,539 ms after; the per-metric differences
+  go both ways and move in one-frame steps (≈16 ms) on a loaded machine (e.g. cold names.py 31–49 ms
+  before, 37–55 ms after; cold update.py the reverse). Request counts identical. Verdict: no regression.
+- **Checks:** pytest 462 passed; check-ruff within its baseline; check-sizes passes with
+  toc.tsx, whats-new.tsx and use-change-tracker.ts removed from the baseline; check-test-imports ok;
+  web 374/374 tests (5 new test files), lint 121 warnings, typegen, tsc and build pass; desktop 27/27
+  tests, typecheck passes.

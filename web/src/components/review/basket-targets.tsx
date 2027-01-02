@@ -7,34 +7,18 @@ import { isTypingTarget } from "@/lib/keys/keys";
 import { toast } from "sonner";
 import { copyWithToast } from "@/lib/util/clipboard";
 import { REVIEW_FIRSTS as FIRSTS, REVIEW_TARGETS as TARGET } from "@/lib/diff/change-selectors";
-import { buildPrompt, type HunkTarget } from "@/lib/review";
+import { buildPrompt } from "@/lib/review";
+import { buttonSpot, inView, targetOf } from "@/lib/review/targets";
 import { cn } from "@/lib/utils";
 import { addWithToast, useBasket, type FileReview } from "./basket-context";
 // TOP: the sticky header and banner cover the top of the view
 import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
 
-/** What a marked element says about its change (lib/review/hunks.ts hunkFinder). */
-function targetOf(el: HTMLElement): HunkTarget | null {
-  const before = el.dataset.removedBefore;
-  if (before !== undefined) return { removedBefore: before === "end" ? null : Number(before) };
-  const lines = el.dataset.changeLines;
-  if (lines) {
-    const [s, e] = lines.split("-").map(Number);
-    return { lines: [s, e] };
-  }
-  const n = el.dataset.line ?? (el.id.startsWith("L") ? el.id.slice(1) : undefined);
-  return n ? { line: Number(n) } : null;
-}
-
-/** The visible right edge of a code line (its scroll box), or the element's own. */
-function rightEdge(el: HTMLElement): number {
-  const box = el.closest<HTMLElement>(".code-lines, .text-lines");
-  return Math.min(el.getBoundingClientRect().right, box ? box.getBoundingClientRect().right : Infinity);
-}
-
-/** Whether a button at `top` is on screen (below the header). */
-const inView = (top: number) => top > TOP - 40 && top < window.innerHeight;
+/** The buttons stay this long (ms) after the pointer leaves the change or them. */
+const HOVER_HIDE_MS = 250;
+/** The copy button sits this far (px) left of the toggle. */
+const COPY_BUTTON_OFFSET_PX = 22;
 
 /**
  * The viewer's container with the review basket's affordance: hovering a highlighted change (or
@@ -65,22 +49,14 @@ export function BasketTargets({
     },
     [review],
   );
-  const place = useCallback(
-    (el: HTMLElement, hunk: number) => {
-      const r = el.getBoundingClientRect();
-      // Removal markers are a line: the button sits on it.
-      const top = el.dataset.removedBefore !== undefined ? r.top - 10 : r.top + 2;
-      setHover({ el, hunk, top, left: rightEdge(el) - 26 });
-    },
-    [],
-  );
+  const place = useCallback((el: HTMLElement, hunk: number) => setHover({ el, hunk, ...buttonSpot(el) }), []);
   const cancelHide = () => {
     if (hideTimer.current) clearTimeout(hideTimer.current);
     hideTimer.current = null;
   };
   const hideSoon = useCallback(() => {
     cancelHide();
-    hideTimer.current = setTimeout(() => setHover(null), 250);
+    hideTimer.current = setTimeout(() => setHover(null), HOVER_HIDE_MS);
   }, []);
   useEffect(() => cancelHide, []);
 
@@ -103,7 +79,7 @@ export function BasketTargets({
     if (!hoverEl) return;
     const onScroll = () => {
       if (!hoverEl.isConnected) return setHover(null);
-      setHover((h) => (h ? { ...h, top: hoverEl.getBoundingClientRect().top + (hoverEl.dataset.removedBefore !== undefined ? -10 : 2), left: rightEdge(hoverEl) - 26 } : h));
+      setHover((h) => (h ? { ...h, ...buttonSpot(hoverEl) } : h));
     };
     window.addEventListener("scroll", onScroll, true);
     return () => window.removeEventListener("scroll", onScroll, true);
@@ -251,7 +227,7 @@ export function BasketTargets({
         ? createPortal(
             <div
               className="no-print fixed z-10 flex gap-0.5"
-              style={{ top: hover.top, left: hover.left - 22 }}
+              style={{ top: hover.top, left: hover.left - COPY_BUTTON_OFFSET_PX }}
               onPointerEnter={cancelHide}
               onPointerLeave={hideSoon}
               data-basket-toggle=""

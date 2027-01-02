@@ -22,31 +22,8 @@ import { searchCoverageHint, searchCoverageNotice } from "@/lib/find/search-cove
 import { IGNORED_CLASS, IGNORED_NOTE } from "@/lib/files/tree";
 import { cn } from "@/lib/utils";
 import { pluralSuffix } from "@/lib/files/format";
-
-const TYPE_CHIPS = ["md", "mmd", "docx", "py", "sh", "json", "jsonl", "log", "out", "txt", "csv"];
-const ALL = "__all__";
-
-function Highlighted({ text, ranges }: { text: string; ranges: [number, number][] }) {
-  // Server ranges are code-point offsets (Python str indices).
-  const chars = Array.from(text);
-  const sorted = [...ranges].filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
-  const out: React.ReactNode[] = [];
-  let pos = 0;
-  sorted.forEach(([s, e], i) => {
-    const start = Math.max(s, pos);
-    const end = Math.min(e, chars.length);
-    if (start >= end) return;
-    if (start > pos) out.push(chars.slice(pos, start).join(""));
-    out.push(
-      <mark key={i} className="hl">
-        {chars.slice(start, end).join("")}
-      </mark>,
-    );
-    pos = end;
-  });
-  if (pos < chars.length) out.push(chars.slice(pos).join(""));
-  return <>{out}</>;
-}
+import { Highlighted } from "./highlighted";
+import { ALL_FOLDERS, SEARCH_DEBOUNCE_MS, SEARCH_RESULT_LIMIT, SEARCH_RETRY_MS, TYPE_CHIPS } from "./constants";
 
 export interface SearchTarget {
   path: string;
@@ -70,7 +47,7 @@ export function SearchDialog({
   desktop?: boolean;
 }) {
   const [q, setQ] = useState("");
-  const [folder, setFolder] = useState(ALL);
+  const [folder, setFolder] = useState(ALL_FOLDERS);
   const [types, setTypes] = useState<string[]>([]);
   const [result, setResult] = useState<{ key: string; data: SearchResponse } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +65,7 @@ export function SearchDialog({
     const timer = setTimeout(() => {
       setBusy(true);
       api
-        .search({ q: query, folder: folder === ALL ? "" : folder, types, limit: 50 }, ctrl.signal)
+        .search({ q: query, folder: folder === ALL_FOLDERS ? "" : folder, types, limit: SEARCH_RESULT_LIMIT }, ctrl.signal)
         .then((data) => {
           setResult({ key, data });
           setError(null);
@@ -99,7 +76,7 @@ export function SearchDialog({
         .finally(() => {
           if (!ctrl.signal.aborted) setBusy(false);
         });
-    }, 150);
+    }, SEARCH_DEBOUNCE_MS);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
@@ -109,7 +86,7 @@ export function SearchDialog({
   // While the index is still building, poll so results fill in.
   useEffect(() => {
     if (!open || !result?.data.indexing) return;
-    const t = setTimeout(() => setRetryTick((n) => n + 1), 1500);
+    const t = setTimeout(() => setRetryTick((n) => n + 1), SEARCH_RETRY_MS);
     return () => clearTimeout(t);
   }, [open, result]);
 
@@ -146,7 +123,7 @@ export function SearchDialog({
               <SelectValue placeholder="All folders" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All folders</SelectItem>
+              <SelectItem value={ALL_FOLDERS}>All folders</SelectItem>
               {folders.map((f) => (
                 <SelectItem key={f} value={f}>
                   {f}/

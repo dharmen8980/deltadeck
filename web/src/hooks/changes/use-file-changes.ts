@@ -2,18 +2,15 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { ChangeTracker } from "@/hooks/use-change-tracker";
-import { ApiError, type FileInfo } from "@/lib/api";
-import { trackedText } from "@/lib/files/file-cache";
-import { isChangedSince, isMarkdownText, isTracked, trackedMax } from "@/lib/changes/change-rules";
-import { basename } from "@/lib/files/paths";
-import { normalizeText, type LineDiff, type MarkdownBlockDiff } from "@/lib/diff";
+import { useChanges } from "./use-change-tracker";
 import { useVersionDiffs } from "./use-version-diffs";
+import { ApiError, type FileInfo } from "@/lib/api";
+import { isChangedSince, isMarkdownText, isTracked, trackedMax } from "@/lib/changes/change-rules";
+import { CHANGES_REFETCH_GAP_MS, CHANGES_RETRY_MS, MTIME_EPSILON_S } from "@/lib/changes/constants";
+import { normalizeText, type LineDiff, type MarkdownBlockDiff } from "@/lib/diff";
+import { trackedText } from "@/lib/files/file-cache";
+import { basename } from "@/lib/files/paths";
 import { COMMON_MESSAGES } from "@/lib/messages/common";
-
-/** The root-level tracker; null when the feature is off (no history on the server, no root). */
-export const ChangesContext = createContext<ChangeTracker | null>(null);
-export const useChanges = () => useContext(ChangesContext);
 
 export interface FileChangeState {
   /** the open file changed since the version the base was taken from */
@@ -63,10 +60,15 @@ interface Current {
   text: string | null;
 }
 
-/** Live refetches of a file that keeps changing are spaced at least this far apart. */
-const REFETCH_GAP_MS = 2000;
-/** Retry delay after a network failure (server restarting, stream reconnecting). */
-const RETRY_MS = 3000;
+/** The displayed version as the base, viewed at `viewedAt`. */
+const baseOf = (c: Current, viewedAt: number): Base => ({
+  mtime: c.mtime,
+  size: c.size,
+  viewedAt,
+  text: c.text,
+  textMtime: c.mtime,
+  older: false,
+});
 
 /**
  * Per open file (FileView is remounted per path, so all of this is one file
@@ -114,7 +116,7 @@ export function useFileChanges(file: FileInfo | null): FileChangeState | null {
         viewedAt: seen.viewedAt,
         text: snap?.text ?? null,
         textMtime: snap?.mtime,
-        older: snap ? Math.abs(snap.mtime - seen.mtime) > 0.001 : false,
+        older: snap ? Math.abs(snap.mtime - seen.mtime) > MTIME_EPSILON_S : false,
       };
       // An own save may have switched to "adopt" meanwhile: keep that.
       setBase((cur) => (cur === undefined ? b : cur));
@@ -143,7 +145,7 @@ export function useFileChanges(file: FileInfo | null): FileChangeState | null {
 
   // 2. The displayed version. The base's copy is reused when it is the same version.
   const reuse =
-    baseObj?.text != null && baseObj.textMtime !== undefined && Math.abs(baseObj.textMtime - mtime) <= 0.001 && baseObj.size === size
+    baseObj?.text != null && baseObj.textMtime !== undefined && Math.abs(baseObj.textMtime - mtime) <= MTIME_EPSILON_S && baseObj.size === size
       ? baseObj.text
       : null;
   const immediate = useMemo<Current | null>(() => {
@@ -168,11 +170,11 @@ export function useFileChanges(file: FileInfo | null): FileChangeState | null {
           // 413 (too large) and other failures: no text, the banner works from size/mtime.
           if (!(e instanceof ApiError) || e.status !== 0) setFetched({ key, mtime, size, text: null });
           // Network failure: try again shortly (the deps alone would never re-run this).
-          else retryTimer = setTimeout(() => setRetry((n) => n + 1), RETRY_MS);
+          else retryTimer = setTimeout(() => setRetry((n) => n + 1), CHANGES_RETRY_MS);
         });
     };
     // Throttled: a newer key cancels a waiting call (trailing edge).
-    const wait = lastFetchAt.current + REFETCH_GAP_MS - Date.now();
+    const wait = lastFetchAt.current + CHANGES_REFETCH_GAP_MS - Date.now();
     const timer = wait > 0 && fetched ? setTimeout(run, wait) : null;
     if (!timer) run();
     return () => {
@@ -194,7 +196,7 @@ export function useFileChanges(file: FileInfo | null): FileChangeState | null {
     if (base === "adopt") {
       tracker.commit(v);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setBase({ mtime: current.mtime, size: current.size, viewedAt: Date.now(), text: current.text, textMtime: current.mtime, older: false });
+      setBase(baseOf(current, Date.now()));
     }
   }, [tracker, current, base, path]);
 
@@ -235,7 +237,7 @@ export function useFileChanges(file: FileInfo | null): FileChangeState | null {
     const rec = tracker?.seen.get(path);
     if (!changed || !marked.paths.has(path) || !rec || !current || isChangedSince(current, rec)) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setBase({ mtime: current.mtime, size: current.size, viewedAt: rec.viewedAt, text: current.text, textMtime: current.mtime, older: false });
+    setBase(baseOf(current, rec.viewedAt));
     setShowDiff(false);
   }, [marked, tracker, changed, path, current]);
 
@@ -244,7 +246,7 @@ export function useFileChanges(file: FileInfo | null): FileChangeState | null {
     if (!tracker || !current) return;
     const prev = baseObj;
     tracker.commit({ path, mtime: current.mtime, size: current.size, text: current.text });
-    setBase({ mtime: current.mtime, size: current.size, viewedAt: Date.now(), text: current.text, textMtime: current.mtime, older: false });
+    setBase(baseOf(current, Date.now()));
     setShowDiff(false);
     if (!prev) return;
     toast("Marked as seen", {

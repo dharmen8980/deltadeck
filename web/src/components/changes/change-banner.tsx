@@ -7,30 +7,20 @@ import { DiffView } from "@/components/diff/diff-view";
 import { type FileKind } from "@/lib/api";
 import { hasLineMarks, isMarkdownText, isTracked } from "@/lib/changes/change-rules";
 import { DIFF_MAX_ROWS, sectionCount, summarizeChange } from "@/lib/diff";
-import { CHANGE_NAV_TARGETS as TARGETS } from "@/lib/diff/change-selectors";
+import { jumpToChange } from "@/lib/diff/change-nav";
 import { formatRelative } from "@/lib/files/format";
 import { isTypingTarget } from "@/lib/keys/keys";
 import { useHotkey } from "@/hooks/use-hotkey";
 import { PageBody } from "@/components/common/page-body";
 import type { GitCompareState } from "@/components/git/git-context";
 import { cn } from "@/lib/utils";
-import type { FileChangeState } from "./changes-context";
-import { SummaryText, summaryDetail, type SummaryDetail } from "./change-summary";
-// TOP matches the scroll-margin-top of the targets (globals.css, DiffView)
-import { CHANGE_SCROLL_OFFSET_PX as TOP } from "@/lib/constants/layout";
+import type { FileChangeState } from "@/hooks/changes/use-file-changes";
+import { summaryDetail, type SummaryDetail } from "@/lib/changes/summary-detail";
+import { SummaryText } from "./change-summary";
+import { ModeSwitch, type BannerMode } from "./mode-switch";
+import { MS_PER_SECOND } from "@/lib/constants/time";
 
-/** Scrolls to the next (1) or previous (-1) change below/above the top of the view. */
-function jumpToChange(dir: 1 | -1, first = false): boolean {
-  const els = Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => el.getClientRects().length > 0);
-  if (!els.length) return false;
-  const target = first
-    ? els[0]
-    : dir > 0
-      ? els.find((el) => el.getBoundingClientRect().top > TOP + 2)
-      : els.findLast((el) => el.getBoundingClientRect().top < TOP - 2);
-  (target ?? (dir > 0 ? els[0] : els[els.length - 1])).scrollIntoView({ block: "start" });
-  return true;
-}
+export type { BannerMode };
 
 /** What changed, in a few words (most specific first). */
 function detail(state: FileChangeState, kind: FileKind): SummaryDetail {
@@ -63,36 +53,6 @@ function gitDetailOf(g: GitCompareState, kind: FileKind): SummaryDetail {
   if (g.same) return { text: "no changes since the last commit" };
   const d = detail(g, kind);
   return g.isNew ? { ...d, text: `not in the last commit · ${d.text}`, parts: d.parts } : d;
-}
-
-/** Which comparison the banner shows: since the last visit, or since the last commit. */
-export type BannerMode = "seen" | "git";
-
-function ModeSwitch({ mode, onMode }: { mode: BannerMode; onMode: (m: BannerMode) => void }) {
-  return (
-    <span role="tablist" aria-label="Compare with" className="inline-flex rounded-md border border-sky-500/30 p-px">
-      {(
-        [
-          ["seen", "Since last viewed"],
-          ["git", "Since last commit"],
-        ] as const
-      ).map(([m, label]) => (
-        <button
-          key={m}
-          type="button"
-          role="tab"
-          aria-selected={mode === m}
-          className={cn(
-            "cursor-pointer rounded-[5px] px-1.5 py-px",
-            mode === m ? "bg-sky-500/15 font-medium" : "text-sky-800/70 hover:text-sky-900 dark:text-sky-300/70 dark:hover:text-sky-100",
-          )}
-          onClick={() => onMode(m)}
-        >
-          {label}
-        </button>
-      ))}
-    </span>
-  );
 }
 
 /**
@@ -129,7 +89,7 @@ export function ChangeBanner({
   const when = git
     ? git.head?.headCommit ?? null
     : baseViewedAt !== null
-      ? formatRelative(baseViewedAt / 1000)
+      ? formatRelative(baseViewedAt / MS_PER_SECOND)
       : null;
   const title = git ? "Since the last commit" : "Changed since your last visit";
   const sentence = `${title}${when ? ` (${when})` : ""}: ${d.text}`;
@@ -260,7 +220,7 @@ export function ChangeBanner({
 /** Unified line diff of the last viewed version (or, with `git`, the last commit's) against the current one. */
 export function ChangesDiff({ state, git }: { state: FileChangeState; git?: GitCompareState }) {
   if (state.baseText === null || state.currentText === null) return null;
-  const when = state.baseViewedAt !== null ? ` (${formatRelative(state.baseViewedAt / 1000)})` : "";
+  const when = state.baseViewedAt !== null ? ` (${formatRelative(state.baseViewedAt / MS_PER_SECOND)})` : "";
   const commit = git?.head?.headCommit ? ` (${git.head.headCommit})` : "";
   const oldLabel = git ? (git.isNew ? "not in the last commit" : `last commit${commit}`) : `as you last viewed it${when}`;
   return (

@@ -5,7 +5,7 @@ import { ClockIcon } from "lucide-react";
 import { useEditOps } from "@/components/editor/edit-context";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu } from "@/components/ui/sidebar";
 import { SidebarEdge } from "@/components/resize-handle";
-import { WhatsNewPanel } from "@/components/changes/whats-new";
+import { WhatsNewPanel } from "@/components/changes/whats-new-panel";
 import { useHidingCtx } from "@/components/hiding/hide-menu";
 import { ACTIVE_CLASS, DROP_CLASS } from "@/components/tree/classes";
 import { DirChildren, type TreeCtx } from "@/components/tree/dir-item";

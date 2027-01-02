@@ -3,7 +3,7 @@
 import { errorMessage, hasStatus, HTTP } from "@/lib/api";
 import { loadContent, peekContent } from "@/lib/files/file-cache";
 import { langForFile } from "@/lib/highlight";
-import { useLineMarks } from "@/components/changes/use-line-marks";
+import { useLineMarks } from "@/hooks/changes/use-line-marks";
 import { HIGHLIGHT_MAX_BYTES } from "@/lib/highlight/code-lines";
 import { useAsync } from "@/hooks/use-async";
 import { ViewerError, ViewerLoading, type ViewerProps } from "../common";

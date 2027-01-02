@@ -2,8 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useChanges } from "@/components/changes/changes-context";
-import { useChangesSource } from "@/components/changes/whats-new";
+import { useChangesSource } from "@/hooks/changes/use-changes-source";
 import { useGit } from "@/components/git/git-context";
 import { useUncommittedSource } from "@/components/git/uncommitted-source";
 import { useHotkey } from "@/hooks/use-hotkey";
@@ -13,7 +12,7 @@ import type { TreeResponse } from "@/lib/api";
 /** What's new, a view of the sidebar in place of the tree: its sources (changed since viewed,
  * uncommitted files), whether it shows, and its `w` shortcut. */
 export function useTreeFeed(tree: TreeResponse | null, onOpenGit: (path: string) => void, changedCount: number) {
-  const changesSource = useChangesSource(tree, useChanges());
+  const changesSource = useChangesSource(tree);
   const gitSource = useUncommittedSource(useGit(), onOpenGit);
   const sources = useMemo(
     () => [changesSource, gitSource].filter((s): s is NonNullable<typeof s> => s !== null),
