@@ -34,11 +34,6 @@ const eslintConfig = defineConfig([
     files: ["src/**/constants/**/*.ts", "src/**/constants.ts"],
     rules: { "@typescript-eslint/no-magic-numbers": "off" },
   },
-  // Temporary: the shell split (W4a) names the search-highlight cap (slice(0, 200)); drop this then.
-  {
-    files: ["src/components/app-shell.tsx"],
-    rules: { "@typescript-eslint/no-magic-numbers": "warn" },
-  },
   {
     files: ["test/**/*.ts"],
     rules: { "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }] },
