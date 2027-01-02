@@ -544,52 +544,72 @@ cost. Rows marked "(server side)" above are not listed: the endpoint is pinned,
 the UI wiring is not. Before refactoring an area below, add a test or check it
 by hand.
 
-**High: security, data loss, editing**
+**Counts** (recounted after refactor phases P0-P7): 118 of 384 rows, 78
+UNTESTED and 40 tested in part. Another 18 rows are "(server side)" only and 16
+are checked by CI or the smoke harness alone. High 22 (9 UNTESTED), medium 60
+(42), low 36 (27).
 
-- Web rendering safety: FR-VIEW-MD-01, FR-VIEW-MD-04 and FR-VIEW-MMD-02 are
-  now pinned at the pipeline and URL-policy level; still untested are the
-  rendered image placeholder and the mermaid SVG scrub (needs a DOM).
-- Unsaved edits: FR-EDITOR-09 (the Save / Discard / Cancel prompt and
-  beforeunload; the navigation guard is tested), FR-EDITOR-06 (deleted while
-  editing), FR-EDITOR-07 (indicator and save dialog; the JSON check is tested),
-  FR-EDITOR-12 (upload and insertion; asset naming is tested), FR-EDITOR-13,
-  FR-EDITOR-14 (own saves seen).
-- File operations UI: FR-OPS-01, FR-OPS-08, FR-TREE-11, FR-TREE-13 (drag
-  events and confirm; the move plan is tested), FR-HIDDEN-08 (notice; the
-  read-only rule is tested).
-- Desktop hardening: FR-DESK-SEC-02 to -08 and -12 are pinned with a fake
-  `electron` module (the fuses through the afterPack config, not a packaged
-  binary); still untested are the main and PDF window prefs (FR-DESK-SEC-09,
-  FR-DESK-PDF-08 main window) and FR-DESK-BRG-06 (bridge timeouts).
-- Desktop settings and data: FR-DESK-SET-01 (the confirm dialog and relaunch;
-  its `--read-only` effect is tested), FR-DESK-LIFE-01 (single instance).
+**Top 10 by risk**, the next tests to write:
+
+1. FR-EDITOR-09: the Save / Discard / Cancel prompt and beforeunload (the
+   navigation guard is tested); a regression loses edits.
+2. FR-EDITOR-06: deleted while editing; a save silently recreates the file.
+3. FR-VIEW-MMD-02: the mermaid SVG scrub of external images (needs a DOM).
+4. FR-VIEW-MD-04: the rendered placeholder for blocked external images (the
+   URL policy is tested).
+5. FR-EDITOR-14: own saves recorded as seen, `.env` saves never tracked.
+6. FR-HIDDEN-08: hidden files show a notice and stay out of tracking, git views
+   and the basket (the read-only rule is tested).
+7. FR-DESK-SEC-09: DevTools only unpackaged and never in the PDF window (main
+   and PDF window prefs; popups are tested).
+8. FR-OPS-01: the file actions menu appears only in edit mode and never for
+   protected or ignore-list files.
+9. FR-DESK-SET-01: the Allow editing confirm dialog and relaunch (its
+   `--read-only` effect is tested).
+10. FR-DIST-INST-04: the macOS app swap (`hdiutil`/`ditto`; the Linux path is
+    tested with a faked `uname`).
+
+**High (22): security, data loss, editing**
+
+- Web rendering safety: FR-VIEW-MD-04, FR-VIEW-MMD-02 (FR-VIEW-MD-01 is pinned
+  at the pipeline and URL-policy level).
+- Unsaved edits: FR-EDITOR-06, -07 (indicator and save dialog; the JSON check
+  is tested), -08 (Esc asks when unsaved; only the label is tested), -09, -12
+  (upload and insertion; asset naming is tested), -13, -14.
+- File operations UI: FR-OPS-01, FR-TREE-11, FR-TREE-13 (drag events and
+  confirm; the move plan is tested), FR-HIDDEN-08.
+- Desktop hardening and data: FR-DESK-SEC-09, FR-DESK-PDF-08 (main window
+  prefs), FR-DESK-BRG-06 (bridge timeouts), FR-DESK-SET-01, FR-DESK-SET-03
+  (atomic `window-state.json`; settings are tested), FR-DESK-LIFE-01 (single
+  instance). FR-DESK-SEC-02 to -08 and -12 are pinned with a fake `electron`
+  module (the fuses through the afterPack config, not a packaged binary).
 - Server: FR-CLI-07 (`--self-check`, CI only).
-- Installer: FR-DIST-INST-04 (macOS app swap) and the macOS uninstall
-  (FR-DIST-INST-06) need `hdiutil`/`ditto`; the Linux path is tested with a
-  faked `uname`.
+- Installer: FR-DIST-INST-04, -06 (macOS uninstall).
 
-**Medium**
+**Medium (60)**
 
-- FR-API-05 (missing UI 503), FR-CLI-01 (bind and uvicorn options, partial),
-  FR-CLI-04 (`DELTADECK_CHROME`).
-- Desktop lifecycle and UI: FR-DESK-SRV-01 (saving the port back), -08, -09
-  (dialog), -10,
-  FR-DESK-PDF-03, -07, FR-DESK-WIN-02, -03, -05, -07, FR-DESK-MENU-09, -10,
-  FR-DESK-NAV-01, FR-DIST-CI-05 (desktop version), FR-DIST-PYPI-03,
-  FR-DIST-INST-02 (macOS arch), -05 (icon, warnings), -07.
-- Live and navigation: FR-UI-01, FR-UI-07, FR-UI-20, FR-UI-21, FR-UI-25,
-  FR-UI-30, FR-CHANGES-03, FR-CHANGES-05, FR-CHANGES-10, FR-FIND-07,
-  FR-KEYS-01.
-- Viewers: FR-VIEW-TEXT-01, -02, FR-VIEW-CODE-04, -05, FR-VIEW-JSON-01,
-  -02, FR-VIEW-XLSX-01, FR-VIEW-CSV-03, FR-VIEW-MD-02, -03, -05, -06,
-  FR-VIEW-MMD-01, FR-HIDDEN-03, FR-HIDDEN-06, FR-HIDDEN-07, FR-REVIEW-02,
-  FR-PRINT-01, FR-EDITOR-02, -03, -11, -15.
+- Server and CLI: FR-API-05 (missing UI 503), FR-CLI-01 (bind and uvicorn
+  options, partial), FR-CLI-04 (`DELTADECK_CHROME`).
+- Live and navigation: FR-UI-01, -03 (routing beyond the history position),
+  -07, -20, -21, -25, -30, FR-CHANGES-03, -05, -10, FR-REVIEW-02, FR-KEYS-01,
+  FR-FIND-07.
+- Viewers: FR-VIEW-MD-02, -03, -05, -06, FR-VIEW-MMD-01, FR-VIEW-CODE-04, -05,
+  FR-VIEW-TEXT-01, -02, FR-VIEW-JSON-01, -02, FR-VIEW-CSV-03, FR-VIEW-XLSX-01,
+  FR-PRINT-01.
+- Editor and hidden files: FR-EDITOR-02, -03, -11, -15, FR-HIDDEN-03 (key
+  handling), -06, -07, FR-OPS-08 (focus return).
+- Desktop lifecycle and UI: FR-DESK-SRV-01 (saving the port back), -07 (log
+  rotation), -08, -09 (dialog), -10, FR-DESK-PDF-03, -07, FR-DESK-WIN-02, -03,
+  -05, -07, FR-DESK-MENU-09, -10, FR-DESK-NAV-01.
+- Packaging and installer: FR-DIST-CI-05 (desktop version), FR-DIST-PYPI-03,
+  FR-DIST-INST-01 (`--build`), -02 (macOS arch), -03 (retries), -05 (icon,
+  warnings), -07, -08 (dmg detach, INT/TERM).
 
-**Low**
+**Low (36)**
 
-- Shell chrome: FR-UI-05, -08, -09, -11, -15, -18, -19, -22 (their pure
-  parts are tested, the rendering is not),
-  FR-TREE-01, -03, -04, -05, -06, -10, -12, -15, -16, -17.
+- Shell chrome: FR-UI-05, -08, -09, -11, -15, -18, -19, -22 (their pure parts
+  are tested, the rendering is not), FR-TREE-01, -03, -04, -05, -10, -12, -15,
+  -16, -17.
 - Viewers: FR-VIEW-MD-07, FR-VIEW-TOC-01, FR-VIEW-SVG-01, -02,
   FR-VIEW-TEXT-03, FR-VIEW-CSV-06, FR-VIEW-PDF-01, FR-VIEW-IMG-01,
   FR-VIEW-BIN-01, FR-FIND-08.
