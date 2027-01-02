@@ -1345,3 +1345,53 @@ run as before (R7).
   toc.tsx, whats-new.tsx and use-change-tracker.ts removed from the baseline; check-test-imports ok;
   web 374/374 tests (5 new test files), lint 121 warnings, typegen, tsc and build pass; desktop 27/27
   tests, typecheck passes.
+
+## W5
+
+CSS partials, scroll offsets with one source, and `@typescript-eslint/no-magic-numbers` as an error
+for `web/src`. No user-visible text, aria, keyboard handling, DOM structure or effect order changed.
+
+**CSS partials.** `web/src/app/globals.css` now only imports, in the old order: `tailwindcss`,
+`tw-animate-css`, `shadcn/tailwind.css`, then `web/src/styles/` `theme.css` (the `@plugin`, the dark
+variant, `@theme`, `:root` / `.dark` tokens, `@layer base`), `scroll-offsets.css` (step 2),
+`viewer.css`, `changes.css`, `markdown.css`, `diagrams.css`, `print.css`, `highlights.css`, `pdf.css`,
+`panels.css`. Each partial is a contiguous slice of the old file, cut at its section comments; the
+order comment at the top of globals.css says why the order matters (R8: the print cascade and the
+headless-Chrome PDF export of /print). `components.json` keeps pointing shadcn at globals.css.
+
+**Scroll offsets.** The TS constants are the source: `CHANGE_SCROLL_OFFSET_PX` (96,
+lib/constants/layout.ts) and `STICKY_OFFSET_PX` (72, lib/layout/constants.ts, the offset stickyScroll
+keeps a heading at, which the old 4.5rem heading scroll margin already matched).
+`styles/scroll-offsets.css` holds their rem values as `--change-scroll-offset` (6rem) and
+`--heading-scroll-offset` (4.5rem); the five `scroll-margin-top` rules use the variables, and
+`test/layout/scroll-offsets.test.ts` fails if a value drifts (px = rem × 16). New row NFR-LIMIT-WEB-35.
+
+**Magic numbers.** The 47 warnings before W5 are down to one: `app-shell.tsx` `slice(0, 200)` (the
+search-highlight cap). W4a is splitting that file in parallel, so it is left alone; an override keeps
+the rule a warning for that one file, with a comment to drop it after the split.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| W5 | app/globals.css (663 lines) | split into styles/{theme,viewer,changes,markdown,diagrams,print,highlights,pdf,panels}.css, imported in the same order | Needed: all of it (the compiled CSS is byte-identical). Depends on it: layout.tsx import; highlights.test.ts read it. Breaks: nothing if the order holds (R8). Shorter: each partial holds one feature's rules | highlights.test.ts scans every partial (change-word lives in changes.css); comments in code-theme-pref.ts, highlights.ts, render.ts, print/layout.ts; docs/pdf-export.md; FR-PRINT-01, NFR-A11Y-07 refs; site/src/app/globals.css comment | FR-PRINT-*, FR-VIEW-MD-*, NFR-A11Y-07 |
+| W5 | the 6rem / 4.5rem `scroll-margin-top` literals (×3, ×2) | `var(--change-scroll-offset)` / `var(--heading-scroll-offset)` from styles/scroll-offsets.css | Duplicate values with a TS twin and only a comment pinning them; now one source plus a test | lib/constants/layout.ts and lib/layout/constants.ts comments; FR-VIEW-MD-02 ref | FR-VIEW-MD-02, -09, NFR-LIMIT-WEB-35 |
+| W5 | find-bar.tsx 229; use-find.ts 300; folder-view.tsx 15; blame-view.tsx 1000, 7; toc-list.tsx 0.5 | local IME_COMPOSING_KEY_CODE, LATE_PICK_MS, RECENT_FILES_LIMIT, SHORT_SHA_LENGTH, ROW_PAD_REM; `MS_PER_SECOND` | Named where used (one user each) | — | FR-FIND-*, FR-UI-*, FR-GIT-*, FR-VIEW-TOC-* |
+| W5 | use-events.ts 1000 / 30000; use-highlight.ts 2000, 1000, 10, 9, `h / 3`, 120; use-pan-zoom.ts 0.01, 48, 0.25, 0.5 (×4), 1e-4, 16, ±60, 0.01 / 0.005, deltaMode 1 / 2 | local SSE_RETRY_BASE_MS / SSE_RETRY_MAX_MS; MAX_HIGHLIGHT_RANGES, PHRASE_SCORE, DISTINCT_TERM_SCORE, OVERLAP_SCORE, SCROLL_TARGET_DIVISOR, HIGHLIGHT_APPLY_DEBOUNCE_MS; MIN_FIT_SCALE, MIN_VISIBLE_PX, MIN_VISIBLE_SHARE, OVERFLOW_SLACK_PX, FIT_SNAP_SCALE_EPS, WHEEL_LINE_PX, WHEEL_DELTA_CLAMP, PINCH_ZOOM_RATE, WHEEL_ZOOM_RATE; `WheelEvent.DOM_DELTA_LINE` / `DOM_DELTA_PAGE` | Named where used. `h / 3` keeps the division (a divisor constant, not `h * (1/3)`, which could differ in the last bit) | NFR-LIMIT-WEB-26, -33 refs | NFR-LIMIT-WEB-26, -32, -33, FR-VIEW-SVG-01, FR-VIEW-MD-08 |
+| W5 | charCodeAt literals 9 / 10 / 13, 0xd800 / 0xdbff, 0x10ffff (×2), `toString(16)` in find/core.ts, highlight/code-window.ts, outline/csharp/tokenize.ts, outline/html.ts, edit/complete.ts | new lib/constants/chars.ts (TAB_CODE, LF_CODE, CR_CODE, HIGH_SURROGATE_MIN/MAX, MAX_CODE_POINT, HEX_RADIX); tokenize.ts `i += 3` → NULL_ASSIGN.length; complete.ts `/ 3` → PARENT_SEGMENT.length | Shared by five tested modules (no imports, alias-free) | — | FR-FIND-*, FR-VIEW-OUT-*, FR-EDITOR-* (link completion) |
+| W5 | highlight/code-lines.ts:HIGHLIGHT_MAX_BYTES | moved to lib/highlight/constants.ts | Feature limit belongs in the feature constants | code-block, code-viewer, code-lines, json-viewer, text-viewer imports; NFR-LIMIT-WEB-01 ref | NFR-LIMIT-WEB-01, FR-VIEW-CODE-* |
+| W5 | changes/change-rules.ts:DOCX_MAX | moved to lib/changes/constants.ts. CONTENT_MAX stays in change-rules.ts: app-shell.tsx imports it and W4a owns that file (no re-export shims, §1.4) | Feature limit belongs in the feature constants | change-rules.ts, change-rules.test.ts; NFR-LIMIT-WEB-17, NFR-LIMIT-DOCX-01, NFR-LIMIT-DUP-02 refs | NFR-LIMIT-WEB-17, NFR-LIMIT-DUP-02 |
+| W5 | print/layout.ts:PAPER, PaperKey, MARGIN, MM; `contentHmm / 3` | PAPER / PaperKey / MARGIN / MM moved to lib/print/constants.ts (MM = CSS_PX_PER_INCH / MM_PER_INCH, the same 96 / 25.4); local LEAD_MAX_PAGE_DIVISOR | Only layout.ts uses them; the geometry table sits with the other feature constants | layout.ts; NFR-LIMIT-PDF-03, NFR-LIMIT-DUP-06 refs | FR-PRINT-03, NFR-LIMIT-PDF-03 |
+| W5 | web/eslint.config.mjs no-magic-numbers "warn" | "error" for src/** (off in constants modules); app-shell.tsx overridden to "warn" until W4a | Final step of §5 | docs/development.md ESLint paragraph | — |
+
+**Verification (W5).**
+- **Compiled CSS:** after the split the built stylesheet is byte-identical to the one built from
+  8b1b8e1 (`cmp` of `out/_next/static/chunks/*.css`, 158,047 B, same chunk hash). After the
+  scroll-offset step the only differences (rule-by-rule diff) are one new
+  `:root{--change-scroll-offset:6rem;--heading-scroll-offset:4.5rem}` rule and the five
+  `scroll-margin-top` values written as `var(...)`; rules and their order are otherwise unchanged.
+- **Print / PDF (R8):** the print and PDF rules compile to the same bytes in the same order, and the
+  only CSS change (scroll-margin-top) has no effect on printed layout. The print JS keeps the same
+  values (PAPER literal unchanged, MM computed by the same 96 / 25.4 division). No separate PDF byte
+  comparison was run.
+- **Checks:** web 412/412 tests (2 new: scroll-offsets), lint 0 errors / 4 warnings (50 before),
+  typegen, tsc and build pass; check-sizes passes (2 baselined offenders, unchanged); check-test-imports
+  ok (232 files). pytest and desktop not run (untouched).
