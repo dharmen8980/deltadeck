@@ -39,16 +39,14 @@ import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { useAsync, type AsyncState } from "@/hooks/use-async";
 import { useEditSession } from "@/hooks/shell/use-edit-session";
 import { useUnsavedGuard } from "@/hooks/shell/use-unsaved-guard";
+import { useHidingSync, useViewTree } from "@/hooks/shell/use-hiding-sync";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
 import { emitHiddenChanged } from "@/lib/hiding/events";
-import { clearOptimistic, pruneOptimistic, useOptimisticHidden } from "@/lib/hiding/optimistic";
-import { setHidingState } from "@/lib/hiding/state-store";
-import { setGitIgnored } from "@/lib/hiding/git-ignored";
 import { goBack, goForward, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/tree/use-tree";
-import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
+import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type ChangeEvent, type FileInfo, type FileKind } from "@/lib/api";
 import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, startOpening } from "@/lib/files/file-cache";
 import { remapPath } from "@/lib/changes/change-rules";
 import { loadFileInfo } from "@/lib/files/load-file-info";
@@ -67,7 +65,7 @@ import { changedOnlyPref, kindsPref, NO_KINDS, sortPref } from "@/lib/prefs/side
 import { FindController } from "@/components/find/find-controller";
 import { configureRootsClient } from "@/lib/roots/roots-api";
 import { ancestors, basename, dirname, folderOf } from "@/lib/files/paths";
-import { buildTree, findDir, topLevelDirs, withoutHidden, type SortMode } from "@/lib/files/tree";
+import { findDir, topLevelDirs, type SortMode } from "@/lib/files/tree";
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 
@@ -247,21 +245,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
 
   useConfigClients(initialConfig, config, setConfig);
 
-  // ---------- hidden-file settings (per folder, kept by the server: /api/hiding) ----------
-  const hidingRoot = config && !config.no_root ? (config.root_path ?? null) : null;
-  useEffect(() => {
-    setHidingState(null);
-    clearOptimistic();
-  }, [hidingRoot]);
-  const onHidingEvent = useCallback(
-    (state: HidingState) => {
-      if (state.root !== hidingRoot) return;
-      forgetFileInfo();
-      setHidingState(state);
-      emitHiddenChanged(state.client ?? null);
-    },
-    [hidingRoot],
-  );
+  const { hidingRoot, onHidingEvent } = useHidingSync(config);
 
   const changeKinds = useCallback((k: FileKind[]) => kindsPref.set(k), []);
   const changeSort = useCallback((s: SortMode) => sortPref.set(s), []);
@@ -277,18 +261,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   );
   useEffect(() => flushPending(route.path), [route.path, flushPending]);
 
-  // Hides just asked for leave the sidebar at once; the server's tree drops them a moment later.
-  const optimistic = useOptimisticHidden();
-  useEffect(() => {
-    if (!tree) return;
-    pruneOptimistic(tree);
-    setGitIgnored(tree);
-  }, [tree]);
-  const viewTree = useMemo(
-    () => (tree ? withoutHidden(tree, optimistic.paths) : null),
-    [tree, optimistic],
-  );
-  const root = useMemo(() => (viewTree ? buildTree(viewTree) : null), [viewTree]);
+  const { viewTree, root } = useViewTree(tree);
   const rootName = config?.root_name ?? "DeltaDeck";
 
   const { confirmLeave, onLeave, reloadIntoNewRoot } = useUnsavedGuard(session, route.path, config?.root_name);
@@ -576,7 +549,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // A file created from the UI opens straight in the editor once its info has loaded.
   useEffect(() => {
     if (!pendingEdit || route.path !== pendingEdit || fileState.data?.path !== pendingEdit) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPendingEdit(null);
     if (!edit) startEdit();
   }, [pendingEdit, route.path, fileState.data, edit, startEdit]);
