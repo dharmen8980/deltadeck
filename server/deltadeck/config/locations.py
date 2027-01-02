@@ -36,5 +36,4 @@ def default_data_dir(repo: Path = REPO_DIR) -> str:
 
 
 DEFAULT_UI_DIR = find_ui_dir()
-# editing (tier 3, on unless --read-only)
 DEFAULT_DATA_DIR = default_data_dir()

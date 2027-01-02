@@ -1044,6 +1044,8 @@ server, tests, scripts, desktop, packaging, workflows or docs imports `deltadeck
 | S6 | conftest patch `app_mod.search_index_dir` | `services_mod.search_index_dir` (R1) | build_services reads it at call time; proven live (a raising stub failed search/test_storage) | conftest | NFR-PERF-IDX-* |
 | S6 | ruff baseline `app.py` I001 ×2, `cli.py` I001 ×2, `config.py` UP037 ×2, `file_routes.py` BLE001; size baseline `roots.py` 304 | removed | Files gone or findings fixed (the xlsx catch-all got a `noqa` with its reason) | — | — |
 | S6 | plan item "add `deltadeck.tree`, `watch`, `hiding` imports to self_check" | not added | `api.app` imports all three eagerly (through services and lifespan), so the existing `from .api import app` already fails if one is missing; the frozen build's self-check passed | — | FR-CLI-07 |
+| S6 (review) | `api/file_routes.py` local `get(path)` wrapper around `read_route(app, path)` | removed; the seven routes use `@read_route(app, …)` (plan §3.1 row) | A one-line alias of the shared helper; same paths, methods and route names (route table compared before / after) | — | FR-READ-01…08 |
+| S6 (review) | the `# editing (tier 3, …)` comment copied into `config/locations.py` | removed | It labels the editing defaults, which live in `config/defaults.py` (kept there) | — | — |
 
 **Verification (S6).**
 - **Import cycles:** all 150 `deltadeck` modules import alone in a fresh interpreter; `python -X importtime

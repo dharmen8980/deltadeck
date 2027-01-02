@@ -57,9 +57,6 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
     """Ignored, user-, dot- and git-hidden files are readable by every route here. Denied files only by
     /api/file, /api/content and /api/text, with reveal=1 on a same-site request while reveal is
     enabled (no-store; read-only but for .env files while editing is on); every other route refuses them."""
-    def get(path: str):
-        return read_route(app, path)
-
     def hidden_reason(rel: str) -> str | None:
         return store.hidden_reason(rel) if store is not None else guard.hidden_reason(rel)
 
@@ -87,12 +84,12 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
             out["editable"] = True  # a .env file: the editor saves it (Editor.save, no history kept)
         return out
 
-    @get(API_FILE)
+    @read_route(app, API_FILE)
     def api_file(request: Request, path: str | None = None, reveal: str = "0"):
         r, st, revealed = gate(request, path, reveal)
         return reply(meta(r.rel, r.real, st, revealed), revealed)
 
-    @get(API_CONTENT)
+    @read_route(app, API_CONTENT)
     def api_content(request: Request, path: str | None = None, reveal: str = "0"):
         r, st, revealed = gate(request, path, reveal)
         if st.st_size > CONTENT_MAX:
@@ -104,7 +101,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
                       "size": len(data), "truncated": False, "sha256": sha256_hex(data),
                       "mtime": st.st_mtime_ns / 1e9}, revealed)
 
-    @get(API_TEXT)
+    @read_route(app, API_TEXT)
     def api_text(request: Request, path: str | None = None, start: int | None = Query(None, ge=0),
                  length: int | None = Query(None, ge=0), line: int | None = Query(None, ge=1), reveal: str = "0"):
         r, st, revealed = gate(request, path, reveal)
@@ -114,7 +111,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
             out["line"] = line
         return reply(out, revealed)
 
-    @get(API_RAW)
+    @read_route(app, API_RAW)
     def api_raw(request: Request, path: str | None = None):
         r, st = guard.resolve_file(path, allow="ignored")
         name = os.path.basename(r.rel)
@@ -136,7 +133,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
             return Response(status_code=304, headers={k: v for k, v in res.headers.items() if k in keep})
         return res
 
-    @get(API_CSV)
+    @read_route(app, API_CSV)
     def api_csv(path: str | None = None, offset: int = Query(0, ge=0, le=PAGE_OFFSET_MAX)):
         """The header and one page of data rows from data row `offset` (0-based)."""
         r, _st = guard.resolve_file(path, allow="ignored")
@@ -145,7 +142,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
             return detail(400, "not a csv/tsv file")
         return {"path": r.rel, **read_csv(r.real, ext, offset)}
 
-    @get(API_XLSX)
+    @read_route(app, API_XLSX)
     def api_xlsx(path: str | None = None, sheet: int = Query(0, ge=0, le=100_000),
                  offset: int = Query(0, ge=0, le=PAGE_OFFSET_MAX)):
         """Every sheet's name and row count, and one page of sheet `sheet` (index, clamped)."""
@@ -157,7 +154,7 @@ def register_file_routes(app: FastAPI, settings: Settings, guard: PathGuard, pdf
         except Exception as e:  # noqa: BLE001 - a corrupt workbook raises anything
             return detail(422, f"could not read workbook: {type(e).__name__}")
 
-    @get(API_DOCX)
+    @read_route(app, API_DOCX)
     def api_docx(path: str | None = None, fmt: str = Query("html", alias="format")):
         """A .docx converted once (cached): sanitized HTML for display plus markdown (search, change
         tracking). format=markdown skips the HTML and the images (the change tracker's fetch)."""
