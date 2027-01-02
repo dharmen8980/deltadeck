@@ -33,12 +33,12 @@ import { HiddenFilesButton } from "@/components/hiding/hidden-files-button";
 import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed } from "@/components/hiding/protected-file";
 import { FolderView, HomeView } from "@/components/folder-view";
 import { MenuFolderPick, NoRootView, RootSwitcher } from "@/components/root-switcher";
-import { reloadHome } from "@/lib/roots/reload-home";
 import { useConfigClients } from "@/hooks/shell/use-config-clients";
 import { SearchDialog, type SearchTarget } from "@/components/search/search-dialog";
 import { ViewerError, ViewerLoading } from "@/components/viewers/common";
 import { useAsync, type AsyncState } from "@/hooks/use-async";
 import { useEditSession } from "@/hooks/shell/use-edit-session";
+import { useUnsavedGuard } from "@/hooks/shell/use-unsaved-guard";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
@@ -46,7 +46,7 @@ import { emitHiddenChanged } from "@/lib/hiding/events";
 import { clearOptimistic, pruneOptimistic, useOptimisticHidden } from "@/lib/hiding/optimistic";
 import { setHidingState } from "@/lib/hiding/state-store";
 import { setGitIgnored } from "@/lib/hiding/git-ignored";
-import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
+import { goBack, goForward, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/tree/use-tree";
 import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
 import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, startOpening } from "@/lib/files/file-cache";
@@ -55,7 +55,7 @@ import { loadFileInfo } from "@/lib/files/load-file-info";
 import { missingAny, remappedExpanded, toggledExpanded, withExpanded } from "@/lib/shell/expanded";
 import { openFileChange, touchedPaths } from "@/lib/shell/live-event";
 import { searchRoute } from "@/lib/shell/search-route";
-import { documentTitle, hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-session";
+import { hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-session";
 import { canBlame, replacedCachedVersion, type ShownVersion } from "@/lib/shell/file-version";
 import { editMaxBytes } from "@/lib/edit/edit-api";
 import { isEditable } from "@/lib/edit/editor-lang";
@@ -232,12 +232,10 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const editMax = editMaxBytes(config);
   const { flushPending, rename: renameChanges, expectOwnWrite, ownSave, onSeenEvent, resync: resyncChanges } = changes;
   const session = useEditSession({ expectOwnWrite, bumpReload });
-  const { edit, setEdit, dirty, setDirty, begin, dirtyRef, editRef, editorRef, exitEdit, requestExit, unsaved, setUnsaved, savingForExit, pendingEdit, setPendingEdit } = session;
+  const { edit, setEdit, dirty, setDirty, begin, dirtyRef, editRef, editorRef, requestExit, unsaved, savingForExit, pendingEdit, setPendingEdit } = session;
   const pathRef = useRef(route.path);
   const hashRef = useRef(route.hash);
   const configRef = useRef(config);
-  /** set right before a deliberate reload into another folder (skips the beforeunload prompt) */
-  const leavingRef = useRef(false);
   useEffect(() => {
     pathRef.current = route.path;
     hashRef.current = route.hash;
@@ -264,20 +262,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     },
     [hidingRoot],
   );
-
-  /** Unsaved edits are lost on a folder switch: ask first. */
-  const confirmLeave = useCallback(() => {
-    const e = editRef.current;
-    if (!e || !dirtyRef.current) return true;
-    return window.confirm(`${basename(e.path)} has unsaved changes. Switch folders and discard them?`);
-  }, []);
-  const onLeave = useCallback(() => {
-    leavingRef.current = true;
-  }, []);
-  const reloadIntoNewRoot = useCallback(() => {
-    leavingRef.current = true;
-    reloadHome();
-  }, []);
 
   const changeKinds = useCallback((k: FileKind[]) => kindsPref.set(k), []);
   const changeSort = useCallback((s: SortMode) => sortPref.set(s), []);
@@ -307,37 +291,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const root = useMemo(() => (viewTree ? buildTree(viewTree) : null), [viewTree]);
   const rootName = config?.root_name ?? "DeltaDeck";
 
-  useEffect(() => {
-    document.title = documentTitle(route.path, config?.root_name, !!edit && dirty);
-  }, [route.path, config?.root_name, edit, dirty]);
-
-  // While editing: guard in-app navigation, and the tab itself when there are unsaved changes.
-  const isEditing = edit !== null;
-  useEffect(() => {
-    if (!isEditing) return;
-    return setNavigationGuard((proceed) => {
-      if (!dirtyRef.current) {
-        exitEdit();
-        return true;
-      }
-      setUnsaved({ proceed, leaving: editRef.current?.path ?? "" });
-      return false;
-    });
-  }, [isEditing, exitEdit]);
-  useWindowEvent(
-    "beforeunload",
-    useCallback((e: BeforeUnloadEvent) => {
-      if (leavingRef.current) return;
-      e.preventDefault();
-      e.returnValue = "";
-    }, []),
-    { enabled: !!edit && dirty },
-  );
-
-  // If the route moved away from the edited file without the guard (forced), drop the session.
-  useEffect(() => {
-    if (edit && !showsSession(edit, route.path)) exitEdit();
-  }, [edit, route.path, exitEdit]);
+  const { confirmLeave, onLeave, reloadIntoNewRoot } = useUnsavedGuard(session, route.path, config?.root_name);
 
   // Auto-expand the folders leading to the open file (adjusting state during render).
   const [autoFor, setAutoFor] = useState<string | null>(null);
