@@ -40,17 +40,18 @@ import { useAsync, type AsyncState } from "@/hooks/use-async";
 import { useEditSession } from "@/hooks/shell/use-edit-session";
 import { useUnsavedGuard } from "@/hooks/shell/use-unsaved-guard";
 import { useHidingSync, useViewTree } from "@/hooks/shell/use-hiding-sync";
+import { useSidebarState } from "@/hooks/shell/use-sidebar-state";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
 import { useEvents } from "@/hooks/use-events";
 import { emitHiddenChanged } from "@/lib/hiding/events";
 import { goBack, goForward, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/tree/use-tree";
-import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type ChangeEvent, type FileInfo, type FileKind } from "@/lib/api";
+import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type ChangeEvent, type FileInfo } from "@/lib/api";
 import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, startOpening } from "@/lib/files/file-cache";
 import { remapPath } from "@/lib/changes/change-rules";
 import { loadFileInfo } from "@/lib/files/load-file-info";
-import { missingAny, remappedExpanded, toggledExpanded, withExpanded } from "@/lib/shell/expanded";
+import { remappedExpanded, withExpanded } from "@/lib/shell/expanded";
 import { openFileChange, touchedPaths } from "@/lib/shell/live-event";
 import { searchRoute } from "@/lib/shell/search-route";
 import { hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-session";
@@ -60,12 +61,10 @@ import { isEditable } from "@/lib/edit/editor-lang";
 import { isMacPlatform, isTypingTarget, modalOpen } from "@/lib/keys/keys";
 import { APP_COMMAND_EVENT, appKeyAction, isAppCommand, type AppCommand } from "@/lib/keys/app-keys";
 import { menuEchoFilter } from "@/lib/find/keys";
-import { usePref } from "@/lib/prefs/prefs";
-import { changedOnlyPref, kindsPref, NO_KINDS, sortPref } from "@/lib/prefs/sidebar-prefs";
 import { FindController } from "@/components/find/find-controller";
 import { configureRootsClient } from "@/lib/roots/roots-api";
 import { ancestors, basename, dirname, folderOf } from "@/lib/files/paths";
-import { findDir, topLevelDirs, type SortMode } from "@/lib/files/tree";
+import { findDir, topLevelDirs } from "@/lib/files/tree";
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 
@@ -212,10 +211,8 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const { tree, loading, error, refresh } = useTree();
   const { setOpen, setOpenMobile, isMobile } = useSidebar();
   const [config, setConfig] = useState<AppConfig | null>(initialConfig);
-  const sort = usePref(sortPref, "name");
-  const kinds = usePref(kindsPref, NO_KINDS);
-  const [filter, setFilter] = useState("");
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const sidebarState = useSidebarState(route.path);
+  const { sort, setFilter, setExpanded } = sidebarState;
   const [searchOpen, setSearchOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const bumpReload = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -224,7 +221,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const changes = useChangeTracker(config?.seen_enabled ? config.root_path : null, tree);
   // ---------- read-only git views (uncommitted changes, last commit, blame) ----------
   const git = useGitState(Boolean(config?.git_enabled), tree?.version);
-  const changedOnly = usePref(changedOnlyPref, false);
   // ---------- editing (tier 3, only when the server says so) ----------
   const editEnabled = Boolean(config?.edit_enabled && config.edit_token);
   const editMax = editMaxBytes(config);
@@ -247,9 +243,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
 
   const { hidingRoot, onHidingEvent } = useHidingSync(config);
 
-  const changeKinds = useCallback((k: FileKind[]) => kindsPref.set(k), []);
-  const changeSort = useCallback((s: SortMode) => sortPref.set(s), []);
-  const changeChangedOnly = useCallback((on: boolean) => changedOnlyPref.set(on), []);
   // Leaving a file (to another file, a folder or home) records the version that was on screen.
   // A route effect, not an unmount cleanup: StrictMode re-runs cleanups.
   const onSaved = useCallback(
@@ -266,14 +259,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
 
   const { confirmLeave, onLeave, reloadIntoNewRoot } = useUnsavedGuard(session, route.path, config?.root_name);
 
-  // Auto-expand the folders leading to the open file (adjusting state during render).
-  const [autoFor, setAutoFor] = useState<string | null>(null);
-  if (autoFor !== route.path) {
-    setAutoFor(route.path);
-    const anc = ancestors(route.path);
-    if (missingAny(expanded, anc)) setExpanded((prev) => withExpanded(prev, anc));
-  }
-
   // Scroll to the top when switching files (unless a hash/hl target will scroll for us).
   const lastPath = useRef(route.path);
   useEffect(() => {
@@ -282,10 +267,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
       if (!hashRef.current && !route.hl) window.scrollTo({ top: 0 });
     }
   }, [route.path, route.hl]);
-
-  const onToggle = useCallback((path: string, open: boolean) => {
-    setExpanded((prev) => toggledExpanded(prev, path, open));
-  }, []);
 
   const onOpen = useCallback(
     (path: string) => {
@@ -681,19 +662,19 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
               </>
             }
             sort={sort}
-            onSortChange={changeSort}
-            kinds={kinds}
-            onKindsChange={changeKinds}
-            filter={filter}
+            onSortChange={sidebarState.changeSort}
+            kinds={sidebarState.kinds}
+            onKindsChange={sidebarState.changeKinds}
+            filter={sidebarState.filter}
             onFilterChange={setFilter}
-            expanded={expanded}
-            onToggle={onToggle}
+            expanded={sidebarState.expanded}
+            onToggle={sidebarState.onToggle}
             activePath={route.path}
             onOpen={onOpen}
             changed={changes.enabled ? changes.changed : EMPTY_SET}
             changesEnabled={changes.enabled}
-            changedOnly={changedOnly}
-            onChangedOnlyChange={changeChangedOnly}
+            changedOnly={sidebarState.changedOnly}
+            onChangedOnlyChange={sidebarState.changeChangedOnly}
             onMarkAllSeen={changes.markAllSeen}
             onClearHistory={changes.clearHistory}
             onOpenGit={onOpenGit}
