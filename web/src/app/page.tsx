@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/components/shell/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Page() {

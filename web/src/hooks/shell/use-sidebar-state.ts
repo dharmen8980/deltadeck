@@ -35,3 +35,5 @@ export function useSidebarState(routePath: string) {
 
   return { sort, kinds, changedOnly, changeSort, changeKinds, changeChangedOnly, filter, setFilter, expanded, setExpanded, onToggle };
 }
+
+export type SidebarState = ReturnType<typeof useSidebarState>;
