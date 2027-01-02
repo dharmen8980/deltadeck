@@ -31,9 +31,23 @@ export interface PanZoomOptions {
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 8;
 const ZOOM_STEP = 1.25;
+/** fitView never scales below this, however small the viewport. */
+const MIN_FIT_SCALE = 0.01;
+/** looseAxis keeps this much content visible: at least MIN_VISIBLE_PX or a share of the viewport. */
+const MIN_VISIBLE_PX = 48;
+const MIN_VISIBLE_SHARE = 0.25;
+/** Sub-pixel slack before content counts as overflowing the padded viewport. */
+const OVERFLOW_SLACK_PX = 0.5;
+/** A view this close to the fitted one (scale; x/y within 1 px) snaps back to "fitted". */
+const FIT_SNAP_SCALE_EPS = 1e-4;
+/** Wheel: px per line (deltaMode line), per-event clamp, and zoom rate per px (pinch / wheel). */
+const WHEEL_LINE_PX = 16;
+const WHEEL_DELTA_CLAMP = 60;
+const PINCH_ZOOM_RATE = 0.01;
+const WHEEL_ZOOM_RATE = 0.005;
 
 function fitView(size: Size, w: number, h: number, pad: number, maxFit: number): View {
-  const s = Math.max(Math.min((size.w - 2 * pad) / w, (size.h - 2 * pad) / h, maxFit), 0.01);
+  const s = Math.max(Math.min((size.w - 2 * pad) / w, (size.h - 2 * pad) / h, maxFit), MIN_FIT_SCALE);
   return { s, x: (size.w - w * s) / 2, y: (size.h - h * s) / 2 };
 }
 
@@ -55,7 +69,7 @@ function clampAxis(pos: number, len: number, avail: number, pad: number, from?: 
 
 /** Loose limit (zooming in, resizes): only keep part of the content visible, so zoom stays anchored. */
 function looseAxis(pos: number, len: number, avail: number): number {
-  const keep = Math.min(len, Math.max(48, avail * 0.25));
+  const keep = Math.min(len, Math.max(MIN_VISIBLE_PX, avail * MIN_VISIBLE_SHARE));
   return Math.min(Math.max(pos, keep - len), avail - keep);
 }
 
@@ -114,10 +128,10 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>, opts: PanZoomOpti
   const overflows =
     !!view &&
     !!size &&
-    (view.x < padding - 0.5 ||
-      view.y < padding - 0.5 ||
-      view.x + W * view.s > size.w - padding + 0.5 ||
-      view.y + H * view.s > size.h - padding + 0.5);
+    (view.x < padding - OVERFLOW_SLACK_PX ||
+      view.y < padding - OVERFLOW_SLACK_PX ||
+      view.x + W * view.s > size.w - padding + OVERFLOW_SLACK_PX ||
+      view.y + H * view.s > size.h - padding + OVERFLOW_SLACK_PX);
   const canPan = !!view && (panAtFit || (!fitted && overflows));
 
   const apply = useCallback(
@@ -125,7 +139,7 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>, opts: PanZoomOpti
       if (!size || !fit) return;
       setAnimate(anim);
       // landing back on the fitted scale snaps to "fitted" (follows resizes again)
-      if (Math.abs(next.s - fit.s) < 1e-4 && Math.abs(next.x - fit.x) < 1 && Math.abs(next.y - fit.y) < 1) setFree(null);
+      if (Math.abs(next.s - fit.s) < FIT_SNAP_SCALE_EPS && Math.abs(next.x - fit.x) < 1 && Math.abs(next.y - fit.y) < 1) setFree(null);
       else setFree(clampView(next, size, mode, view ?? undefined));
     },
     [size, fit, view, clampView],
@@ -179,12 +193,12 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>, opts: PanZoomOpti
       if (wheel === "modifier" && !zoomGesture) return; // plain wheel keeps scrolling the page
       e.preventDefault();
       let dy = e.deltaY;
-      if (e.deltaMode === 1) dy *= 16;
-      else if (e.deltaMode === 2) dy *= el.clientHeight;
+      if (e.deltaMode === WheelEvent.DOM_DELTA_LINE) dy *= WHEEL_LINE_PX;
+      else if (e.deltaMode === WheelEvent.DOM_DELTA_PAGE) dy *= el.clientHeight;
       if (!zoomGesture && Math.abs(e.deltaX) > Math.abs(dy)) dy = e.deltaX;
-      dy = clamp(dy, -60, 60);
+      dy = clamp(dy, -WHEEL_DELTA_CLAMP, WHEEL_DELTA_CLAMP);
       const r = el.getBoundingClientRect();
-      latest.current.zoomBy(Math.exp(-dy * (zoomGesture ? 0.01 : 0.005)), e.clientX - r.left, e.clientY - r.top, false);
+      latest.current.zoomBy(Math.exp(-dy * (zoomGesture ? PINCH_ZOOM_RATE : WHEEL_ZOOM_RATE)), e.clientX - r.left, e.clientY - r.top, false);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);

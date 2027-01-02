@@ -4,6 +4,17 @@ import { useEffect, type RefObject } from "react";
 import { clearHighlight, setHighlight } from "@/lib/highlight/highlights";
 import { stickyScroll } from "@/lib/layout/sticky-scroll";
 
+/** Stop collecting ranges past this many (a common word in a long file). */
+const MAX_HIGHLIGHT_RANGES = 2000;
+/** bestRange block scores: the whole phrase, then each distinct term, then the hint's word overlap (0-1). */
+const PHRASE_SCORE = 1000;
+const DISTINCT_TERM_SCORE = 10;
+const OVERLAP_SCORE = 9;
+/** The best range is scrolled to a third of the viewport height from the top (height / 3). */
+const SCROLL_TARGET_DIVISOR = 3;
+/** Re-apply after the content stops changing for this long. */
+const HIGHLIGHT_APPLY_DEBOUNCE_MS = 120;
+
 function queryTerms(q: string): string[] {
   const terms = q
     .split(/\s+/)
@@ -35,7 +46,7 @@ function collectRanges(root: HTMLElement, terms: string[]): Range[] {
           i = text.indexOf(t, i + t.length);
         }
       }
-      if (ranges.length > 2000) break;
+      if (ranges.length > MAX_HIGHLIGHT_RANGES) break;
     }
   };
   tryTerms(terms);
@@ -81,7 +92,7 @@ function bestRange(ranges: Range[], terms: string[], hint: string): Range | null
         const have = new Set(words(text));
         overlap = hintWords.filter((w) => have.has(w)).length / hintWords.length;
       }
-      score = (phrase && text.includes(phrase) ? 1000 : 0) + distinct * 10 + overlap * 9;
+      score = (phrase && text.includes(phrase) ? PHRASE_SCORE : 0) + distinct * DISTINCT_TERM_SCORE + overlap * OVERLAP_SCORE;
       seen.set(el, score);
     }
     if (score > bestScore) {
@@ -124,7 +135,7 @@ export function useHighlight(
       target = bestRange(ranges, terms, hint);
       if (target && !stopScroll) {
         stopScroll = stickyScroll(root, () => target?.getBoundingClientRect() ?? null, {
-          offset: (h) => h / 3,
+          offset: (h) => h / SCROLL_TARGET_DIVISOR,
           onDone: () => {
             userMoved = true;
           },
@@ -134,7 +145,7 @@ export function useHighlight(
     apply();
     const obs = new MutationObserver(() => {
       if (timer) clearTimeout(timer);
-      timer = setTimeout(apply, 120);
+      timer = setTimeout(apply, HIGHLIGHT_APPLY_DEBOUNCE_MS);
     });
     obs.observe(root, { childList: true, subtree: true, characterData: true });
     return () => {
