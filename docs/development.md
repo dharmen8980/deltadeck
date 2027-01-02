@@ -315,9 +315,11 @@ node scripts/check-test-imports.mjs     # modules reached from web/test import r
   counts per file and rule with `scripts/ruff-baseline.json`, the same way:
   new or grown findings fail, smaller counts need `--update`. `uv run ruff check
   <file>` shows the findings.
-- **ESLint (web):** `max-lines` (250, tests 400) and
-  `@typescript-eslint/no-magic-numbers` (allows -1, 0, 1, 2, array indexes,
-  default values, enums and named constants) are warnings. The rules web and
+- **ESLint (web):** `max-lines` (250, tests 400) is a warning.
+  `@typescript-eslint/no-magic-numbers` is an error in `web/src` (allows -1, 0,
+  1, 2, array indexes, default values, enums and named constants; off in
+  `constants.ts` and `constants/` modules, where numbers get their names).
+  `components/app-shell.tsx` keeps it a warning until the shell split. The rules web and
   site share (the `no-unused-vars` `_` override and the Next.js ignores) live
   in the root `eslint.base.mjs`, which both `eslint.config.mjs` files spread.
 - **Timing-sensitive tests** can fail on a loaded machine and pass on a re-run:
