@@ -3,7 +3,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FileXIcon, UploadIcon } from "lucide-react";
-import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { DropOverlay } from "@/components/common/drop-overlay";
@@ -17,7 +16,7 @@ import { FileChangeContext, useFileChanges } from "@/hooks/changes/use-file-chan
 import { BasketProvider, useFileReview } from "@/components/review/basket-context";
 import { BasketAddAll } from "@/components/review/basket-menu";
 import { BasketTargets } from "@/components/review/basket-targets";
-import { hasDrag, ownMoves, useEditOps } from "@/components/editor/edit-context";
+import { hasDrag, useEditOps } from "@/components/editor/edit-context";
 import { FileOpsProvider } from "@/components/editor/file-ops/file-ops-provider";
 import { BlameView } from "@/components/git/blame-view";
 import { GitContext, useGit, useGitCompare, useGitState, type GitViewMode } from "@/components/git/git-context";
@@ -42,18 +41,16 @@ import { useUnsavedGuard } from "@/hooks/shell/use-unsaved-guard";
 import { useHidingSync, useViewTree } from "@/hooks/shell/use-hiding-sync";
 import { useSidebarState } from "@/hooks/shell/use-sidebar-state";
 import { useShellNavigation } from "@/hooks/shell/use-shell-navigation";
+import { useLiveEvents } from "@/hooks/shell/use-live-events";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
-import { useEvents } from "@/hooks/use-events";
-import { emitHiddenChanged } from "@/lib/hiding/events";
 import { goBack, goForward, useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/tree/use-tree";
-import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type ChangeEvent, type FileInfo } from "@/lib/api";
-import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, startOpening } from "@/lib/files/file-cache";
+import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type FileInfo } from "@/lib/api";
+import { forgetFile, peekFileInfo, startOpening } from "@/lib/files/file-cache";
 import { remapPath } from "@/lib/changes/change-rules";
 import { loadFileInfo } from "@/lib/files/load-file-info";
 import { remappedExpanded, withExpanded } from "@/lib/shell/expanded";
-import { openFileChange, touchedPaths } from "@/lib/shell/live-event";
 import { hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-session";
 import { canBlame, replacedCachedVersion, type ShownVersion } from "@/lib/shell/file-version";
 import { editMaxBytes } from "@/lib/edit/edit-api";
@@ -215,7 +212,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const bumpReload = useCallback(() => setReloadKey((k) => k + 1), []);
-  const [deletedPath, setDeletedPath] = useState<string | null>(null);
   // ---------- "changed since you last looked" (history kept by the server) ----------
   const changes = useChangeTracker(config?.seen_enabled ? config.root_path : null, tree);
   // ---------- read-only git views (uncommitted changes, last commit, blame) ----------
@@ -223,7 +219,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // ---------- editing (tier 3, only when the server says so) ----------
   const editEnabled = Boolean(config?.edit_enabled && config.edit_token);
   const editMax = editMaxBytes(config);
-  const { flushPending, rename: renameChanges, expectOwnWrite, ownSave, onSeenEvent, resync: resyncChanges } = changes;
+  const { flushPending, rename: renameChanges, expectOwnWrite, ownSave } = changes;
   const session = useEditSession({ expectOwnWrite, bumpReload });
   const { edit, setEdit, dirty, setDirty, begin, dirtyRef, editRef, editorRef, requestExit, unsaved, savingForExit, pendingEdit, setPendingEdit } = session;
   const pathRef = useRef(route.path);
@@ -268,101 +264,16 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
     setExpanded,
   });
 
-  // Live updates.
-  const onChange = useCallback(
-    (ev: ChangeEvent) => {
-      refresh();
-      // Before any reload below: a viewer reloading must not find the old text in the cache.
-      for (const p of touchedPaths(ev)) forgetFile(p);
-      if (ev.hidden_changed) {
-        forgetFileInfo();
-        emitHiddenChanged();
-      }
-      // Before any navigation: following a rename is not leaving the file.
-      for (const r of ev.renames) renameChanges(r.from, r.to);
-      const cur = pathRef.current;
-      if (!cur) return;
-      const editing = editRef.current && editRef.current.path === cur ? editorRef.current : null;
-      // Renames are inferred server-side (same size, mtime and name); no client guessing.
-      const change = openFileChange(ev, cur);
-      if (change?.type === "renamed") {
-        const to = change.to;
-        if (!ownMoves.has(cur)) toast.info("The open file was moved", { description: `${cur} → ${to}` });
-        // Commit the editor's new path before the route changes so the session survives.
-        if (editRef.current?.path === cur) flushSync(() => setEdit((e) => (e ? movedSession(e, to, cur) : e)));
-        navigate(to, { replace: true, hash: hashRef.current || undefined, force: true });
-        return;
-      }
-      if (change?.type === "added") {
-        setDeletedPath(null);
-        bumpReload();
-        editing?.externalChange("added");
-        return;
-      }
-      if (change?.type === "deleted") {
-        const gone = () => {
-          if (pathRef.current !== cur) return;
-          if (editing) editing.externalChange("deleted");
-          else setDeletedPath(cur);
-        };
-        if (!ev.hidden_changed) {
-          gone();
-          return;
-        }
-        // A .gitignore change or a hide rule can hide the open file without deleting it: still there, reload it.
-        loadFileInfo(cur, Boolean(configRef.current?.reveal_enabled)).then(
-          () => {
-            if (pathRef.current === cur && !editing) bumpReload();
-          },
-          (e: unknown) => {
-            if (hasStatus(e, HTTP.NOT_FOUND)) gone();
-          },
-        );
-        return;
-      }
-      if (change?.type === "modified") {
-        bumpReload();
-        editing?.externalChange("modified");
-      }
-    },
-    [refresh, navigate, renameChanges],
-  );
-  /** Follow a folder switch from another tab, or a restart with another / no folder. */
-  const checkRoot = useCallback(() => {
-    api
-      .config()
-      .then((c) => {
-        const prev = configRef.current;
-        if (!prev) {
-          if (c.no_root) reloadIntoNewRoot();
-          else setConfig(c);
-          return;
-        }
-        if (!c.no_root && (c.root_path ?? null) === (prev.root_path ?? null)) return;
-        if (editRef.current && dirtyRef.current) {
-          toast.warning("The folder was switched in another window", {
-            id: "root-switched", // checked on every reconnect attempt: show it once
-            description: "Your unsaved edits can no longer be saved here. Copy them, then reload.",
-            duration: Infinity,
-            action: { label: "Reload", onClick: reloadIntoNewRoot },
-          });
-        } else reloadIntoNewRoot();
-      })
-      .catch(() => undefined);
-  }, [reloadIntoNewRoot]);
-  const onReconnect = useCallback(() => {
-    forgetAllFiles();
-    refresh();
-    bumpReload();
-    // Changes may have been missed while disconnected: let the editor compare with the disk.
-    if (editRef.current) editorRef.current?.externalChange("modified");
-    resyncChanges();
-    emitHiddenChanged();
-    // The stream also drops when the folder is switched (from another tab): follow it.
-    checkRoot();
-  }, [refresh, checkRoot, resyncChanges]);
-  // A stream that keeps failing (409 with no folder selected) never reopens: re-check there too.
-  const liveStatus = useEvents(onChange, onReconnect, checkRoot, onSeenEvent, onHidingEvent);
+  const { liveStatus, deletedPath } = useLiveEvents({
+    refresh,
+    bumpReload,
+    changes,
+    session,
+    refs: { pathRef, hashRef, configRef },
+    setConfig,
+    onHidingEvent,
+    reloadIntoNewRoot,
+  });
 
   // Keyboard: "/" and Cmd/Ctrl-K open search.
   useHotkey(
