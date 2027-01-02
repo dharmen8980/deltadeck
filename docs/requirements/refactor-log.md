@@ -1086,3 +1086,79 @@ server, tests, scripts, desktop, packaging, workflows or docs imports `deltadeck
   byte-identical (S6 touched only two web comments). `S5-after-2min-README` DOM 3,792 → 3,961–3,972: the
   driver now opens `api/app.py`, so the tree expands api/ (23 entries); `S5-mid-navigation` DOM and heap
   swing 5.6k–11.3k nodes across runs on both sides and are noise.
+
+## W4B
+
+File tree split: `components/file-tree.tsx` (877 code lines, baselined) becomes `components/tree/*`,
+the state logic moves to `hooks/tree/*`, and the pure filters to `lib/files/tree-filter.ts` (now
+unit tested). Only import lines change elsewhere (app-shell).
+
+| File | Holds |
+|---|---|
+| components/tree/file-tree.tsx | FileTree, FileTreeProps: composition, the reveal-active-file effect, the Files group |
+| components/tree/tree-toolbar.tsx | TreeToolbar (root link, switcher slot, name filter), SortMenu |
+| components/tree/filter-menu.tsx | FilterMenu (file types, Changes, Show all types) |
+| components/tree/clear-history-dialog.tsx | ClearHistoryDialog |
+| components/tree/tree-context-menus.tsx | TreeMenu (data-driven MenuAction[]), fileActions, folderActions, FolderMenu, RowMenu |
+| components/tree/file-link.tsx | FileLink, prefetchHandlers (hoverTimer) |
+| components/tree/dir-item.tsx | TreeCtx, DirItem, DirChildren |
+| components/tree/tree-sections.tsx | FileListGroup, WhatsNewEntry, TreeSkeleton, TrashFooter |
+| components/tree/classes.ts | ACTIVE_CLASS, DROP_CLASS |
+| hooks/tree/use-tree.ts | useTree (moved from hooks/use-tree.ts) |
+| hooks/tree/use-tree-feed.ts | useTreeFeed: What's new sources, open state, `w` shortcut |
+| hooks/tree/use-tree-filters.ts | useTreeFilters: filtered root, Recently changed, matches, kind counts, changed folders |
+| hooks/tree/use-tree-drop.ts | startRowDrag, useTreeDrop (drop target, highlight, dwell expand, move / upload) |
+| lib/files/tree-filter.ts | KIND_LABELS, keepFile, countKinds, recentFiles, matchFiles, filterLabel |
+| lib/files/constants.ts | FILTER_RESULT_LIMIT, RECENT_FILES_LIMIT, DRAG_EXPAND_DWELL_MS, HOVER_DWELL_MS, TREE_SKELETON_ROWS |
+| lib/messages/tree.ts | TREE_MESSAGES (changedSinceViewed, filterFiles) |
+
+The plan's `use-feed-shortcut.ts` became `use-tree-feed.ts`: the shortcut toggles the feed's own open
+state, so the sources, the state and the key live together. `filter-menu.tsx` and `tree-sections.tsx`
+are extra files that keep `file-tree.tsx` and `tree-toolbar.tsx` well under 250 lines. Shared pieces
+reused (from W3): AppLink, ConfirmDialog, TooltipButton, useFileDrop, useHotkey, copyWithToast,
+COMMON_MESSAGES, pluralSuffix. SkeletonStack and InlineError were not used: the tree's skeleton is
+SidebarMenuSkeleton rows and its error box has no Retry, so either would change the DOM.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| W4 | components/file-tree.tsx (file) | split into components/tree/*, hooks/tree/*, lib/files/tree-filter.ts; no shim | Components are imported by file (no barrels); the only importer was app-shell | app-shell (import line); size baseline entry removed | FR-TREE-*, FR-UI-22, -29, FR-CHANGES-07, FR-KEYS-01 |
+| W4 | hooks/use-tree.ts (file) | moved to hooks/tree/use-tree.ts | Tree hook beside the other tree hooks (plan §2.3) | app-shell (import line) | FR-TREE-17 |
+| W4 | file-tree.tsx: FileMenu, FolderMenu, RowMenu | merged into tree-context-menus.tsx (TreeMenu with MenuAction[], fileActions, folderActions) | Three copies of the same ContextMenu frame (label, items, separator + extra). Same labels, order, icons and destructive variant; the item text node is still " Label" | file-link, dir-item, file-tree | FR-TREE-11, -12 |
+| W4 | FileLink and DirItem: the ops / hiding / none menu choice (written out twice, with DirItem's SidebarMenuButton written three times) | merged into RowMenu (isDir) and one SidebarMenuButton with `ops && DROP_CLASS`, `draggable` / `onDragStart` only with ops | Same classes (cn drops the null) and attributes (undefined renders nothing) | file-link, dir-item | FR-TREE-07, -09, -11…13 |
+| W4 | file-tree.tsx RowMenu: `if (ops) return ops.copyPath(path)` | removed | Dead branch: RowMenu was only rendered with `ops={null}` | — | FR-TREE-12 |
+| W4 | FileLink `label` prop | removed | Its one caller passed `f.name`, which is the default | file-tree (matches list) | FR-TREE-05 |
+| W4 | file-tree.tsx: the matches and Recently changed groups | merged into tree-sections.tsx (FileListGroup) | Same SidebarGroup / label / menu frame around FileLink rows; label, active rule and hint are parameters | file-tree | FR-TREE-05, -06 |
+| W4 | file-tree.tsx: inline 10, 300, 14, 80, 700 | named in lib/files/constants.ts | Named constants per feature (two no-magic-numbers warnings gone) | tree-filter, use-tree-drop, file-link, tree-sections | NFR-LIMIT-WEB-05, FR-TREE-05, -06, -13 |
+| W4 | "changed since you last viewed it" (×2), "Filter files" (×3) | merged into lib/messages/tree.ts (TREE_MESSAGES) | Repeated copy, values unchanged | file-link, filter-menu, tree-toolbar, tree-filter | FR-TREE-04, -07 |
+
+**Verification (W4B).**
+- **Behaviour parity:** a headless Chrome script (playwright-core) drove the before (421d795) and after
+  builds, each on a fresh copy of the same fixture folder (edit mode and `--read-only`), and compared
+  the normalized sidebar / menu outerHTML (generated ids and popper styles masked) of: the initial
+  tree; the file (nested), folder, Recently changed row and root "Files" context menus; a folder opened
+  by click and toggled by Enter; the Sort and Filter menus; a file-type filter and Show all types; the
+  name filter ("guide") and Escape clearing it; `w` into What's new and back. Edit mode also ran the
+  flows: a row dragged onto a closed folder (data-drop set, folder opened after the 700 ms dwell,
+  DRAG_MIME + text/plain set, the "Move notes.txt?" confirm, the move and its toast), an OS file dropped
+  on a folder (upload and its toast), Rename... from the menu (dialog text) and Clear history… (confirm
+  text). Every snapshot is identical apart from the root folder's own path in the name tooltip; no page
+  or console errors either side.
+- **FR/NFR checked:** FR-TREE-01…09, -11…17, FR-UI-22, -29, FR-CHANGES-07, FR-KEYS-01; NFR-LIMIT-WEB-05,
+  NFR-A11Y-09 (sr-only counts unchanged in the snapshots). Code columns now name the new files and
+  symbols; FR-TREE-04, -05, -06 (and -08's filter) gain `files/tree-filter.test.ts` tests.
+- **Chunks:** no CodeMirror or mermaid module in the first-load chunks (the only hits are the
+  `.cm-editor` class string in the find key handler and the "mermaid" file-kind name, present before
+  too). First-load JS 2,148,139 → 2,148,375 B (+236, the app chunk; 22 files both), static JS
+  9,136,932 → 9,137,168 B, CSS 158,047 B and 167 files both.
+- **Checks:** pytest 462 passed; check-ruff within its baseline; check-sizes passes with the
+  file-tree entry removed (15 offenders left); check-test-imports ok (201 files); web 362/362 tests
+  (+5), lint 156 warnings (was 159), typegen, tsc and build pass; desktop 27/27 tests, typecheck passes.
+- **Bench** (`PHASES="bundle open"`, ports 9550+, before / after / before / after; load average
+  10–29): bundle as above, deterministic. Open timings: the only repeated flag is one more
+  `/api/content` request on three repo opens (app-shell.tsx, code-viewer.tsx cold, configuration.md
+  back). It comes from the benchmarked folder, not the build: the repo server serves each worktree,
+  and the after worktree's freshly edited files change Recently changed, so the pointer sweeps over
+  different rows and the hover prefetch fetches a different file. Serving the before worktree with the
+  after build (`swap1`) gives the before request counts and no flag on repo; the single-run
+  `code-viewer.tsx settled` +51% and root2 `diagram.md settled` (+59% even between the two before runs)
+  are noise.

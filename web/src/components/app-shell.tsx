@@ -29,7 +29,7 @@ import { warmHighlighter } from "@/lib/highlight";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonStack } from "@/components/common/states";
 import { FileHeader } from "@/components/file-header";
-import { FileTree } from "@/components/file-tree";
+import { FileTree } from "@/components/tree/file-tree";
 import { HiddenFilesButton } from "@/components/hidden-files-button";
 import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed } from "@/components/protected-file";
 import { FolderView, HomeView } from "@/components/folder-view";
@@ -55,7 +55,7 @@ import { clearOptimistic, pruneOptimistic, useOptimisticHidden } from "@/lib/hid
 import { setHidingState } from "@/lib/hiding/state-store";
 import { setGitIgnored } from "@/lib/hiding/git-ignored";
 import { goBack, goForward, setNavigationGuard, useRoute } from "@/hooks/use-route";
-import { useTree } from "@/hooks/use-tree";
+import { useTree } from "@/hooks/tree/use-tree";
 import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, isKnownProtected, noteProtected, type AppConfig, type ChangeEvent, type FileInfo, type FileKind, type HidingState } from "@/lib/api";
 import { forgetAllFiles, forgetFile, forgetFileInfo, peekFileInfo, rememberFileInfo, startOpening } from "@/lib/files/file-cache";
 import { CONTENT_MAX, remapPath, TEXT_KINDS } from "@/lib/changes/change-rules";
