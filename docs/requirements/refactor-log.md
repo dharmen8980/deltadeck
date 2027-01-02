@@ -1521,3 +1521,11 @@ baseline changed.
   `server/tests/seen/test_routes.py`.
 - **Checks at each commit:** pytest (463), check-ruff, check-sizes, check-test-imports,
   check-requirements, web tests and lint. Desktop not built or run (untouched).
+
+## F (final verification)
+
+- Desktop: `npm run build:server && npm run dist:mac` built deltadeck-0.2.9-mac-arm64.dmg; the frozen server's `--self-check` passed (sqlite, FTS5 contentless delete, docx, watchfiles). `npm run e2e` (dev) and `npm run e2e:packaged` both PASS: tree, FTS search, PDF export (markdown and mermaid), hung print page 504, clean quit.
+- Bench, P0 (969080b) vs HEAD on the frozen repo fixture, alternated P0, HEAD, P0, HEAD (load 8–18):
+  - Pair 2: 0 flags out of 332 metrics; median delta 0%, 311 within ±15%. Server latency within ±5% on every route; cold/warm start within +1…+9%; server memory ±1 MB; tab memory after GC +3%; first-load JS +0.5% (10 KB); CSS +178 B (scroll-offset variables).
+  - Pair 1: 8 flags (pre-GC JS heap and mid-navigation DOM counts, one cold big-folder index, one open settle time), none reproduced in pair 2 and none in after-GC or footprint metrics: load noise.
+- Verdict: no regression. Manual QA of the UNTESTED shell paths (back/forward, Cmd+I/Esc, unsaved prompt, root switch, live rename/delete, instant re-open) is left to the maintainer before merging to main.
