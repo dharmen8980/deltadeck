@@ -1,7 +1,6 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { FileXIcon, UploadIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
@@ -27,7 +26,7 @@ import { SkeletonStack } from "@/components/common/states";
 import { FileHeader } from "@/components/file-header";
 import { FileTree } from "@/components/tree/file-tree";
 import { HiddenFilesButton } from "@/components/hiding/hidden-files-button";
-import { HiddenNotice, isRevealConfirmed, ProtectedFileView, useRevealConfirmed } from "@/components/hiding/protected-file";
+import { HiddenNotice, ProtectedFileView } from "@/components/hiding/protected-file";
 import { FolderView, HomeView } from "@/components/folder-view";
 import { MenuFolderPick, NoRootView, RootSwitcher } from "@/components/root-switcher";
 import { useConfigClients } from "@/hooks/shell/use-config-clients";
@@ -42,21 +41,18 @@ import { useShellNavigation } from "@/hooks/shell/use-shell-navigation";
 import { useLiveEvents } from "@/hooks/shell/use-live-events";
 import { useAppShortcuts, useSearchHotkey } from "@/hooks/shell/use-shortcuts";
 import { useOpenFile } from "@/hooks/shell/use-open-file";
+import { usePendingEdit, useStartEdit } from "@/hooks/shell/use-start-edit";
+import { useFileOpsCallbacks } from "@/hooks/shell/use-file-ops-callbacks";
 import { FALLBACK_VIEWER, VIEWERS } from "@/components/viewers/registry";
 import { ChangesContext, useChangeTracker } from "@/hooks/changes/use-change-tracker";
 import { useRoute } from "@/hooks/use-route";
 import { useTree } from "@/hooks/tree/use-tree";
 import { api, errorMessage, errorStatus, errorTitle, hasStatus, HTTP, type AppConfig, type FileInfo } from "@/lib/api";
-import { forgetFile } from "@/lib/files/file-cache";
-import { remapPath } from "@/lib/changes/change-rules";
-import { remappedExpanded, withExpanded } from "@/lib/shell/expanded";
-import { hasUnsavedUnder, movedSession, showsSession } from "@/lib/shell/edit-session";
 import { canBlame } from "@/lib/shell/file-version";
 import { editMaxBytes } from "@/lib/edit/edit-api";
-import { isEditable } from "@/lib/edit/editor-lang";
 import { FindController } from "@/components/find/find-controller";
 import { configureRootsClient } from "@/lib/roots/roots-api";
-import { ancestors, basename, dirname, folderOf } from "@/lib/files/paths";
+import { basename, folderOf } from "@/lib/files/paths";
 import { findDir, topLevelDirs } from "@/lib/files/tree";
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
@@ -200,7 +196,6 @@ function EditorSlot(props: Omit<React.ComponentProps<typeof EditorPane>, "onOpen
 
 function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const route = useRoute();
-  const { navigate } = route;
   const { tree, loading, error, refresh } = useTree();
   const [config, setConfig] = useState<AppConfig | null>(initialConfig);
   const sidebarState = useSidebarState(route.path);
@@ -215,9 +210,9 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   // ---------- editing (tier 3, only when the server says so) ----------
   const editEnabled = Boolean(config?.edit_enabled && config.edit_token);
   const editMax = editMaxBytes(config);
-  const { flushPending, rename: renameChanges, expectOwnWrite, ownSave } = changes;
+  const { flushPending, expectOwnWrite } = changes;
   const session = useEditSession({ expectOwnWrite, bumpReload });
-  const { edit, setEdit, dirty, setDirty, begin, dirtyRef, editRef, editorRef, requestExit, unsaved, savingForExit, pendingEdit, setPendingEdit } = session;
+  const { edit, dirty, setDirty, editorRef, requestExit, unsaved, savingForExit } = session;
   const pathRef = useRef(route.path);
   const hashRef = useRef(route.hash);
   const configRef = useRef(config);
@@ -236,13 +231,6 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
 
   // Leaving a file (to another file, a folder or home) records the version that was on screen.
   // A route effect, not an unmount cleanup: StrictMode re-runs cleanups.
-  const onSaved = useCallback(
-    (path: string, saved: { mtime: number; size: number; text: string }) => {
-      forgetFile(path);
-      ownSave({ path, ...saved });
-    },
-    [ownSave],
-  );
   useEffect(() => flushPending(route.path), [route.path, flushPending]);
 
   const { viewTree, root } = useViewTree(tree);
@@ -281,83 +269,21 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
   const revealEnabled = Boolean(config?.reveal_enabled);
   const { fileState, viewBump } = useOpenFile(fileKey, reloadKey, revealEnabled, tree);
 
-  const showEditor = edit !== null && showsSession(edit, route.path);
-  // A protected .env offers Edit only after "Show contents", so Edit never skips that confirmation.
-  const revealConfirmed = useRevealConfirmed(fileState.data?.path);
-  const protectedGate = fileState.data?.hidden !== "deny" || revealConfirmed;
-
-  const startEdit = useCallback(() => {
-    const f = fileState.data;
-    if (!editEnabled || !f || !isEditable(f, editMax) || f.path !== pathRef.current) return;
-    if (f.hidden === "deny" && !isRevealConfirmed(f.path)) return;
-    begin(f);
-  }, [editEnabled, editMax, fileState.data, begin]);
-
-  // The header's Edit, and Cmd/Ctrl+I: only when Edit is offered (a protected .env after "Show contents").
-  const editAction =
-    editEnabled && !showEditor && !deleted && protectedGate && isEditable(fileState.data, editMax) && fileState.data?.path === route.path
-      ? startEdit
-      : undefined;
+  const { showEditor, startEdit, editAction } = useStartEdit({
+    session,
+    file: fileState.data,
+    routePath: route.path,
+    pathRef,
+    editEnabled,
+    editMax,
+    deleted,
+  });
   const desktop = Boolean(config?.desktop);
   useAppShortcuts({ edit: editAction, done: showEditor ? requestExit : undefined, desktop });
 
-  // A file created from the UI opens straight in the editor once its info has loaded.
-  useEffect(() => {
-    if (!pendingEdit || route.path !== pendingEdit || fileState.data?.path !== pendingEdit) return;
-    setPendingEdit(null);
-    if (!edit) startEdit();
-  }, [pendingEdit, route.path, fileState.data, edit, startEdit]);
+  usePendingEdit(session, route.path, fileState.data, startEdit);
 
-  // ---------- callbacks for the file operations ----------
-
-  const onMoved = useCallback(
-    (from: string, to: string) => {
-      renameChanges(from, to);
-      const remap = (p: string) => remapPath(p, from, to);
-      setExpanded((prev) => remappedExpanded(prev, from, to));
-      const cur = pathRef.current;
-      const next = remap(cur);
-      if (next === null) return;
-      const e = editRef.current;
-      if (e) {
-        const np = remap(e.path) ?? e.path;
-        flushSync(() => setEdit((x) => (x ? movedSession(x, np) : x)));
-      }
-      navigate(next, { replace: true, force: true, hash: hashRef.current || undefined });
-    },
-    [navigate, renameChanges],
-  );
-  const onRemoved = useCallback(
-    (path: string) => {
-      const cur = pathRef.current;
-      if (cur !== path && !cur.startsWith(`${path}/`)) return;
-      if (editRef.current) {
-        setEdit(null);
-        setDirty(false);
-      }
-      navigate(dirname(path), { force: true });
-    },
-    [navigate, setDirty],
-  );
-  const onCreated = useCallback(
-    (path: string, isDir: boolean) => {
-      if (isDir) {
-        setExpanded((prev) => withExpanded(prev, [...ancestors(path), path]));
-        navigate(path);
-        return;
-      }
-      setPendingEdit(path);
-      navigate(path);
-    },
-    [navigate],
-  );
-  const hasUnsaved = useCallback((path: string) => {
-    return hasUnsavedUnder(editRef.current, dirtyRef.current, path);
-  }, []);
-  const editorText = useCallback(
-    (path: string) => (editRef.current?.path === path ? (editorRef.current?.getText() ?? null) : null),
-    [],
-  );
+  const fileOps = useFileOpsCallbacks({ session, changes, setExpanded, pathRef, hashRef });
 
   let body: React.ReactNode;
   if (showEditor && edit) {
@@ -370,7 +296,7 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
         onDirtyChange={setDirty}
         onExit={requestExit}
         // a protected .env file is never tracked: no seen record of what was saved
-        onSaved={edit.file.hidden === "deny" ? undefined : onSaved}
+        onSaved={edit.file.hidden === "deny" ? undefined : fileOps.onSaved}
       />
     );
   } else if (!route.path) {
@@ -408,12 +334,12 @@ function Shell({ initialConfig }: { initialConfig: AppConfig | null }) {
       tree={tree}
       repoPrefix={config?.repo_prefix ?? ""}
       refresh={refresh}
-      onMoved={onMoved}
-      onRemoved={onRemoved}
-      onCreated={onCreated}
+      onMoved={fileOps.onMoved}
+      onRemoved={fileOps.onRemoved}
+      onCreated={fileOps.onCreated}
       onOpen={onOpen}
-      hasUnsaved={hasUnsaved}
-      editorText={editorText}
+      hasUnsaved={fileOps.hasUnsaved}
+      editorText={fileOps.editorText}
     >
       <ChangesContext.Provider value={changes.enabled ? changes : null}>
         <GitContext.Provider value={git}>
