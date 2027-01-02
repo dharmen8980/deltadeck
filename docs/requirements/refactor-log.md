@@ -1345,3 +1345,65 @@ run as before (R7).
   toc.tsx, whats-new.tsx and use-change-tracker.ts removed from the baseline; check-test-imports ok;
   web 374/374 tests (5 new test files), lint 121 warnings, typegen, tsc and build pass; desktop 27/27
   tests, typecheck passes.
+
+## W4A
+
+Track (a) of W4: the shell, the header, the folder switcher and the folder views. `app-shell.tsx`
+(897 lines) and `file-header.tsx` (435) are gone and `scripts/size-baseline.json` is now `{}`.
+Components live in `components/{shell,header,roots,folder}`, the Shell's logic in ten hooks under
+`hooks/shell/` (plus `hooks/roots/`), and the React-free rules in tested `lib/shell/*` modules and
+existing `lib/` files. No user-visible text, aria attribute, key binding, storage key or DOM
+structure changed.
+
+**Effect order (R7).** Each hook is called where its first effect used to sit, so Shell's effects
+still run in this order: change tracker, git state, editor ref sync, path / hash / config ref sync,
+warm highlighter, config retry, client tokens, hiding reset, `flushPending`, optimistic prune,
+title, navigation guard, beforeunload, forced exit, scroll to top, live events, search keys, file
+metadata and its ref syncs, view bump, first-open prefetch, reveal store, command ref, app keys,
+menu commands, pending edit. Only two things moved, neither with an effect another reads: the
+editor ref sync is its own effect right before the old combined one (nothing runs between them),
+and the "changed only" pref subscription now sits with the other sidebar prefs, before the change
+tracker. New `useCallback` dependencies are refs and state setters only, so no callback changes
+identity more often than before.
+
+| Phase | What (old path:symbol) | Action (removed / merged into / shim) | Why (which of the 4 questions) | Dependents updated | FR/NFR checked |
+|---|---|---|---|---|---|
+| W4a | components/app-shell.tsx (file, 897 lines, baselined) | removed; split into components/shell/{app-shell (AppShell), shell (Shell), file-view (FileView), main-area (MainArea), editor-slot (EditorSlot, the lazy EditorPane), shell-sidebar (ShellSidebar), unsaved-dialog (UnsavedDialog), layout-provider (LayoutProvider)}.tsx | Plan target. Needed (page.tsx is the only importer, so no shim). DOM unchanged: ShellSidebar and UnsavedDialog return exactly the elements Shell rendered | app/page.tsx | FR-UI-01, -20, -21, FR-TREE-14, FR-HIDDEN-08, FR-CHANGES-11 |
+| W4a | app-shell.tsx Shell: config retry and client token effects | hooks/shell/use-config-clients.ts (useConfigClients) | Shell split (R7: same position) | — | FR-UI-01, FR-EDITOR-01 |
+| W4a | app-shell.tsx Shell: edit, dirty, refs, unsaved prompt, setDirty, exitEdit, requestExit, resolveUnsaved, the dialog's dismiss | hooks/shell/use-edit-session.ts (useEditSession, begin, dismissUnsaved); the session type → lib/shell/edit-session.ts (EditSession) | "edit session" hook of the plan. begin is the three lines startEdit ran; dismissUnsaved is the dialog's onOpenChange body | shell, live events, file-ops callbacks, start edit | FR-EDITOR-09, -14 |
+| W4a | Shell: confirmLeave, onLeave, reloadIntoNewRoot, leavingRef, the title, navigation guard, beforeunload and forced-exit effects | hooks/shell/use-unsaved-guard.ts (useUnsavedGuard) | "unsaved guard" hook; the four effects were consecutive and stay so | shell | FR-EDITOR-09, FR-UI-23, -25, -26, NFR-REL-09 |
+| W4a | Shell: hiding reset effect and onHidingEvent; optimistic hides, prune effect, viewTree, root | hooks/shell/use-hiding-sync.ts (useHidingSync, useViewTree) | Two hooks, not one: flushPending's effect sits between them | shell | FR-TREE-18, FR-HIDE-* (client) |
+| W4a | Shell: sort / kinds / changed-only prefs and their setters, filter, expanded, auto-expand, onToggle | hooks/shell/use-sidebar-state.ts (useSidebarState, SidebarState); the three prefs and the kinds parser → lib/prefs/sidebar-prefs.ts (sortPref, kindsPref, changedOnlyPref, parseKinds, NO_KINDS) | Sidebar state in one place; parseKinds is now tested (prefs/sidebar-prefs.test.ts). Keys and values unchanged | shell, shell-sidebar | FR-TREE-03, -05, FR-UI-22 |
+| W4a | Shell: scroll-to-top effect, onOpen, onOpenGit, onFolder, onSearchSelect | hooks/shell/use-shell-navigation.ts (useShellNavigation); the result routing → lib/shell/search-route.ts (searchRoute, SEARCH_HLL_MAX = 200) | "routing" hook. searchRoute is tested (shell/search-route.test.ts); navigate(path, undefined) equals navigate(path) (default options) | shell | FR-FIND-10, FR-VIEW-MD-08, FR-TREE-15, FR-UI-05, -22 |
+| W4a | Shell: onChange, checkRoot, onReconnect, deletedPath, useEvents | hooks/shell/use-live-events.ts (useLiveEvents); which paths to forget and what happened to the open file → lib/shell/live-event.ts (touchedPaths, openFileChange) | "live events" hook. openFileChange keeps the first-match order (renamed, added, deleted, modified); the toast uses cur, which equals rename.from | shell | FR-UI-24, -25, FR-EDITOR-06 |
+| W4a | Shell: "/" and Cmd/Ctrl+K hotkey; commandsRef, app keys, menu command listener | hooks/shell/use-shortcuts.ts (useSearchHotkey, useAppShortcuts) | "shortcuts" hook, as two hooks so the window listeners keep their registration order | shell | FR-KEYS-01, -02, -03, FR-FIND-09, FR-EDITOR-01 |
+| W4a | app-shell.tsx: modalOpen | lib/keys/keys.ts (modalOpen) | Keyboard basics live there | use-shortcuts | FR-KEYS-02, -03 |
+| W4a | Shell: useAsync metadata load, viewBump, reloadKey / tree ref syncs, first-open prefetch | hooks/shell/use-open-file.ts (useOpenFile); the bump rule → lib/shell/file-version.ts (replacedCachedVersion, ShownVersion) | "file loading / cache revalidation" hook; the rule is tested (shell/file-version.test.ts) | shell | FR-UI-28, -30, NFR-PERF-OPEN-* |
+| W4a | app-shell.tsx: loadFileInfo | lib/files/load-file-info.ts (loadFileInfo) | Used by two hooks (open file, live events) | use-open-file, use-live-events | FR-UI-28, FR-HIDDEN-09 |
+| W4a | Shell: showEditor, revealConfirmed gate, startEdit, editAction; pending-edit effect | hooks/shell/use-start-edit.ts (useStartEdit, usePendingEdit) | Two hooks: the pending-edit effect must stay after the app-key effects | shell | FR-EDITOR-01, -13, FR-HIDDEN-10 |
+| W4a | Shell: onSaved, onMoved, onRemoved, onCreated, hasUnsaved, editorText | hooks/shell/use-file-ops-callbacks.ts (useFileOpsCallbacks) | No effects. hasUnsaved → lib/shell/edit-session.ts (hasUnsavedUnder); the expanded-set remap → lib/shell/expanded.ts (remappedExpanded); the session move → movedSession | shell | FR-CHANGES-09, FR-OPS-04, FR-EDITOR-13, -14 |
+| W4a | Shell: four hand-written Set copies (auto-expand, onToggle, onFolder, onCreated), the remap loop, the tab title string, the git header object, the top-level folder list, the drop folder | lib/shell/expanded.ts (withExpanded, missingAny, toggledExpanded, remappedExpanded); lib/shell/edit-session.ts (documentTitle, showsSession); lib/shell/git-header.ts (gitHeaderFor, GitHeaderState); lib/files/tree.ts (topLevelDirs); lib/files/paths.ts (folderOf) | Duplicates (showsSession was written three times, the expanded add twice); all tested under test/shell/ and files/paths.test.ts | shell, header | FR-UI-22, -23, FR-CHANGES-12, FR-TREE-14 |
+| W4a | file-header.tsx FileActionsMenu: `isDir \|\| !path ? path : dirname(path)` and MainArea's drop folder | merged into lib/files/paths.ts (folderOf) | Same rule written twice | file-actions-menu, shell | FR-OPS-01, FR-TREE-14 |
+| W4a | components/git/git-context.tsx: GitViewMode | defined in lib/git/git.ts, re-exported by git-context | lib/shell/git-header.ts needs it without a component import | git-context importers unchanged | FR-CHANGES-12 |
+| W4a | components/file-header.tsx (file, 435 lines, baselined) | removed; split into components/header/{file-header (FileHeader), header-title (HeaderTitle), header-status (ReadOnlyBadge, EditToggle, LiveDot), history-buttons, reading-width-menu, git-buttons, file-actions-menu, theme-toggle}.tsx | Plan target; leaves the size baseline. The crumb list → lib/files/paths.ts (crumbsOf, tested). FileHeaderProps.git is now GitHeaderState (same shape) | shell | FR-UI-04…-14, FR-OPS-01, FR-PRINT-01, FR-HIDDEN-09, FR-EDITOR-01 |
+| W4a | components/pdf-menu.tsx | moved to components/header/pdf-menu.tsx unchanged | Only the header uses it | file-header | FR-PRINT-02 |
+| W4a | components/root-switcher.tsx (file) | removed; components/roots/root-switcher.tsx (MenuFolderPick, RootSwitcher), components/roots/no-root-view.tsx (NoRootView), hooks/roots/use-root-actions.ts (useRootActions, useMenuPick, RootActionOpts) | Hook-only code into hooks/; it was 257 lines (over the warn limit) | shell, shell-sidebar, app-shell; the contract comment in both byte-identical copies (web lib/desktop/contract.ts, desktop shared/contract.ts) | FR-UI-02, -25, -26, FR-DESK-NAV-02 |
+| W4a | root-switcher.tsx: reloadHome | lib/roots/reload-home.ts (reloadHome) | A hook (useConfigClients) needs it; hooks must not import components | use-config-clients, use-unsaved-guard, use-root-actions | FR-UI-25 |
+| W4a | root-switcher.tsx: base | lib/roots/folder-name.ts (folderName), tested | Kept apart from files/paths.ts basename (Q5: it also takes Windows separators and trailing slashes of absolute paths) | roots components, use-root-actions | FR-UI-26 |
+| W4a | components/folder-view.tsx (file) | removed; components/folder/folder-view.tsx (FolderView), components/folder/home-view.tsx (HomeView); ignoredProps → lib/files/tree.ts (ignoredTitle); the recent list and total → lib/files/tree.ts (recentlyChanged, RECENT_LIMIT = 15, totalSize) | One view per file; the rules are tested (files/tree.test.ts). The other `· ignored by git` titles (file-link, dir-item, feed-row, search-dialog) append more text or pass undefined, so they stay (Q5) | shell | FR-UI-18, -19 |
+
+**Verification (W4A).**
+- **Checks:** web 437/437 tests (410 before; 9 new test files), lint 0 errors and 45 warnings (50
+  before), typegen, tsc and build pass; check-sizes passes with an empty baseline and no warnings;
+  check-test-imports ok (246 files). Desktop 27/27 tests and typecheck pass (contract comment only).
+- **Bundle:** `npm run build` of 8b1b8e1 and of this branch: no CodeMirror module in the first-load
+  chunks (the editor is still a `lazy()` import, now in editor-slot.tsx); first-load JS 16 files
+  both, 1,609,866 → 1,615,332 B (+5,466, module wrappers of the new files); static JS 9,134,806 →
+  9,143,715 B; CSS byte-identical (158,047 B); 184 files both.
+- **Benchmark fixture:** NFR-PERF-API-05 and NFR-PERF-OPEN-01 measure `web/src/components/app-shell.tsx`
+  as a test file, and the baseline harness (`run.sh` lat, `driver.mjs`, `plan-repo.json`) names that
+  path. It no longer exists, so those rows need another fixture (e.g. the file from 8b1b8e1 copied
+  into the bench root) before the W4 bench compares them.
+- **Manual QA still to do (plan W4 (a)):** back / forward (buttons, Cmd+[ / ] in the desktop app),
+  Cmd+I and Done / Esc, the unsaved prompt on navigation and on folder switch, root switch and the
+  no-folder chooser, live rename / delete of the open file, instant re-open.
