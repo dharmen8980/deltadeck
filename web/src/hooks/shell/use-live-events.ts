@@ -139,6 +139,5 @@ export function useLiveEvents({
   // A stream that keeps failing (409 with no folder selected) never reopens: re-check there too.
   const liveStatus = useEvents(onChange, onReconnect, checkRoot, onSeenEvent, onHidingEvent);
 
-
   return { liveStatus, deletedPath };
 }

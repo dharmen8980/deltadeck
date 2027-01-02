@@ -1350,7 +1350,7 @@ run as before (R7).
 
 Track (a) of W4: the shell, the header, the folder switcher and the folder views. `app-shell.tsx`
 (897 lines) and `file-header.tsx` (435) are gone and `scripts/size-baseline.json` is now `{}`.
-Components live in `components/{shell,header,roots,folder}`, the Shell's logic in ten hooks under
+Components live in `components/{shell,header,roots,folder}`, the Shell's logic in fourteen hooks (eleven files) under
 `hooks/shell/` (plus `hooks/roots/`), and the React-free rules in tested `lib/shell/*` modules and
 existing `lib/` files. No user-visible text, aria attribute, key binding, storage key or DOM
 structure changed.
@@ -1407,3 +1407,15 @@ identity more often than before.
 - **Manual QA still to do (plan W4 (a)):** back / forward (buttons, Cmd+[ / ] in the desktop app),
   Cmd+I and Done / Esc, the unsaved prompt on navigation and on folder switch, root switch and the
   no-folder chooser, live rename / delete of the open file, instant re-open.
+
+**Review (W4A).** Read 8b1b8e1...HEAD old against new: Shell's hook and effect order matches the
+list above (usePref, useOptimisticHidden and useRevealConfirmed are store subscriptions, not
+effects, so their position does not matter); FileView, MainArea, EditorSlot, LayoutProvider,
+AppShell, the header pieces, the roots views and the folder views render the same elements, text
+and aria as before (only `base` → `folderName`, `ignoredProps` → `ignoredTitle`, the crumb list →
+`crumbsOf`, same results). Guard paths unchanged: the navigation guard, beforeunload (skipped
+after `onLeave` / `reloadIntoNewRoot`), the forced-exit effect (`showsSession`), requestExit,
+resolveUnsaved (a failed save stays in the editor), the dialog's dismiss (ignored while saving,
+clears a pending open-in-editor), the folder-switch confirm and the "switched in another window"
+toast. Fixes: a stray blank line in use-live-events.ts, and the hook count above. The benchmark
+fixture note and the manual QA list above still stand.
