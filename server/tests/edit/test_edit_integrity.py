@@ -195,7 +195,7 @@ def test_history_restore_identical_is_noop(root, data_dir):
         r = c.put("/api/edit/file", json={"path": "d.md", "content": "v1\n", "base_sha256": sha(b"v0\n")})
         r = c.put("/api/edit/file", json={"path": "d.md", "content": "v0\n", "base_sha256": sha(b"v1\n")})
         vs = c.get("/api/edit/history?path=d.md").json()["versions"]
-        v0 = [v for v in vs if v["sha256"] == sha(b"v0\n")][0]
+        v0 = next(v for v in vs if v["sha256"] == sha(b"v0\n"))
         r = c.post("/api/edit/history/restore", json={"path": "d.md", "id": v0["id"]})
         assert r.status_code == 200 and r.json()["unchanged"] is True and r.json()["history_id"] is None
         assert len(c.get("/api/edit/history?path=d.md").json()["versions"]) == len(vs)

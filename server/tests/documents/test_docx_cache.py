@@ -202,7 +202,7 @@ def test_pdf_export_accepts_docx_only_same_site(root):
         assert r.status_code == 503
 
 
-GIT = subprocess.run(["sh", "-c", "command -v git"], capture_output=True).returncode == 0
+GIT = subprocess.run(["sh", "-c", "command -v git"], capture_output=True, check=False).returncode == 0
 
 
 @pytest.mark.skipif(not GIT, reason="git not available")

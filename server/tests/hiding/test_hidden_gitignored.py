@@ -87,7 +87,7 @@ def test_subfolder_root_and_ignored_root(ignored_repo):
         files, _, hid = tree_of(c, hidden=True)
         assert files == {"n.md"} and set(hid) == {"n.log"}
     with running(ignored_repo / "gen", hide_git=True) as c:  # the folder itself is ignored: git hides nothing in it
-        files, dirs, hid = tree_of(c, hidden=True)
+        files, _dirs, hid = tree_of(c, hidden=True)
         assert files == {"gen.md", "deep/x.py"} and hid == {}
 
 

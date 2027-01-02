@@ -4,6 +4,7 @@ files, the v1 migration, a shared data dir and one that overlaps the folder."""
 import json
 import os
 import stat
+from pathlib import Path
 
 from deltadeck.api.app import create_app
 from deltadeck.config import Settings
@@ -50,7 +51,7 @@ def test_saved_in_the_data_dir_only(c, tmp_path, tree):
     assert path == os.path.join(settings.store_dir, HIDING_FILE)
     assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert stat.S_IMODE(os.stat(settings.store_dir).st_mode) == 0o700
-    data = json.loads(open(path).read())
+    data = json.loads(Path(path).read_text())
     assert data == {"version": 2, "root": c.root, "hide_git": False, "hide_dot": True, "rules": ["*.log"],
                     "show": ["venv"], "hide": ["docs/old"]}
     assert not [n for n in os.listdir(settings.store_dir) if ".tmp-" in n]
@@ -87,21 +88,20 @@ def test_migrate_v1(tmp_path, tree, caplog):
     dd = tmp_path / "data"
     p = write_hiding_v1(tree, dd, hide_git=True, rules=["*.log", "/docs/old", "/notes/a[[]1].md", "/x/*"],
                         builtin_off=["venv"], builtin_on=["dist"])
-    raw = open(p, "rb").read()
-    with caplog.at_level("INFO", logger="deltadeck"):
-        with outer(tree, dd) as c:
-            c.root = canon(tree)
-            s = state(c)
-            assert s["rules"] == ["*.log", "/x/*"]  # glob rules stay
-            assert s["hide"] == ["docs/old", "notes/a[1].md"] and s["show"] == []  # literal rules: hide
-            assert s["hide_git"] is True
-            visible, hid = files(c)
-            assert "venv/out.js" not in visible  # builtin_off dropped
-            assert hid["docs/old"]["reason"] == "user" and hid["docs/old"]["choice"] == "hide"
-            assert open(p, "rb").read() == raw  # opening does not rewrite it
-            assert upd(c, {"add_rules": ["*.tmp"]}).status_code == 200
+    raw = Path(p).read_bytes()
+    with caplog.at_level("INFO", logger="deltadeck"), outer(tree, dd) as c:
+        c.root = canon(tree)
+        s = state(c)
+        assert s["rules"] == ["*.log", "/x/*"]  # glob rules stay
+        assert s["hide"] == ["docs/old", "notes/a[1].md"] and s["show"] == []  # literal rules: hide
+        assert s["hide_git"] is True
+        visible, hid = files(c)
+        assert "venv/out.js" not in visible  # builtin_off dropped
+        assert hid["docs/old"]["reason"] == "user" and hid["docs/old"]["choice"] == "hide"
+        assert Path(p).read_bytes() == raw  # opening does not rewrite it
+        assert upd(c, {"add_rules": ["*.tmp"]}).status_code == 200
     assert "built-in switches are gone" in caplog.text
-    data = json.loads(open(p).read())
+    data = json.loads(Path(p).read_text())
     assert data == {"version": 2, "root": canon(tree), "hide_git": True, "hide_dot": True,
                     "rules": ["*.log", "/x/*", "*.tmp"],
                     "show": [], "hide": ["docs/old", "notes/a[1].md"]}

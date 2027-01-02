@@ -3,6 +3,7 @@ setting."""
 
 import json
 import os
+from pathlib import Path
 
 import pytest
 from deltadeck.config import Settings
@@ -113,7 +114,7 @@ def test_hide_dot_saved_and_old_files_default_on(tmp_path, tree):
         c.root = canon(tree)
         assert ".vscode/s.json" not in files(c)[0]
         assert upd(c, {"hide_dot": False}).status_code == 200
-    assert json.loads(open(prefs_path(s)).read())["hide_dot"] is False
+    assert json.loads(Path(prefs_path(s)).read_text())["hide_dot"] is False
     with outer(tree, dd) as c:  # survives a restart
         c.root = canon(tree)
         assert state(c)["hide_dot"] is False and ".vscode/s.json" in files(c)[0]

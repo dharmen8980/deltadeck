@@ -22,7 +22,7 @@ def test_watcher_picks_up_changes(root):
     write(root / "folder" / "inner.md", "zqinnerword\n")
     # reconcile disabled: the file-system watcher alone must do the work
     with running(root, watch=True, reconcile_interval=0) as c:
-        files, dirs, v0 = tree_paths(c)
+        files, _dirs, v0 = tree_paths(c)
         assert files == {"old.md", "folder/inner.md"}
         time.sleep(0.3)  # let the watcher start
 
@@ -36,11 +36,11 @@ def test_watcher_picks_up_changes(root):
         wait_until(lambda: c.get("/api/search?q=zqdeepword").json()["content"])
 
         os.rename(root / "old.md", root / "renamed.md")
-        wait_until(lambda: (lambda f: "renamed.md" in f and "old.md" not in f)(tree_paths(c)[0]))
+        wait_until(lambda: "renamed.md" in (f := tree_paths(c)[0]) and "old.md" not in f)
         wait_until(lambda: [h["path"] for h in c.get("/api/search?q=zqoldword").json()["content"]] == ["renamed.md"])
 
         os.rename(root / "folder", root / "moved")
-        wait_until(lambda: (lambda f: "moved/inner.md" in f and "folder/inner.md" not in f)(tree_paths(c)[0]))
+        wait_until(lambda: "moved/inner.md" in (f := tree_paths(c)[0]) and "folder/inner.md" not in f)
         wait_until(lambda: "folder" not in tree_paths(c)[1] and "moved" in tree_paths(c)[1])
 
         os.remove(root / "new.md")
@@ -97,20 +97,19 @@ def test_sse_change_event_real_server(root):
         connected = threading.Event()
 
         def listen():
-            with httpx.Client(timeout=20) as client:
-                with client.stream("GET", f"http://127.0.0.1:{port}/api/events") as r:
-                    assert r.status_code == 200
-                    assert r.headers["content-type"].startswith("text/event-stream")
-                    connected.set()
-                    event = None
-                    for line in r.iter_lines():
-                        if line.startswith("event:"):
-                            event = line.split(":", 1)[1].strip()
-                        elif line.startswith("data:") and event == "change":
-                            data = json.loads(line.split(":", 1)[1])
-                            got.append(data)
-                            if "brand_new.md" in data["added"]:
-                                return
+            with httpx.Client(timeout=20) as client, client.stream("GET", f"http://127.0.0.1:{port}/api/events") as r:
+                assert r.status_code == 200
+                assert r.headers["content-type"].startswith("text/event-stream")
+                connected.set()
+                event = None
+                for line in r.iter_lines():
+                    if line.startswith("event:"):
+                        event = line.split(":", 1)[1].strip()
+                    elif line.startswith("data:") and event == "change":
+                        data = json.loads(line.split(":", 1)[1])
+                        got.append(data)
+                        if "brand_new.md" in data["added"]:
+                            return
 
         lt = threading.Thread(target=listen, daemon=True)
         lt.start()

@@ -1,32 +1,5 @@
 {
-  "server/deltadeck/__main__.py": {
-    "I001": 1
-  },
-  "server/tests/desktop/test_ready_and_shutdown.py": {
-    "PLW1510": 3
-  },
-  "server/tests/documents/test_docx_cache.py": {
-    "PLW1510": 1
-  },
-  "server/tests/edit/test_edit_integrity.py": {
-    "RUF015": 1
-  },
-  "server/tests/hiding/test_dotfiles.py": {
-    "SIM115": 1
-  },
-  "server/tests/hiding/test_hidden_gitignored.py": {
-    "RUF059": 1
-  },
-  "server/tests/hiding/test_persistence.py": {
-    "SIM115": 4,
-    "SIM117": 1
-  },
   "server/tests/seen/test_routes.py": {
     "UP031": 1
-  },
-  "server/tests/tree/test_live.py": {
-    "PLC3002": 2,
-    "RUF059": 1,
-    "SIM117": 1
   }
 }

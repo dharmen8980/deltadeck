@@ -25,12 +25,12 @@ def _env(**extra):
 def test_desktop_without_bridge_env_exits(tmp_path):
     r = subprocess.run([sys.executable, "-m", "deltadeck", "--desktop", "--port", str(free_port()),
                         "--data-dir", str(tmp_path / "data")], env=_env(), capture_output=True, text=True,
-                       timeout=30, stdin=subprocess.DEVNULL)
+                       timeout=30, stdin=subprocess.DEVNULL, check=False)
     assert r.returncode != 0 and "DELTADECK_BRIDGE_URL" in r.stderr and "DELTADECK_READY" not in r.stdout
     r = subprocess.run([sys.executable, "-m", "deltadeck", "--port", str(free_port()), "--data-dir", str(tmp_path)],
                        env=_env(DELTADECK_DESKTOP="1", DELTADECK_BRIDGE_URL="http://evil.example:1",
                                 DELTADECK_BRIDGE_TOKEN=TOKEN),
-                       capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
+                       capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, check=False)
     assert r.returncode != 0 and "127.0.0.1" in r.stderr
 
 
@@ -108,6 +108,6 @@ def test_desktop_never_imports_playwright(tmp_path, root):
             assert "playwright" not in sys.modules, [m for m in sys.modules if "playwright" in m]
             print("ok")
         """)
-        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60,
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=False,
                            env=_env(DELTADECK_BRIDGE_URL=br.url, DELTADECK_BRIDGE_TOKEN=TOKEN))
     assert r.returncode == 0 and r.stdout.strip() == "ok", r.stderr[-2000:]

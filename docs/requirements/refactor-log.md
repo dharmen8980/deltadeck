@@ -1482,3 +1482,19 @@ the rule a warning for that one file, with a comment to drop it after the split.
   repeats the 229 that `IME_COMPOSING_KEY_CODE` now names.
 - **Lint:** `no-magic-numbers` at "error" gives 0 errors; the one remaining warning is
   `app-shell.tsx` (`slice(0, 200)`), kept at "warn" until W4a splits the shell.
+
+## F
+
+Ruff ratchet cleanup: 18 baselined findings down to 1 (scripts/ruff-baseline.json shrunk to one entry).
+
+- **Fixed (behaviour-neutral):** I001 in `server/deltadeck/__main__.py` (the inline comment moved
+  above the import; the import itself is unchanged, so PyInstaller's entry point is unaffected);
+  PLW1510 x4 (explicit `check=False`, which is the default); RUF015 (`next(...)` instead of `[...][0]`
+  in a test); SIM115 x5 (`Path.read_text()` / `read_bytes()` instead of bare `open().read()` in tests,
+  which also closes the handles); SIM117 x2 (nested `with` blocks merged); RUF059 x2 (unused `dirs`
+  renamed `_dirs`); PLC3002 x2 (`(lambda f: ...)(tree_paths(c)[0])` rewritten with a walrus, still
+  one tree request per poll).
+- **Kept: UP031 in `server/tests/seen/test_routes.py`.** The test posts hand-written JSON containing
+  `NaN` (which `json.dumps` would not produce) with the root spliced in by `%s`. An f-string or
+  `.format` would need every literal brace doubled, which reads worse than the percent form.
+- No PLR2004 findings remained in the baseline, so no new constants were needed.
